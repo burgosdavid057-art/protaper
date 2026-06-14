@@ -18,7 +18,10 @@ return Application::configure(basePath: dirname(__DIR__))
         ]);
     })
     ->withExceptions(function (Exceptions $exceptions): void {
+        // Renderizar JSON (p. ej. errores de validación 422) cuando el cliente lo
+        // pide explícitamente — necesario para el registro vía fetch/AJAX, que de
+        // lo contrario recibiría un redirect HTML y perdería los archivos cargados.
         $exceptions->shouldRenderJsonWhen(
-            fn (Request $request) => $request->is('api/*'),
+            fn (Request $request) => $request->is('api/*') || $request->expectsJson(),
         );
     })->create();

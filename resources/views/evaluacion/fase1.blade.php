@@ -3,14 +3,14 @@
 @push('styles')
 <style>
     .wiz-topbar{
-        position:sticky; top:62px; z-index:90;
-        background:var(--negro); border-bottom:3px solid var(--amarillo);
+        position:sticky; top:60px; z-index:90;
+        background:var(--blanco); border-bottom:1px solid var(--borde);
         margin:-2rem -1.5rem 1.5rem; padding:0.85rem 1.5rem;
         display:flex; align-items:center; gap:1.25rem; flex-wrap:wrap;
     }
-    .wiz-topbar .tb-label{ color:#EDEDED; font-size:0.75rem; font-weight:800; text-transform:uppercase; letter-spacing:0.08em; white-space:nowrap; }
+    .wiz-topbar .tb-label{ color:var(--texto-2); font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; white-space:nowrap; }
     .wiz-topbar .tb-progress{ flex:1; min-width:140px; }
-    .wiz-topbar .tb-count{ color:var(--amarillo); font-size:0.78rem; font-weight:800; white-space:nowrap; }
+    .wiz-topbar .tb-count{ color:var(--texto); font-size:0.78rem; font-weight:700; white-space:nowrap; }
 
     .wiz-step{ display:none; }
     .wiz-step.is-active{ display:block; animation:wizfade 0.2s ease; }
