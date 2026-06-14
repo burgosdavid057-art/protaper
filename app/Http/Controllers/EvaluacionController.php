@@ -1,0 +1,243 @@
+<?php
+
+namespace App\Http\Controllers;
+
+use App\Models\CognitivoPregunta;
+use App\Models\CognitivoRespuesta;
+use App\Models\CognitivoSesion;
+use App\Models\DiscBloque;
+use App\Models\DiscRespuesta;
+use App\Models\DiscScore;
+use App\Models\ReportePsicometrico;
+use App\Models\SesionEvaluacion;
+use App\Models\SituacionalRespuesta;
+use App\Models\SituacionalSituacion;
+use App\Services\DiscScoringService;
+use App\Services\ReporteIAService;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\DB;
+
+class EvaluacionController extends Controller
+{
+    public function inicio()
+    {
+        $evaluado = auth()->user()->evaluado;
+        $sesion   = $evaluado->sesionActiva;
+
+        if (! $sesion) {
+            $sesion = SesionEvaluacion::create([
+                'evaluado_id' => $evaluado->id,
+                'estado'      => 'pendiente',
+            ]);
+        }
+
+        return match ($sesion->estado) {
+            'pendiente'  => redirect()->route('evaluacion.fase1'),
+            'fase_1'     => redirect()->route('evaluacion.fase1'),
+            'fase_2'     => redirect()->route('evaluacion.fase2'),
+            'fase_3'     => redirect()->route('evaluacion.fase3'),
+            'completada' => redirect()->route('evaluacion.reporte'),
+            default      => view('evaluacion.inicio', compact('sesion', 'evaluado')),
+        };
+    }
+
+    // ─── FASE 1: Cognitivo ────────────────────────────────────────────────────
+
+    public function fase1()
+    {
+        $evaluado = auth()->user()->evaluado;
+        $sesion   = $this->sesionActiva($evaluado);
+
+        if (in_array($sesion->estado, ['fase_2', 'fase_3', 'completada'])) {
+            return redirect()->route('evaluacion.inicio');
+        }
+
+        $sesion->update(['estado' => 'fase_1', 'iniciada_at' => $sesion->iniciada_at ?? now()]);
+
+        $cognitivoSesion = $sesion->cognitivoSesion ?? CognitivoSesion::create([
+            'sesion_evaluacion_id' => $sesion->id,
+            'iniciada_at'          => now(),
+        ]);
+
+        $preguntas = CognitivoPregunta::orderBy('orden')->get();
+
+        return view('evaluacion.fase1', compact('sesion', 'cognitivoSesion', 'preguntas'));
+    }
+
+    public function submitFase1(Request $request)
+    {
+        $evaluado       = auth()->user()->evaluado;
+        $sesion         = $this->sesionActiva($evaluado);
+        $cognitivoSesion = $sesion->cognitivoSesion;
+
+        if (! $cognitivoSesion || $cognitivoSesion->finalizada_at) {
+            return redirect()->route('evaluacion.fase2');
+        }
+
+        $preguntas      = CognitivoPregunta::all()->keyBy('id');
+        $respuestas     = $request->input('respuestas', []);
+        $tiempoAgotado  = $request->boolean('tiempo_agotado');
+        $segundosUsados = (int) $request->input('segundos_usados', 360);
+
+        $correctas = 0;
+        foreach ($preguntas as $pregunta) {
+            $dada = $respuestas[$pregunta->id] ?? null;
+            if ($dada === null) continue;
+            $esCorrecta = ($dada === $pregunta->respuesta_correcta);
+            if ($esCorrecta) $correctas++;
+            CognitivoRespuesta::create([
+                'cognitivo_sesion_id'    => $cognitivoSesion->id,
+                'cognitivo_pregunta_id'  => $pregunta->id,
+                'respuesta_dada'         => $dada,
+                'es_correcta'            => $esCorrecta,
+            ]);
+        }
+
+        $score = round(($correctas / $preguntas->count()) * 100, 2);
+
+        $cognitivoSesion->update([
+            'finalizada_at'  => now(),
+            'segundos_usados' => $segundosUsados,
+            'tiempo_agotado' => $tiempoAgotado,
+            'correctas'      => $correctas,
+            'score'          => $score,
+        ]);
+
+        $sesion->update(['estado' => 'fase_2']);
+
+        return redirect()->route('evaluacion.fase2');
+    }
+
+    // ─── FASE 2: DISC ────────────────────────────────────────────────────────
+
+    public function fase2()
+    {
+        $evaluado = auth()->user()->evaluado;
+        $sesion   = $this->sesionActiva($evaluado);
+
+        if (in_array($sesion->estado, ['pendiente', 'fase_1'])) {
+            return redirect()->route('evaluacion.fase1');
+        }
+        if (in_array($sesion->estado, ['fase_3', 'completada'])) {
+            return redirect()->route('evaluacion.inicio');
+        }
+
+        $bloques = DiscBloque::with('palabras')->orderBy('orden')->get();
+
+        $respondidos = $sesion->discRespuestas->pluck('disc_bloque_id')->toArray();
+
+        return view('evaluacion.fase2', compact('sesion', 'bloques', 'respondidos'));
+    }
+
+    public function submitFase2(Request $request)
+    {
+        $evaluado = auth()->user()->evaluado;
+        $sesion   = $this->sesionActiva($evaluado);
+
+        $request->validate([
+            'bloques'            => 'required|array',
+            'bloques.*.bloque_id' => 'required|exists:disc_bloques,id',
+            'bloques.*.mas_id'   => 'required|exists:disc_palabras,id',
+            'bloques.*.menos_id' => 'required|exists:disc_palabras,id',
+        ]);
+
+        DB::transaction(function () use ($request, $sesion) {
+            foreach ($request->input('bloques') as $b) {
+                DiscRespuesta::updateOrCreate(
+                    ['sesion_evaluacion_id' => $sesion->id, 'disc_bloque_id' => $b['bloque_id']],
+                    ['mas_id' => $b['mas_id'], 'menos_id' => $b['menos_id']]
+                );
+            }
+
+            $scores = app(DiscScoringService::class)->calcular($sesion);
+
+            DiscScore::updateOrCreate(
+                ['sesion_evaluacion_id' => $sesion->id],
+                $scores
+            );
+        });
+
+        $sesion->update(['estado' => 'fase_3']);
+
+        return redirect()->route('evaluacion.fase3');
+    }
+
+    // ─── FASE 3: Situacional ─────────────────────────────────────────────────
+
+    public function fase3()
+    {
+        $evaluado = auth()->user()->evaluado;
+        $sesion   = $this->sesionActiva($evaluado);
+
+        if (! in_array($sesion->estado, ['fase_3'])) {
+            return redirect()->route('evaluacion.inicio');
+        }
+
+        $situaciones = SituacionalSituacion::with('opciones')->orderBy('orden')->get();
+
+        return view('evaluacion.fase3', compact('sesion', 'situaciones'));
+    }
+
+    public function submitFase3(Request $request)
+    {
+        $evaluado = auth()->user()->evaluado;
+        $sesion   = $this->sesionActiva($evaluado);
+
+        $request->validate([
+            'respuestas'   => 'required|array',
+            'respuestas.*' => 'required|exists:situacional_opciones,id',
+        ]);
+
+        DB::transaction(function () use ($request, $sesion) {
+            foreach ($request->input('respuestas') as $situacionId => $opcionId) {
+                $opcion = \App\Models\SituacionalOpcion::findOrFail($opcionId);
+                SituacionalRespuesta::updateOrCreate(
+                    ['sesion_evaluacion_id' => $sesion->id, 'situacional_situacion_id' => $situacionId],
+                    [
+                        'situacional_opcion_id'        => $opcionId,
+                        'rasgo_personalidad_snapshot'  => $opcion->rasgo_personalidad,
+                    ]
+                );
+            }
+
+            $reporte = ReportePsicometrico::create([
+                'sesion_evaluacion_id' => $sesion->id,
+                'score_cognitivo'      => $sesion->cognitivoSesion?->score,
+                'disc_perfil_dominante' => $sesion->discScore?->perfil_dominante,
+                'disc_d'               => $sesion->discScore?->d_mas,
+                'disc_i'               => $sesion->discScore?->i_mas,
+                'disc_s'               => $sesion->discScore?->s_mas,
+                'disc_c'               => $sesion->discScore?->c_mas,
+                'estado'               => 'pending',
+            ]);
+
+            $sesion->update(['estado' => 'completada', 'completada_at' => now()]);
+
+            // Generar reporte IA en background (sync por ahora)
+            app(ReporteIAService::class)->generar($reporte);
+        });
+
+        return redirect()->route('evaluacion.reporte');
+    }
+
+    public function reporte()
+    {
+        $evaluado = auth()->user()->evaluado;
+        $sesion   = SesionEvaluacion::where('evaluado_id', $evaluado->id)
+            ->where('estado', 'completada')
+            ->with(['reporte', 'cognitivoSesion', 'discScore'])
+            ->latest()
+            ->firstOrFail();
+
+        $reporte = $sesion->reporte;
+
+        return view('evaluacion.reporte', compact('sesion', 'reporte', 'evaluado'));
+    }
+
+    private function sesionActiva($evaluado): SesionEvaluacion
+    {
+        return SesionEvaluacion::where('evaluado_id', $evaluado->id)
+            ->latest()
+            ->firstOrFail();
+    }
+}

@@ -1,0 +1,53 @@
+<?php
+
+use App\Http\Controllers\Admin\AdminController;
+use App\Http\Controllers\EvaluacionController;
+use App\Http\Controllers\EvaluarController;
+use App\Http\Controllers\ProfileController;
+use Illuminate\Support\Facades\Route;
+
+// Redirect raíz según rol
+Route::get('/', function () {
+    if (auth()->check()) {
+        return auth()->user()->isAdmin()
+            ? redirect()->route('admin.dashboard')
+            : redirect()->route('evaluacion.inicio');
+    }
+    return view('welcome');
+});
+
+// Registro vía invite link (público)
+Route::get('/evaluar/{token}', [EvaluarController::class, 'registro'])->name('evaluar.registro');
+Route::post('/evaluar/{token}', [EvaluarController::class, 'storeRegistro'])->name('evaluar.registro.store');
+
+// Flujo de evaluación (evaluados autenticados)
+Route::middleware(['auth', 'evaluado'])->prefix('evaluacion')->name('evaluacion.')->group(function () {
+    Route::get('/',        [EvaluacionController::class, 'inicio'])->name('inicio');
+    Route::get('/fase-1',  [EvaluacionController::class, 'fase1'])->name('fase1');
+    Route::post('/fase-1', [EvaluacionController::class, 'submitFase1'])->name('fase1.submit');
+    Route::get('/fase-2',  [EvaluacionController::class, 'fase2'])->name('fase2');
+    Route::post('/fase-2', [EvaluacionController::class, 'submitFase2'])->name('fase2.submit');
+    Route::get('/fase-3',  [EvaluacionController::class, 'fase3'])->name('fase3');
+    Route::post('/fase-3', [EvaluacionController::class, 'submitFase3'])->name('fase3.submit');
+    Route::get('/reporte', [EvaluacionController::class, 'reporte'])->name('reporte');
+});
+
+// Admin
+Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
+    Route::get('/',                              [AdminController::class, 'dashboard'])->name('dashboard');
+    Route::get('/invites',                       [AdminController::class, 'invites'])->name('invites');
+    Route::get('/invites/crear',                 [AdminController::class, 'createInvite'])->name('invites.create');
+    Route::post('/invites',                      [AdminController::class, 'storeInvite'])->name('invites.store');
+    Route::get('/evaluados',                     [AdminController::class, 'evaluados'])->name('evaluados');
+    Route::get('/reportes',                      [AdminController::class, 'reportes'])->name('reportes');
+    Route::get('/reportes/{reporte}',            [AdminController::class, 'reporte'])->name('reportes.show');
+});
+
+// Perfil (Breeze)
+Route::middleware('auth')->group(function () {
+    Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');
+    Route::patch('/profile', [ProfileController::class, 'update'])->name('profile.update');
+    Route::delete('/profile', [ProfileController::class, 'destroy'])->name('profile.destroy');
+});
+
+require __DIR__.'/auth.php';
