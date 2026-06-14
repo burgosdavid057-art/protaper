@@ -1,52 +1,65 @@
 @extends('layouts.protaper')
 @section('title', 'Reportes — Admin')
 @section('content')
-<div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:1.5rem;">
-    <h1 style="font-size:1.4rem; font-weight:900; margin:0;">Reportes psicométricos</h1>
-    <a href="{{ route('admin.dashboard') }}" style="color:#888; text-decoration:none; font-size:.9rem;">← Dashboard</a>
+
+<div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:1.5rem;">
+    <div>
+        <a href="{{ route('admin.dashboard') }}" style="font-size:0.8rem; color:#888; text-decoration:none;">Panel general</a>
+        <span style="color:#ccc; margin:0 0.4rem;">/</span>
+        <span style="font-size:0.8rem; color:#444; font-weight:600;">Reportes</span>
+        <h1 style="font-size:1.4rem; font-weight:900; letter-spacing:-0.02em; margin:0.25rem 0 0;">Informes Psicométricos</h1>
+    </div>
 </div>
 
-<div class="pt-card" style="padding:0; overflow:hidden;">
-    <table style="width:100%; border-collapse:collapse;">
-        <thead style="background:#0D0D0D; color:#FFE000;">
+<div class="card" style="padding:0; overflow:hidden;">
+    <table class="tabla">
+        <thead>
             <tr>
-                <th style="padding:.75rem 1rem; text-align:left; font-size:.85rem;">Evaluado</th>
-                <th style="padding:.75rem 1rem; text-align:left; font-size:.85rem;">Cargo / Área</th>
-                <th style="padding:.75rem 1rem; text-align:center; font-size:.85rem;">Score Cognitivo</th>
-                <th style="padding:.75rem 1rem; text-align:center; font-size:.85rem;">DISC</th>
-                <th style="padding:.75rem 1rem; text-align:center; font-size:.85rem;">Fecha</th>
-                <th style="padding:.75rem 1rem; text-align:center; font-size:.85rem;">Informe</th>
+                <th>Evaluado</th>
+                <th>Cargo / Área</th>
+                <th style="text-align:center;">Cognitivo</th>
+                <th style="text-align:center;">DISC</th>
+                <th style="text-align:center;">Ruta</th>
+                <th style="text-align:center;">Fecha</th>
+                <th style="text-align:center;">Informe</th>
             </tr>
         </thead>
         <tbody>
             @forelse($reportes as $reporte)
-            <tr style="border-bottom:1px solid #f0f0f0;">
-                <td style="padding:.75rem 1rem;">
-                    <div style="font-weight:700;">{{ $reporte->sesion->evaluado->user->name }}</div>
-                    <div style="font-size:.8rem; color:#888;">{{ $reporte->sesion->evaluado->user->email }}</div>
+            @php $ev = $reporte->sesion->evaluado; $sc = $reporte->score_cognitivo; @endphp
+            <tr>
+                <td>
+                    <div style="font-weight:600; font-size:0.88rem;">{{ $ev->user->name }}</div>
+                    <div style="font-size:0.75rem; color:#888;">{{ $ev->user->email }}</div>
                 </td>
-                <td style="padding:.75rem 1rem;">
-                    {{ $reporte->sesion->evaluado->cargo }}<br>
-                    <span style="font-size:.8rem; color:#888;">{{ $reporte->sesion->evaluado->area }}</span>
+                <td>
+                    <div style="font-size:0.85rem; font-weight:600;">{{ $ev->cargo }}</div>
+                    <div style="font-size:0.78rem; color:#888;">{{ $ev->area }}</div>
                 </td>
-                <td style="padding:.75rem 1rem; text-align:center; font-weight:900; font-size:1.1rem;">
-                    {{ number_format($reporte->score_cognitivo, 0) }}
+                <td style="text-align:center; font-weight:800;">
+                    <span style="color:{{ $sc >= 70 ? '#1A7A3C' : ($sc >= 50 ? '#D97706' : '#CC2200') }}">
+                        {{ number_format($sc, 0) }}
+                    </span>
                 </td>
-                <td style="padding:.75rem 1rem; text-align:center;">
-                    <span class="pt-badge pt-badge-black">{{ $reporte->disc_perfil_dominante }}</span>
+                <td style="text-align:center;">
+                    <span class="badge badge-negro">{{ $reporte->disc_perfil_dominante }}</span>
                 </td>
-                <td style="padding:.75rem 1rem; text-align:center; font-size:.85rem; color:#666;">
+                <td style="text-align:center;">
+                    <span class="badge {{ $ev->ruta === 'A' ? 'badge-negro' : 'badge-amarillo' }}">{{ $ev->ruta }}</span>
+                </td>
+                <td style="text-align:center; font-size:0.82rem; color:#666;">
                     {{ $reporte->generado_at?->format('d/m/Y') }}
                 </td>
-                <td style="padding:.75rem 1rem; text-align:center;">
-                    <a href="{{ route('admin.reportes.show', $reporte) }}" class="pt-badge pt-badge-yellow" style="text-decoration:none;">Ver</a>
+                <td style="text-align:center;">
+                    <a href="{{ route('admin.reportes.show', $reporte) }}" class="badge badge-amarillo" style="text-decoration:none; cursor:pointer;">Ver</a>
                 </td>
             </tr>
             @empty
-            <tr><td colspan="6" style="padding:2rem; text-align:center; color:#888;">No hay reportes aún.</td></tr>
+            <tr><td colspan="7" style="text-align:center; color:#aaa; padding:2.5rem;">No hay reportes generados aún.</td></tr>
             @endforelse
         </tbody>
     </table>
 </div>
+
 {{ $reportes->links() }}
 @endsection

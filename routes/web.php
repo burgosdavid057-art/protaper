@@ -17,8 +17,9 @@ Route::get('/', function () {
 });
 
 // Registro vía invite link (público)
-Route::get('/evaluar/{token}', [EvaluarController::class, 'registro'])->name('evaluar.registro');
-Route::post('/evaluar/{token}', [EvaluarController::class, 'storeRegistro'])->name('evaluar.registro.store');
+Route::get('/evaluar/{token}', [EvaluarController::class, 'bienvenida'])->name('evaluar.bienvenida');
+Route::get('/evaluar/{token}/registro', [EvaluarController::class, 'registro'])->name('evaluar.registro');
+Route::post('/evaluar/{token}/registro', [EvaluarController::class, 'storeRegistro'])->name('evaluar.registro.store');
 
 // Flujo de evaluación (evaluados autenticados)
 Route::middleware(['auth', 'evaluado'])->prefix('evaluacion')->name('evaluacion.')->group(function () {
@@ -39,6 +40,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/invites/crear',                 [AdminController::class, 'createInvite'])->name('invites.create');
     Route::post('/invites',                      [AdminController::class, 'storeInvite'])->name('invites.store');
     Route::get('/evaluados',                     [AdminController::class, 'evaluados'])->name('evaluados');
+    Route::get('/evaluados/{evaluado}/doc/{tipo}', [AdminController::class, 'descargarDoc'])->name('evaluados.doc');
     Route::get('/reportes',                      [AdminController::class, 'reportes'])->name('reportes');
     Route::get('/reportes/{reporte}',            [AdminController::class, 'reporte'])->name('reportes.show');
 });

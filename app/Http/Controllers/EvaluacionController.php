@@ -134,18 +134,29 @@ class EvaluacionController extends Controller
         $evaluado = auth()->user()->evaluado;
         $sesion   = $this->sesionActiva($evaluado);
 
-        $request->validate([
-            'bloques'            => 'required|array',
-            'bloques.*.bloque_id' => 'required|exists:disc_bloques,id',
-            'bloques.*.mas_id'   => 'required|exists:disc_palabras,id',
-            'bloques.*.menos_id' => 'required|exists:disc_palabras,id',
-        ]);
+        // El formulario llega como disc[bloqueId][mas_id] y disc[bloqueId][menos_id]
+        $disc = $request->input('disc', []);
 
-        DB::transaction(function () use ($request, $sesion) {
-            foreach ($request->input('bloques') as $b) {
+        if (empty($disc)) {
+            return back()->with('error', 'Debe completar todos los bloques del perfil DISC.');
+        }
+
+        $totalBloques = DiscBloque::count();
+        if (count($disc) < $totalBloques) {
+            return back()->with('error', 'Debe completar todos los bloques del perfil DISC.');
+        }
+
+        DB::transaction(function () use ($disc, $sesion) {
+            foreach ($disc as $bloqueId => $valores) {
+                $masId   = $valores['mas_id']   ?? null;
+                $menosId = $valores['menos_id'] ?? null;
+                $bloqueIdVal = $valores['bloque_id'] ?? $bloqueId;
+
+                if (! $masId || ! $menosId || $masId === $menosId) continue;
+
                 DiscRespuesta::updateOrCreate(
-                    ['sesion_evaluacion_id' => $sesion->id, 'disc_bloque_id' => $b['bloque_id']],
-                    ['mas_id' => $b['mas_id'], 'menos_id' => $b['menos_id']]
+                    ['sesion_evaluacion_id' => $sesion->id, 'disc_bloque_id' => $bloqueIdVal],
+                    ['mas_id' => $masId, 'menos_id' => $menosId]
                 );
             }
 
@@ -188,34 +199,40 @@ class EvaluacionController extends Controller
             'respuestas.*' => 'required|exists:situacional_opciones,id',
         ]);
 
-        DB::transaction(function () use ($request, $sesion) {
+        // Guardar respuestas y crear reporte dentro de transacción
+        $reporte = DB::transaction(function () use ($request, $sesion) {
             foreach ($request->input('respuestas') as $situacionId => $opcionId) {
                 $opcion = \App\Models\SituacionalOpcion::findOrFail($opcionId);
                 SituacionalRespuesta::updateOrCreate(
                     ['sesion_evaluacion_id' => $sesion->id, 'situacional_situacion_id' => $situacionId],
                     [
-                        'situacional_opcion_id'        => $opcionId,
-                        'rasgo_personalidad_snapshot'  => $opcion->rasgo_personalidad,
+                        'situacional_opcion_id'       => $opcionId,
+                        'rasgo_personalidad_snapshot' => $opcion->rasgo_personalidad,
                     ]
                 );
             }
 
+            // Refrescar relaciones para leer scores recién guardados
+            $sesion->load(['cognitivoSesion', 'discScore']);
+
             $reporte = ReportePsicometrico::create([
-                'sesion_evaluacion_id' => $sesion->id,
-                'score_cognitivo'      => $sesion->cognitivoSesion?->score,
+                'sesion_evaluacion_id'  => $sesion->id,
+                'score_cognitivo'       => $sesion->cognitivoSesion?->score,
                 'disc_perfil_dominante' => $sesion->discScore?->perfil_dominante,
-                'disc_d'               => $sesion->discScore?->d_mas,
-                'disc_i'               => $sesion->discScore?->i_mas,
-                'disc_s'               => $sesion->discScore?->s_mas,
-                'disc_c'               => $sesion->discScore?->c_mas,
-                'estado'               => 'pending',
+                'disc_d'                => $sesion->discScore?->d_mas,
+                'disc_i'                => $sesion->discScore?->i_mas,
+                'disc_s'                => $sesion->discScore?->s_mas,
+                'disc_c'                => $sesion->discScore?->c_mas,
+                'estado'                => 'pending',
             ]);
 
             $sesion->update(['estado' => 'completada', 'completada_at' => now()]);
 
-            // Generar reporte IA en background (sync por ahora)
-            app(ReporteIAService::class)->generar($reporte);
+            return $reporte;
         });
+
+        // IA FUERA de la transacción — un error de IA no revierte los datos
+        app(ReporteIAService::class)->generar($reporte);
 
         return redirect()->route('evaluacion.reporte');
     }

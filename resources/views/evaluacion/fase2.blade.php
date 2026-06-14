@@ -1,132 +1,349 @@
 @extends('layouts.protaper')
-@section('title', 'Fase 2 — DISC')
+@section('title', 'Fase 2 — Perfil DISC')
 @push('styles')
 <style>
-    .disc-bloque { background:#fff; border-radius:10px; padding:1.5rem; margin-bottom:1rem; box-shadow:0 1px 6px rgba(0,0,0,.05); }
-    .disc-bloque.completado { border-left:4px solid #FFE000; }
-    .disc-palabras { display:grid; gap:.5rem; margin-top:1rem; }
-    .disc-palabra-row { display:flex; align-items:center; gap:1rem; padding:.5rem .75rem; border:1px solid #e5e7eb; border-radius:6px; }
-    .disc-selector { display:flex; gap:.5rem; }
-    .disc-selector label { cursor:pointer; }
-    .disc-selector input { display:none; }
-    .disc-selector span {
-        display:inline-block; width:32px; height:32px; border-radius:50%;
-        border:2px solid #ddd; line-height:28px; text-align:center;
-        font-weight:700; font-size:.85rem; transition:all .12s;
+    .disc-header-bar {
+        position: sticky;
+        top: 58px;
+        z-index: 90;
+        background: var(--blanco);
+        border-bottom: 1px solid var(--gris-borde);
+        padding: 0.75rem 0;
+        margin-bottom: 1.25rem;
     }
-    .disc-selector input[value="+"] + span { border-color:#16a34a; color:#16a34a; }
-    .disc-selector input[value="+"] + span:hover { background:#16a34a; color:#fff; }
-    .disc-selector input[value="-"] + span { border-color:#dc2626; color:#dc2626; }
-    .disc-selector input[value="-"] + span:hover { background:#dc2626; color:#fff; }
-    .disc-selector input:checked[value="+"] + span { background:#16a34a; color:#fff; }
-    .disc-selector input:checked[value="-"] + span { background:#dc2626; color:#fff; }
-    .progreso-bar { height:8px; background:#e5e7eb; border-radius:4px; overflow:hidden; margin-bottom:1.5rem; }
-    .progreso-fill { height:100%; background:#FFE000; transition:width .3s; }
+    .disc-progreso-wrap {
+        display: flex;
+        align-items: center;
+        gap: 1rem;
+    }
+    .disc-progreso-bar {
+        flex: 1;
+        height: 6px;
+        background: var(--gris-borde);
+        border-radius: 3px;
+        overflow: hidden;
+    }
+    .disc-progreso-fill {
+        height: 100%;
+        background: var(--negro);
+        border-radius: 3px;
+        transition: width 0.3s;
+    }
+
+    .bloque-card {
+        background: var(--blanco);
+        border: 1px solid var(--gris-borde);
+        border-radius: 4px;
+        margin-bottom: 0.75rem;
+        overflow: hidden;
+        transition: border-color 0.2s;
+    }
+    .bloque-card.completo { border-color: var(--negro); }
+    .bloque-card.completo .bloque-header { background: var(--negro); }
+    .bloque-card.completo .bloque-num { color: var(--amarillo); }
+    .bloque-card.completo .bloque-estado { color: #888; }
+    .bloque-card.completo .bloque-estado.ok { color: var(--amarillo); font-weight:700; }
+
+    .bloque-header {
+        display: flex;
+        align-items: center;
+        justify-content: space-between;
+        padding: 0.65rem 1rem;
+        background: #F8F8F8;
+        border-bottom: 1px solid var(--gris-borde);
+        transition: background 0.2s;
+    }
+    .bloque-num {
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.1em;
+        text-transform: uppercase;
+        color: #666;
+    }
+    .bloque-estado { font-size: 0.78rem; color: #aaa; }
+
+    .disc-tabla {
+        width: 100%;
+        border-collapse: collapse;
+    }
+    .disc-tabla th {
+        padding: 0.5rem 1rem;
+        font-size: 0.72rem;
+        font-weight: 700;
+        letter-spacing: 0.08em;
+        text-transform: uppercase;
+        color: #888;
+        text-align: center;
+        width: 80px;
+    }
+    .disc-tabla th.palabra-col { text-align: left; color: #333; }
+    .disc-tabla td {
+        padding: 0.55rem 1rem;
+        border-top: 1px solid #F4F4F4;
+        font-size: 0.9rem;
+        font-weight: 500;
+    }
+    .disc-tabla td.centro { text-align: center; }
+
+    .radio-btn {
+        appearance: none;
+        -webkit-appearance: none;
+        width: 28px;
+        height: 28px;
+        border-radius: 50%;
+        border: 2px solid var(--gris-borde);
+        cursor: pointer;
+        display: inline-block;
+        position: relative;
+        transition: all 0.15s;
+        vertical-align: middle;
+    }
+    .radio-btn.mas:checked {
+        background: #1A7A3C;
+        border-color: #1A7A3C;
+    }
+    .radio-btn.mas:checked::after {
+        content: '+';
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 900;
+        font-size: 1rem;
+        line-height: 24px;
+        text-align: center;
+        width: 100%;
+    }
+    .radio-btn.menos:checked {
+        background: #CC2200;
+        border-color: #CC2200;
+    }
+    .radio-btn.menos:checked::after {
+        content: '−';
+        position: absolute;
+        inset: 0;
+        display: flex;
+        align-items: center;
+        justify-content: center;
+        color: white;
+        font-weight: 900;
+        font-size: 1.1rem;
+        line-height: 24px;
+        text-align: center;
+        width: 100%;
+    }
+    .radio-btn.mas:not(:checked):hover { border-color: #1A7A3C; }
+    .radio-btn.menos:not(:checked):hover { border-color: #CC2200; }
+
+    /* Fila resaltada cuando está elegida */
+    tr.elegida-mas td { background: rgba(26, 122, 60, 0.05); }
+    tr.elegida-menos td { background: rgba(204, 34, 0, 0.05); }
+
+    .leyenda {
+        display: flex;
+        gap: 1.5rem;
+        font-size: 0.8rem;
+        align-items: center;
+        color: var(--gris-texto);
+    }
+    .leyenda-item { display: flex; align-items: center; gap: 0.4rem; }
+    .dot-mas   { width: 12px; height: 12px; border-radius: 50%; background: #1A7A3C; flex-shrink:0; }
+    .dot-menos { width: 12px; height: 12px; border-radius: 50%; background: #CC2200; flex-shrink:0; }
 </style>
 @endpush
 @section('content')
-<div x-data="discForm()" x-init="init()">
-    <!-- Header -->
-    <div class="pt-card" style="margin-bottom:1.5rem;">
-        <div class="pt-badge pt-badge-black">Fase 2 de 3</div>
-        <h1 style="margin:.5rem 0 .25rem; font-size:1.4rem; font-weight:900;">Perfil de Comportamiento</h1>
-        <p style="color:#666; font-size:.9rem; margin-bottom:.75rem;">
-            Para cada grupo de 4 palabras, selecciona la que <strong style="color:#16a34a;">más</strong> (+) te describe y la que <strong style="color:#dc2626;">menos</strong> (-) te describe.
-        </p>
-        <div class="progreso-bar">
-            <div class="progreso-fill" :style="'width:' + progreso + '%'"></div>
+
+<div class="disc-header-bar">
+    <div class="disc-progreso-wrap">
+        <span style="font-size:0.78rem; font-weight:700; color:#444; white-space:nowrap;">
+            Fase 2 — DISC
+        </span>
+        <div class="disc-progreso-bar">
+            <div class="disc-progreso-fill" id="barra-progreso" style="width:0%"></div>
         </div>
-        <p style="font-size:.8rem; color:#888;" x-text="bloqueCompletados + ' de {{ $bloques->count() }} bloques completados'"></p>
+        <span style="font-size:0.78rem; color:#666; white-space:nowrap;" id="texto-progreso">0 / {{ $bloques->count() }}</span>
+    </div>
+</div>
+
+<div class="card-tight mb-2" style="background:#F8F8F8; border:1px solid var(--gris-borde); border-radius:4px;">
+    <div class="leyenda" style="justify-content:space-between; flex-wrap:wrap; gap:0.75rem;">
+        <div style="font-size:0.85rem; color:#444;">Para cada grupo, seleccione <strong>una palabra por columna</strong>. No puede elegir la misma palabra en ambas columnas.</div>
+        <div class="leyenda" style="gap:1rem;">
+            <div class="leyenda-item"><div class="dot-mas"></div> <span><strong>+</strong> &nbsp;Más me describe</span></div>
+            <div class="leyenda-item"><div class="dot-menos"></div> <span><strong>&minus;</strong> &nbsp;Menos me describe</span></div>
+        </div>
+    </div>
+</div>
+
+<form method="POST" action="{{ route('evaluacion.fase2.submit') }}" id="form-disc" onsubmit="return validarDisc()">
+    @csrf
+
+    @foreach($bloques as $idx => $bloque)
+    <div class="bloque-card" id="bloque-{{ $bloque->id }}" data-bloque="{{ $bloque->id }}">
+        <div class="bloque-header">
+            <span class="bloque-num">Bloque {{ $loop->iteration }}</span>
+            <span class="bloque-estado" id="estado-{{ $bloque->id }}">Pendiente</span>
+        </div>
+        <table class="disc-tabla">
+            <thead>
+                <tr>
+                    <th class="palabra-col">Palabra</th>
+                    <th style="color:#1A7A3C;">+ Más</th>
+                    <th style="color:#CC2200;">&minus; Menos</th>
+                </tr>
+            </thead>
+            <tbody>
+                @foreach($bloque->palabras as $palabra)
+                <tr id="row-{{ $bloque->id }}-{{ $palabra->id }}">
+                    <td>{{ $palabra->palabra }}</td>
+                    <td class="centro">
+                        <input
+                            type="radio"
+                            class="radio-btn mas"
+                            name="disc[{{ $bloque->id }}][mas_id]"
+                            value="{{ $palabra->id }}"
+                            data-bloque="{{ $bloque->id }}"
+                            data-palabra="{{ $palabra->id }}"
+                            data-tipo="mas"
+                            onchange="onDiscChange(this)">
+                    </td>
+                    <td class="centro">
+                        <input
+                            type="radio"
+                            class="radio-btn menos"
+                            name="disc[{{ $bloque->id }}][menos_id]"
+                            value="{{ $palabra->id }}"
+                            data-bloque="{{ $bloque->id }}"
+                            data-palabra="{{ $palabra->id }}"
+                            data-tipo="menos"
+                            onchange="onDiscChange(this)">
+                    </td>
+                </tr>
+                @endforeach
+            </tbody>
+        </table>
+        <input type="hidden" name="disc[{{ $bloque->id }}][bloque_id]" value="{{ $bloque->id }}">
+    </div>
+    @endforeach
+
+    <div id="error-disc" class="alert alert-error" style="display:none; margin-top:1rem;">
+        Debe completar todos los bloques antes de continuar. Verifique que cada bloque tenga una palabra seleccionada en + y otra distinta en &minus;.
     </div>
 
-    <form method="POST" action="{{ route('evaluacion.fase2.submit') }}" id="form-disc">
-        @csrf
+    <div style="text-align:center; padding:1.5rem 0;">
+        <button type="submit" class="btn-primary" id="btn-disc" style="padding:0.8rem 2.5rem; font-size:0.95rem;">
+            Continuar a la Fase 3
+        </button>
+    </div>
+</form>
 
-        @foreach($bloques as $bloque)
-        <div class="disc-bloque" :class="{ 'completado': bloques[{{ $bloque->id }}]?.completo }"
-             x-data="{ bloque_id: {{ $bloque->id }} }">
-            <div style="display:flex; justify-content:space-between; align-items:center;">
-                <strong style="font-size:.9rem; color:#888;">Bloque {{ $loop->iteration }}</strong>
-                <span x-show="bloques[{{ $bloque->id }}]?.completo" class="pt-badge pt-badge-yellow">✓</span>
-            </div>
-            <div class="disc-palabras">
-                @foreach($bloque->palabras as $palabra)
-                <div class="disc-palabra-row">
-                    <div class="disc-selector">
-                        <!-- + -->
-                        <label>
-                            <input type="radio" name="bloques[{{ $loop->parent->index }}][mas_{{ $bloque->id }}]"
-                                   value="{{ $palabra->id }}"
-                                   @change="setMas({{ $bloque->id }}, {{ $palabra->id }})">
-                            <span>+</span>
-                        </label>
-                        <!-- - -->
-                        <label>
-                            <input type="radio" name="bloques[{{ $loop->parent->index }}][menos_{{ $bloque->id }}]"
-                                   value="{{ $palabra->id }}"
-                                   @change="setMenos({{ $bloque->id }}, {{ $palabra->id }})">
-                            <span>-</span>
-                        </label>
-                    </div>
-                    <span style="font-weight:500;">{{ $palabra->palabra }}</span>
-                </div>
-                @endforeach
-            </div>
-            <!-- hidden fields for structured submission -->
-            <input type="hidden" :name="'bloques[{{ $loop->index }}][bloque_id]'" value="{{ $bloque->id }}">
-            <input type="hidden" :name="'bloques[{{ $loop->index }}][mas_id]'" :value="bloques[{{ $bloque->id }}]?.mas_id ?? ''">
-            <input type="hidden" :name="'bloques[{{ $loop->index }}][menos_id]'" :value="bloques[{{ $bloque->id }}]?.menos_id ?? ''">
-        </div>
-        @endforeach
-
-        <div style="text-align:center; margin-top:1.5rem;">
-            <button type="submit" class="pt-btn-primary" style="font-size:1rem; padding:.8rem 2rem;"
-                    :disabled="bloqueCompletados < {{ $bloques->count() }}"
-                    :style="bloqueCompletados < {{ $bloques->count() }} ? 'opacity:.4;cursor:not-allowed' : ''">
-                Continuar →
-            </button>
-            <p x-show="bloqueCompletados < {{ $bloques->count() }}" style="color:#888; font-size:.8rem; margin-top:.5rem;">
-                Completa todos los bloques para continuar
-            </p>
-        </div>
-    </form>
-</div>
 @endsection
 @push('scripts')
 <script>
-function discForm() {
-    return {
-        bloques: {},
-        get bloqueCompletados() {
-            return Object.values(this.bloques).filter(b => b.completo).length;
-        },
-        get progreso() {
-            return Math.round((this.bloqueCompletados / {{ $bloques->count() }}) * 100);
-        },
-        init() {},
-        setMas(bloqueId, palabraId) {
-            if (!this.bloques[bloqueId]) this.bloques[bloqueId] = {};
-            // no se puede elegir la misma para + y -
-            if (this.bloques[bloqueId].menos_id === palabraId) {
-                this.bloques[bloqueId].menos_id = null;
-            }
-            this.bloques[bloqueId].mas_id = palabraId;
-            this.checkCompleto(bloqueId);
-        },
-        setMenos(bloqueId, palabraId) {
-            if (!this.bloques[bloqueId]) this.bloques[bloqueId] = {};
-            if (this.bloques[bloqueId].mas_id === palabraId) {
-                this.bloques[bloqueId].mas_id = null;
-            }
-            this.bloques[bloqueId].menos_id = palabraId;
-            this.checkCompleto(bloqueId);
-        },
-        checkCompleto(bloqueId) {
-            const b = this.bloques[bloqueId];
-            this.bloques[bloqueId].completo = !!(b.mas_id && b.menos_id && b.mas_id !== b.menos_id);
-            this.bloques = { ...this.bloques }; // trigger reactivity
-        },
+// Estado de cada bloque: { mas: palabraId | null, menos: palabraId | null }
+const estadoBloques = {};
+const totalBloques = {{ $bloques->count() }};
+
+function onDiscChange(input) {
+    const bloqueId = input.dataset.bloque;
+    const palabraId = input.dataset.palabra;
+    const tipo = input.dataset.tipo;
+
+    if (!estadoBloques[bloqueId]) {
+        estadoBloques[bloqueId] = { mas: null, menos: null };
     }
+
+    // Si esta palabra ya estaba en el tipo opuesto, desmarcarla
+    const tipoOpuesto = tipo === 'mas' ? 'menos' : 'mas';
+    if (estadoBloques[bloqueId][tipoOpuesto] === palabraId) {
+        // Desmarcar el radio opuesto de la misma palabra
+        const nombreOpuesto = `disc[${bloqueId}][${tipoOpuesto}_id]`;
+        document.querySelectorAll(`input[name="${nombreOpuesto}"]`).forEach(r => r.checked = false);
+        estadoBloques[bloqueId][tipoOpuesto] = null;
+    }
+
+    estadoBloques[bloqueId][tipo] = palabraId;
+
+    actualizarFilas(bloqueId);
+    actualizarEstadoBloque(bloqueId);
+    actualizarProgreso();
+}
+
+function actualizarFilas(bloqueId) {
+    const estado = estadoBloques[bloqueId] || {};
+    // Quitar clases de todas las filas del bloque
+    document.querySelectorAll(`tr[id^="row-${bloqueId}-"]`).forEach(row => {
+        row.classList.remove('elegida-mas', 'elegida-menos');
+    });
+    if (estado.mas) {
+        const row = document.getElementById(`row-${bloqueId}-${estado.mas}`);
+        if (row) row.classList.add('elegida-mas');
+    }
+    if (estado.menos) {
+        const row = document.getElementById(`row-${bloqueId}-${estado.menos}`);
+        if (row) row.classList.add('elegida-menos');
+    }
+}
+
+function bloqueCompleto(bloqueId) {
+    const e = estadoBloques[bloqueId];
+    return e && e.mas && e.menos && e.mas !== e.menos;
+}
+
+function actualizarEstadoBloque(bloqueId) {
+    const card   = document.getElementById(`bloque-${bloqueId}`);
+    const estado = document.getElementById(`estado-${bloqueId}`);
+    if (bloqueCompleto(bloqueId)) {
+        card.classList.add('completo');
+        estado.textContent = 'Completado';
+        estado.classList.add('ok');
+    } else {
+        card.classList.remove('completo');
+        estado.textContent = 'Pendiente';
+        estado.classList.remove('ok');
+    }
+}
+
+function actualizarProgreso() {
+    const completados = Object.keys(estadoBloques).filter(id => bloqueCompleto(id)).length;
+    const pct = Math.round((completados / totalBloques) * 100);
+    document.getElementById('barra-progreso').style.width = pct + '%';
+    document.getElementById('texto-progreso').textContent = completados + ' / ' + totalBloques;
+}
+
+function validarDisc() {
+    const incompletos = [];
+    for (let i = 1; i <= totalBloques; i++) {
+        // buscar inputs con data-bloque=i
+        const masInputs = document.querySelectorAll(`input[data-bloque][data-tipo="mas"][name$="[mas_id]"]`);
+    }
+
+    // Verificar que todos los bloques tengan mas_id y menos_id seleccionados
+    let valido = true;
+    document.querySelectorAll('[data-bloque]').forEach(input => {
+        // se verifica via estadoBloques
+    });
+
+    const bloquesIds = [...document.querySelectorAll('.bloque-card')].map(c => c.dataset.bloque);
+    let todosCompletos = true;
+    bloquesIds.forEach(id => {
+        if (!bloqueCompleto(id)) todosCompletos = false;
+    });
+
+    if (!todosCompletos) {
+        document.getElementById('error-disc').style.display = 'block';
+        // Scroll al primer incompleto
+        const primero = bloquesIds.find(id => !bloqueCompleto(id));
+        if (primero) {
+            document.getElementById(`bloque-${primero}`).scrollIntoView({ behavior: 'smooth', block: 'center' });
+        }
+        return false;
+    }
+
+    document.getElementById('error-disc').style.display = 'none';
+    return true;
 }
 </script>
 @endpush

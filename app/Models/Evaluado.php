@@ -12,6 +12,8 @@ class Evaluado extends Model
     protected $fillable = [
         'user_id', 'invite_link_id', 'cedula', 'fecha_nacimiento',
         'ciudad', 'cargo', 'area', 'ruta',
+        'ip_registro', 'acepta_terminos', 'terminos_aceptados_at',
+        'cv_path', 'cedula_path', 'foto_path',
     ];
 
     protected $casts = ['fecha_nacimiento' => 'date'];

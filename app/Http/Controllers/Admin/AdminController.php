@@ -9,6 +9,7 @@ use App\Models\ReportePsicometrico;
 use App\Models\SesionEvaluacion;
 use App\Models\User;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
 
 class AdminController extends Controller
@@ -55,10 +56,31 @@ class AdminController extends Controller
 
     public function evaluados()
     {
-        $evaluados = Evaluado::with(['user', 'sesiones.reporte'])
+        $evaluados = Evaluado::with(['user', 'sesiones' => fn($q) => $q->latest()->with('reporte')])
             ->latest()
             ->paginate(20);
         return view('admin.evaluados.index', compact('evaluados'));
+    }
+
+    public function descargarDoc(Evaluado $evaluado, string $tipo)
+    {
+        $campo = match($tipo) {
+            'cv'     => 'cv_path',
+            'cedula' => 'cedula_path',
+            'foto'   => 'foto_path',
+            default  => null,
+        };
+
+        if (! $campo || ! $evaluado->$campo) {
+            abort(404);
+        }
+
+        $path = $evaluado->$campo;
+        if (! Storage::disk('local')->exists($path)) {
+            abort(404);
+        }
+
+        return Storage::disk('local')->download($path, $tipo . '_' . $evaluado->cedula . '.' . pathinfo($path, PATHINFO_EXTENSION));
     }
 
     public function reportes()

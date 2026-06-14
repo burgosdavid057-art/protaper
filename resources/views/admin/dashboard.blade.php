@@ -1,37 +1,58 @@
 @extends('layouts.protaper')
-@section('title', 'Admin — ProTaper')
+@section('title', 'Panel — ProTaper Evaluaciones')
 @section('content')
-<h1 style="font-size:1.6rem; font-weight:900; margin-bottom:1.5rem;">Panel de Administración</h1>
 
-<div style="display:grid; grid-template-columns:repeat(4,1fr); gap:1rem; margin-bottom:2rem;">
-    @foreach([
-        ['Evaluados registrados', $totalEvaluados, '#FFE000'],
-        ['Evaluaciones completadas', $totalCompletadas, '#0D0D0D'],
-        ['Links de invitación', $totalInvites, '#6366f1'],
-        ['Reportes generados', $totalReportes, '#16a34a'],
-    ] as [$label, $val, $color])
-    <div class="pt-card" style="text-align:center; border-top:4px solid {{ $color }};">
-        <div style="font-size:2.5rem; font-weight:900;">{{ $val }}</div>
-        <div style="font-size:.85rem; color:#666; margin-top:.25rem;">{{ $label }}</div>
+<div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:1.75rem;">
+    <div>
+        <p style="font-size:0.72rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#888; margin-bottom:0.25rem;">Panel de Administración</p>
+        <h1 style="font-size:1.75rem; font-weight:900; letter-spacing:-0.03em; margin:0;">Panel General</h1>
     </div>
-    @endforeach
+    <a href="{{ route('admin.invites.create') }}" class="btn-primary">+ Nuevo enlace de invitación</a>
 </div>
 
-<div style="display:grid; grid-template-columns:repeat(3,1fr); gap:1rem;">
-    <a href="{{ route('admin.invites.create') }}" class="pt-card" style="text-decoration:none; color:inherit; display:block; text-align:center; padding:1.5rem; border:2px dashed #FFE000;">
-        <div style="font-size:1.5rem; margin-bottom:.5rem;">🔗</div>
-        <div style="font-weight:700;">Crear enlace de invitación</div>
-        <div style="font-size:.8rem; color:#888; margin-top:.25rem;">Genera un link para un evaluado</div>
+{{-- Métricas --}}
+<div class="grid-4 mb-2">
+    <div class="stat-card" style="border-top:3px solid var(--amarillo);">
+        <div class="stat-value">{{ $totalEvaluados }}</div>
+        <div class="stat-label">Evaluados registrados</div>
+    </div>
+    <div class="stat-card" style="border-top:3px solid var(--negro);">
+        <div class="stat-value">{{ $totalCompletadas }}</div>
+        <div class="stat-label">Evaluaciones completadas</div>
+    </div>
+    <div class="stat-card" style="border-top:3px solid #1A7A3C;">
+        <div class="stat-value">{{ $totalReportes }}</div>
+        <div class="stat-label">Reportes con IA generados</div>
+    </div>
+    <div class="stat-card" style="border-top:3px solid #2563EB;">
+        <div class="stat-value">{{ $totalInvites }}</div>
+        <div class="stat-label">Links de invitación activos</div>
+    </div>
+</div>
+
+{{-- Accesos rápidos --}}
+<div class="grid-3">
+    <a href="{{ route('admin.invites.create') }}" style="text-decoration:none; color:inherit;">
+        <div class="card" style="cursor:pointer; transition:border-color 0.15s; border-left:4px solid var(--amarillo);" onmouseenter="this.style.borderColor='var(--negro)'" onmouseleave="this.style.borderColor='var(--amarillo)'">
+            <p style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#888; margin-bottom:0.5rem;">Acción rápida</p>
+            <p style="font-size:1rem; font-weight:700; margin:0;">Crear enlace de invitación</p>
+            <p style="font-size:0.8rem; color:var(--gris-texto); margin-top:0.35rem;">Generar un link personalizado por cargo, área y ruta.</p>
+        </div>
     </a>
-    <a href="{{ route('admin.evaluados') }}" class="pt-card" style="text-decoration:none; color:inherit; display:block; text-align:center; padding:1.5rem;">
-        <div style="font-size:1.5rem; margin-bottom:.5rem;">👤</div>
-        <div style="font-weight:700;">Ver evaluados</div>
-        <div style="font-size:.8rem; color:#888; margin-top:.25rem;">Lista de todos los participantes</div>
+    <a href="{{ route('admin.evaluados') }}" style="text-decoration:none; color:inherit;">
+        <div class="card" style="cursor:pointer; transition:border-color 0.15s; border-left:4px solid #888;" onmouseenter="this.style.borderColor='var(--negro)'" onmouseleave="this.style.borderColor='#888'">
+            <p style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#888; margin-bottom:0.5rem;">Gestión</p>
+            <p style="font-size:1rem; font-weight:700; margin:0;">Lista de evaluados</p>
+            <p style="font-size:0.8rem; color:var(--gris-texto); margin-top:0.35rem;">Ver estado, documentos y progreso de cada participante.</p>
+        </div>
     </a>
-    <a href="{{ route('admin.reportes') }}" class="pt-card" style="text-decoration:none; color:inherit; display:block; text-align:center; padding:1.5rem;">
-        <div style="font-size:1.5rem; margin-bottom:.5rem;">📊</div>
-        <div style="font-weight:700;">Ver reportes</div>
-        <div style="font-size:.8rem; color:#888; margin-top:.25rem;">Informes psicométricos completos</div>
+    <a href="{{ route('admin.reportes') }}" style="text-decoration:none; color:inherit;">
+        <div class="card" style="cursor:pointer; transition:border-color 0.15s; border-left:4px solid #1A7A3C;" onmouseenter="this.style.borderColor='var(--negro)'" onmouseleave="this.style.borderColor='#1A7A3C'">
+            <p style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#888; margin-bottom:0.5rem;">Resultados</p>
+            <p style="font-size:1rem; font-weight:700; margin:0;">Reportes psicométricos</p>
+            <p style="font-size:0.8rem; color:var(--gris-texto); margin-top:0.35rem;">Informes completos con análisis de IA por evaluado.</p>
+        </div>
     </a>
 </div>
+
 @endsection
