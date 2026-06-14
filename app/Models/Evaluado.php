@@ -11,12 +11,17 @@ class Evaluado extends Model
 {
     protected $fillable = [
         'user_id', 'invite_link_id', 'cedula', 'fecha_nacimiento',
-        'ciudad', 'cargo', 'area', 'ruta',
+        'ciudad', 'telefono', 'direccion', 'cargo', 'area', 'ruta',
         'ip_registro', 'acepta_terminos', 'terminos_aceptados_at',
-        'cv_path', 'cedula_path', 'foto_path',
+        'cv_path', 'cedula_path', 'foto_path', 'otros_docs',
     ];
 
-    protected $casts = ['fecha_nacimiento' => 'date'];
+    protected $casts = [
+        'fecha_nacimiento'      => 'date',
+        'terminos_aceptados_at' => 'datetime',
+        'acepta_terminos'       => 'boolean',
+        'otros_docs'            => 'array',
+    ];
 
     public function user(): BelongsTo
     {

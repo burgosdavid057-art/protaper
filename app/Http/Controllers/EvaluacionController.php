@@ -26,20 +26,36 @@ class EvaluacionController extends Controller
         $sesion   = $evaluado->sesionActiva;
 
         if (! $sesion) {
-            $primerEstado = $invite ? $invite->primerEstado() : 'fase_1';
             $sesion = SesionEvaluacion::create([
                 'evaluado_id' => $evaluado->id,
                 'estado'      => 'pendiente',
             ]);
         }
 
+        // 'pendiente' arranca en la primera fase HABILITADA del proceso.
+        if ($sesion->estado === 'pendiente') {
+            $primer = $invite ? $invite->primerEstado() : 'fase_1';
+            return redirect()->route($this->rutaDeEstado($primer));
+        }
+
         return match ($sesion->estado) {
-            'pendiente'  => redirect()->route('evaluacion.fase1'),
             'fase_1'     => redirect()->route('evaluacion.fase1'),
             'fase_2'     => redirect()->route('evaluacion.fase2'),
             'fase_3'     => redirect()->route('evaluacion.fase3'),
-            'completada' => redirect()->route('evaluacion.reporte'),
+            'completada' => redirect()->route('evaluacion.gracias'),
             default      => view('evaluacion.inicio', compact('sesion', 'evaluado', 'invite')),
+        };
+    }
+
+    /** Mapea un estado de sesión a su ruta de evaluación. */
+    private function rutaDeEstado(string $estado): string
+    {
+        return match ($estado) {
+            'fase_1'     => 'evaluacion.fase1',
+            'fase_2'     => 'evaluacion.fase2',
+            'fase_3'     => 'evaluacion.fase3',
+            'completada' => 'evaluacion.gracias',
+            default      => 'evaluacion.fase1',
         };
     }
 
@@ -48,7 +64,13 @@ class EvaluacionController extends Controller
     public function fase1()
     {
         $evaluado = auth()->user()->evaluado;
+        $invite   = $evaluado->inviteLink;
         $sesion   = $this->sesionActiva($evaluado);
+
+        // Si el proceso no incluye la fase cognitiva, saltar a la primera habilitada.
+        if ($invite && ! $invite->tiene_cognitivo) {
+            return redirect()->route($this->rutaDeEstado($invite->primerEstado()));
+        }
 
         if (in_array($sesion->estado, ['fase_2', 'fase_3', 'completada'])) {
             return redirect()->route('evaluacion.inicio');
@@ -73,7 +95,8 @@ class EvaluacionController extends Controller
         $cognitivoSesion = $sesion->cognitivoSesion;
 
         if (! $cognitivoSesion || $cognitivoSesion->finalizada_at) {
-            return redirect()->route('evaluacion.fase2');
+            $invite = $evaluado->inviteLink;
+            return redirect()->route($this->rutaDeEstado($invite ? $invite->siguienteEstado('fase_1') : 'fase_2'));
         }
 
         $preguntas      = CognitivoPregunta::all()->keyBy('id');
@@ -122,13 +145,25 @@ class EvaluacionController extends Controller
     public function fase2()
     {
         $evaluado = auth()->user()->evaluado;
+        $invite   = $evaluado->inviteLink;
         $sesion   = $this->sesionActiva($evaluado);
 
-        if (in_array($sesion->estado, ['pendiente', 'fase_1'])) {
-            return redirect()->route('evaluacion.fase1');
+        // Si el proceso no incluye DISC, saltar a la siguiente fase habilitada.
+        if ($invite && ! $invite->tiene_disc) {
+            return redirect()->route($this->rutaDeEstado($invite->siguienteEstado('fase_2')));
         }
+
         if (in_array($sesion->estado, ['fase_3', 'completada'])) {
             return redirect()->route('evaluacion.inicio');
+        }
+
+        // Si la fase cognitiva está habilitada y aún no se completó, ir a ella primero.
+        if ($invite && $invite->tiene_cognitivo && ! optional($sesion->cognitivoSesion)->finalizada_at) {
+            return redirect()->route('evaluacion.fase1');
+        }
+
+        if (in_array($sesion->estado, ['pendiente', 'fase_1'])) {
+            $sesion->update(['estado' => 'fase_2', 'iniciada_at' => $sesion->iniciada_at ?? now()]);
         }
 
         $bloques = DiscBloque::with('palabras')->orderBy('orden')->get();
@@ -193,10 +228,23 @@ class EvaluacionController extends Controller
     public function fase3()
     {
         $evaluado = auth()->user()->evaluado;
+        $invite   = $evaluado->inviteLink;
         $sesion   = $this->sesionActiva($evaluado);
 
-        if (! in_array($sesion->estado, ['fase_3'])) {
-            return redirect()->route('evaluacion.inicio');
+        if ($sesion->estado === 'completada') {
+            return redirect()->route('evaluacion.gracias');
+        }
+
+        // Asegurar que las fases previas habilitadas estén completas.
+        if ($invite && $invite->tiene_cognitivo && ! optional($sesion->cognitivoSesion)->finalizada_at) {
+            return redirect()->route('evaluacion.fase1');
+        }
+        if ($invite && $invite->tiene_disc && $sesion->discRespuestas()->count() === 0) {
+            return redirect()->route('evaluacion.fase2');
+        }
+
+        if ($sesion->estado !== 'fase_3') {
+            $sesion->update(['estado' => 'fase_3', 'iniciada_at' => $sesion->iniciada_at ?? now()]);
         }
 
         $situaciones = SituacionalSituacion::with('opciones')->orderBy('orden')->get();
@@ -246,24 +294,29 @@ class EvaluacionController extends Controller
             return $reporte;
         });
 
-        // IA FUERA de la transacción — un error de IA no revierte los datos
-        app(ReporteIAService::class)->generar($reporte);
+        // IA en segundo plano: el candidato NO espera a Groq. afterResponse()
+        // ejecuta la generación DESPUÉS de enviar la respuesta HTTP (funciona en
+        // PHP-FPM/Plesk sin worker de cola). El informe es solo para el admin.
+        $reporteId = $reporte->id;
+        dispatch(function () use ($reporteId) {
+            $r = ReportePsicometrico::find($reporteId);
+            if ($r) {
+                app(ReporteIAService::class)->generar($r);
+            }
+        })->afterResponse();
 
-        return redirect()->route('evaluacion.reporte');
+        return redirect()->route('evaluacion.gracias');
     }
 
-    public function reporte()
+    public function gracias()
     {
         $evaluado = auth()->user()->evaluado;
         $sesion   = SesionEvaluacion::where('evaluado_id', $evaluado->id)
             ->where('estado', 'completada')
-            ->with(['reporte', 'cognitivoSesion', 'discScore'])
             ->latest()
             ->firstOrFail();
 
-        $reporte = $sesion->reporte;
-
-        return view('evaluacion.reporte', compact('sesion', 'reporte', 'evaluado'));
+        return view('evaluacion.gracias', compact('sesion', 'evaluado'));
     }
 
     private function completarSinFases(SesionEvaluacion $sesion)
@@ -285,8 +338,16 @@ class EvaluacionController extends Controller
             return $r;
         });
 
-        app(ReporteIAService::class)->generar($reporte);
-        return redirect()->route('evaluacion.reporte');
+        // IA en segundo plano (igual que submitFase3): no bloquear al candidato.
+        $reporteId = $reporte->id;
+        dispatch(function () use ($reporteId) {
+            $r = ReportePsicometrico::find($reporteId);
+            if ($r) {
+                app(ReporteIAService::class)->generar($r);
+            }
+        })->afterResponse();
+
+        return redirect()->route('evaluacion.gracias');
     }
 
     private function sesionActiva($evaluado): SesionEvaluacion

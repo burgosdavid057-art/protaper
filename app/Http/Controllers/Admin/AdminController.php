@@ -172,6 +172,21 @@ class AdminController extends Controller
         );
     }
 
+    public function descargarOtroDoc(Evaluado $evaluado, int $index)
+    {
+        $docs = $evaluado->otros_docs ?? [];
+        $doc  = $docs[$index] ?? null;
+
+        $path = is_array($doc) ? ($doc['path'] ?? null) : $doc;
+        if (! $path || ! Storage::disk('local')->exists($path)) abort(404);
+
+        $nombre = is_array($doc) && ! empty($doc['nombre'])
+            ? $doc['nombre']
+            : 'documento_' . ($index + 1) . '.' . pathinfo($path, PATHINFO_EXTENSION);
+
+        return Storage::disk('local')->download($path, $nombre);
+    }
+
     // ─── Reportes ────────────────────────────────────────────────────────────
 
     public function reportes()
@@ -185,6 +200,13 @@ class AdminController extends Controller
 
     public function reporte(ReportePsicometrico $reporte)
     {
+        // Fallback: si la generación en segundo plano no corrió (estado pendiente
+        // o falló), generar ahora de forma síncrona — el admin sí puede esperar.
+        if (in_array($reporte->estado, ['pending', 'failed'], true)) {
+            app(\App\Services\ReporteIAService::class)->generar($reporte);
+            $reporte->refresh();
+        }
+
         $reporte->load(['sesion.evaluado.user', 'sesion.cognitivoSesion', 'sesion.discScore']);
         return view('admin.reportes.show', compact('reporte'));
     }

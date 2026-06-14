@@ -1,151 +1,326 @@
 @extends('layouts.protaper')
 @section('title', 'Registro — ProTaper')
+@push('styles')
+<style>
+    .reg-chips{ display:flex; flex-direction:column; gap:0.4rem; margin-top:0.5rem; }
+    .file-upload-label .fu-icon{ width:34px; height:34px; background:var(--amarillo); border:2px solid var(--negro); border-radius:var(--radio-sm); flex:0 0 auto; }
+    .reg-doc.has-files .file-upload-label{ border-style:solid; border-color:var(--verde); background:var(--verde-bg); }
+</style>
+@endpush
 @section('content')
-<div style="max-width: 640px; margin: 0 auto;">
+<div style="max-width:680px; margin:0 auto;">
 
     <div class="mb-2">
-        <a href="{{ route('evaluar.bienvenida', $token) }}" class="btn-ghost" style="font-size:0.8rem;">Volver a la información</a>
+        <a href="{{ route('evaluar.bienvenida', $token) }}" class="btn-ghost" style="font-size:0.78rem;">&larr; Volver a la información</a>
     </div>
 
-    <div class="card">
-        <p class="section-title">Datos del participante</p>
-        <p style="font-size:0.88rem; color:var(--gris-texto); margin-bottom:1.5rem;">
-            Cargo: <strong>{{ $invite->cargo }}</strong> &mdash; Área: <strong>{{ $invite->area }}</strong>
-        </p>
+    <h1 class="page-title">Registro del participante</h1>
+    <p class="page-subtitle">
+        Cargo: <strong>{{ $invite->cargo }}</strong> &mdash; Área: <strong>{{ $invite->area }}</strong>
+    </p>
 
-        <form method="POST" action="{{ route('evaluar.registro.store', $token) }}" enctype="multipart/form-data">
-            @csrf
+    {{-- Banner de errores (poblado por JS) --}}
+    <div class="alert alert-error" id="error-banner" style="display:none;">
+        <strong>Revisa los siguientes datos:</strong>
+        <ul id="error-list" style="margin:0.5rem 0 0; padding-left:1.1rem;"></ul>
+    </div>
 
-            <div class="section-title mt-2">Información de acceso</div>
+    <form method="POST" action="{{ route('evaluar.registro.store', $token) }}" enctype="multipart/form-data" id="form-registro">
+        @csrf
 
+        {{-- ── Acceso ── --}}
+        <div class="card">
+            <p class="section-title">Información de acceso</p>
             <div class="grid-2">
                 <div class="form-group">
                     <label class="form-label">Nombre completo *</label>
                     <input type="text" name="name" value="{{ old('name') }}" class="form-input" required>
-                    @error('name') <span class="form-error">{{ $message }}</span> @enderror
+                    <span class="form-error" id="err-name"></span>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Correo electrónico *</label>
                     <input type="email" name="email" value="{{ old('email') }}" class="form-input" required>
-                    @error('email') <span class="form-error">{{ $message }}</span> @enderror
+                    <span class="form-error" id="err-email"></span>
                 </div>
-            </div>
-
-            <div class="grid-2">
                 <div class="form-group">
                     <label class="form-label">Contraseña *</label>
                     <input type="password" name="password" class="form-input" required minlength="8">
-                    @error('password') <span class="form-error">{{ $message }}</span> @enderror
+                    <span class="form-error" id="err-password"></span>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Confirmar contraseña *</label>
                     <input type="password" name="password_confirmation" class="form-input" required>
+                    <span class="form-error" id="err-password_confirmation"></span>
                 </div>
             </div>
+        </div>
 
-            <hr class="separator">
-            <div class="section-title">Información personal</div>
-
+        {{-- ── Datos personales y de contacto ── --}}
+        <div class="card">
+            <p class="section-title">Datos personales y de contacto</p>
             <div class="grid-3">
                 <div class="form-group">
                     <label class="form-label">Número de cédula *</label>
                     <input type="text" name="cedula" value="{{ old('cedula') }}" class="form-input" required>
-                    @error('cedula') <span class="form-error">{{ $message }}</span> @enderror
+                    <span class="form-error" id="err-cedula"></span>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Fecha de nacimiento *</label>
                     <input type="date" name="fecha_nacimiento" value="{{ old('fecha_nacimiento') }}" class="form-input" required>
-                    @error('fecha_nacimiento') <span class="form-error">{{ $message }}</span> @enderror
+                    <span class="form-error" id="err-fecha_nacimiento"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Teléfono de contacto *</label>
+                    <input type="tel" name="telefono" value="{{ old('telefono') }}" class="form-input" placeholder="Ej: 300 123 4567" required>
+                    <span class="form-error" id="err-telefono"></span>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Ciudad de residencia *</label>
                     <input type="text" name="ciudad" value="{{ old('ciudad') }}" class="form-input" required>
-                    @error('ciudad') <span class="form-error">{{ $message }}</span> @enderror
+                    <span class="form-error" id="err-ciudad"></span>
+                </div>
+                <div class="form-group" style="grid-column:span 2;">
+                    <label class="form-label">Dirección de residencia *</label>
+                    <input type="text" name="direccion" value="{{ old('direccion') }}" class="form-input" placeholder="Calle / carrera, número, barrio" required>
+                    <span class="form-error" id="err-direccion"></span>
                 </div>
             </div>
+        </div>
 
-            <hr class="separator">
-            <div class="section-title">Documentos requeridos</div>
-            <p style="font-size:0.82rem; color:var(--gris-texto); margin-bottom:1rem;">Adjunte los siguientes documentos en formato PDF o imagen. Máximo 5 MB por archivo.</p>
+        {{-- ── Documentos ── --}}
+        <div class="card">
+            <p class="section-title">Documentos requeridos</p>
+            <p style="font-size:0.85rem; color:var(--texto-2); margin-bottom:1rem;">
+                Adjunta tus documentos. Si te equivocas, puedes quitar un archivo y subir otro; tus datos no se perderán.
+            </p>
 
             <div class="grid-2">
-                <div class="form-group">
+                {{-- CV --}}
+                <div class="form-group reg-doc" id="doc-cv">
                     <label class="form-label">Hoja de vida (CV) *</label>
-                    <label class="file-upload-label">
-                        <input type="file" name="cv" accept=".pdf,.doc,.docx" required>
-                        <span id="cv-name">Seleccionar archivo PDF / Word</span>
+                    <label class="file-upload-label" id="drop-cv">
+                        <span class="fu-icon"></span>
+                        <span>Seleccionar archivo PDF o Word</span>
+                        <small>Máx. 5 MB</small>
+                        <input type="file" name="cv" accept=".pdf,.doc,.docx" hidden>
                     </label>
-                    @error('cv') <span class="form-error">{{ $message }}</span> @enderror
+                    <div class="reg-chips" id="chips-cv"></div>
+                    <span class="form-error" id="err-cv"></span>
                 </div>
-                <div class="form-group">
+
+                {{-- Cédula --}}
+                <div class="form-group reg-doc" id="doc-cedula_doc">
                     <label class="form-label">Cédula de ciudadanía *</label>
-                    <label class="file-upload-label">
-                        <input type="file" name="cedula_doc" accept=".pdf,.jpg,.jpeg,.png" required>
-                        <span id="cedula-name">Seleccionar PDF o imagen</span>
+                    <label class="file-upload-label" id="drop-cedula_doc">
+                        <span class="fu-icon"></span>
+                        <span>Seleccionar PDF o imagen</span>
+                        <small>Máx. 5 MB</small>
+                        <input type="file" name="cedula_doc" accept=".pdf,.jpg,.jpeg,.png" hidden>
                     </label>
-                    @error('cedula_doc') <span class="form-error">{{ $message }}</span> @enderror
+                    <div class="reg-chips" id="chips-cedula_doc"></div>
+                    <span class="form-error" id="err-cedula_doc"></span>
                 </div>
-                <div class="form-group">
+
+                {{-- Foto --}}
+                <div class="form-group reg-doc" id="doc-foto">
                     <label class="form-label">Foto reciente (3x4) *</label>
-                    <label class="file-upload-label">
-                        <input type="file" name="foto" accept=".jpg,.jpeg,.png" required>
-                        <span id="foto-name">Seleccionar imagen JPG / PNG</span>
+                    <label class="file-upload-label" id="drop-foto">
+                        <span class="fu-icon"></span>
+                        <span>Seleccionar imagen JPG o PNG</span>
+                        <small>Máx. 3 MB</small>
+                        <input type="file" name="foto" accept=".jpg,.jpeg,.png" hidden>
                     </label>
-                    @error('foto') <span class="form-error">{{ $message }}</span> @enderror
+                    <div class="reg-chips" id="chips-foto"></div>
+                    <span class="form-error" id="err-foto"></span>
                 </div>
-                <div class="form-group">
-                    <label class="form-label">Otros documentos</label>
-                    <label class="file-upload-label">
-                        <input type="file" name="otros" accept=".pdf,.jpg,.jpeg,.png,.zip">
-                        <span id="otros-name">Diplomas, certificados (opcional)</span>
+
+                {{-- Otros (múltiples) --}}
+                <div class="form-group reg-doc" id="doc-otros">
+                    <label class="form-label">Otros documentos <span style="color:var(--texto-3); font-weight:400; text-transform:none;">(opcional)</span></label>
+                    <label class="file-upload-label" id="drop-otros">
+                        <span class="fu-icon"></span>
+                        <span>Diplomas, certificados (varios)</span>
+                        <small>Máx. 10 MB c/u · hasta 6 archivos</small>
+                        <input type="file" name="otros[]" accept=".pdf,.jpg,.jpeg,.png,.zip,.doc,.docx" multiple hidden>
                     </label>
-                    @error('otros') <span class="form-error">{{ $message }}</span> @enderror
+                    <div class="reg-chips" id="chips-otros"></div>
+                    <span class="form-error" id="err-otros"></span>
                 </div>
             </div>
+        </div>
 
-            <hr class="separator">
-
-            <div style="background:#FFFBEB; border:1px solid #D97706; border-radius:4px; padding:1rem; margin-bottom:1.1rem;">
-                <p style="font-size:0.82rem; font-weight:700; color:#78350F; margin-bottom:0.5rem;">AUTORIZACIÓN DE TRATAMIENTO DE DATOS PERSONALES</p>
-                <p style="font-size:0.79rem; color:#78350F; line-height:1.55;">
-                    De conformidad con la Ley 1581 de 2012 y el Decreto 1377 de 2013, al marcar la casilla a continuación autoriza a
-                    <strong>ProTaper S.A.S.</strong> para recolectar, almacenar y usar sus datos personales y documentos adjuntos
-                    exclusivamente con fines de evaluación y selección de personal. Sus datos serán tratados con
-                    total confidencialidad y no serán compartidos con terceros sin su consentimiento.
-                </p>
+        {{-- ── Términos ── --}}
+        <div class="card">
+            <div class="alert alert-warning" style="margin-bottom:1.1rem;">
+                <strong>AUTORIZACIÓN DE TRATAMIENTO DE DATOS PERSONALES</strong><br>
+                <span style="font-size:0.85rem;">
+                    De conformidad con la Ley 1581 de 2012 y el Decreto 1377 de 2013, autorizas a
+                    <strong>ProTaper S.A.S.</strong> a recolectar, almacenar y usar tus datos personales y documentos
+                    exclusivamente con fines de evaluación y selección de personal. Tus datos se tratarán con total
+                    confidencialidad y no serán compartidos con terceros sin tu consentimiento.
+                </span>
             </div>
 
-            <div class="form-group" style="display:flex; align-items:flex-start; gap:0.75rem;">
+            <div class="form-group" style="display:flex; align-items:flex-start; gap:0.75rem; margin-bottom:0;">
                 <input type="checkbox" name="acepta_terminos" id="acepta_terminos" value="1"
-                       style="margin-top:3px; accent-color:var(--negro); width:16px; height:16px; flex-shrink:0;" required>
-                <label for="acepta_terminos" style="font-size:0.85rem; cursor:pointer; line-height:1.5;">
+                    style="margin-top:3px; accent-color:var(--negro); width:18px; height:18px; flex-shrink:0;" required>
+                <label for="acepta_terminos" style="font-size:0.9rem; cursor:pointer; line-height:1.5;">
                     He leído y acepto la autorización de tratamiento de datos personales y entiendo que
                     la evaluación solo puede realizarse una vez.
                 </label>
             </div>
-            @error('acepta_terminos') <span class="form-error">{{ $message }}</span> @enderror
+            <span class="form-error" id="err-acepta_terminos"></span>
+        </div>
 
-            <div class="mt-2">
-                <button type="submit" class="btn-primary" style="width:100%; padding:0.85rem; font-size:0.95rem;">
-                    Registrarme e iniciar evaluación
-                </button>
-            </div>
-        </form>
-    </div>
+        <button type="submit" class="btn-primary btn-block" id="btn-registro" style="padding:0.9rem; font-size:1rem;">
+            Registrarme e iniciar evaluación
+        </button>
+    </form>
 </div>
 @endsection
 @push('scripts')
 <script>
-// Mostrar nombre del archivo seleccionado
-document.querySelectorAll('input[type=file]').forEach(input => {
-    input.addEventListener('change', () => {
-        const span = input.parentElement.querySelector('span');
-        if (input.files.length > 0) {
-            span.textContent = input.files[0].name;
-            span.style.color = '#0D0D0D';
-            span.style.fontWeight = '600';
-        }
+(function(){
+    const form  = document.getElementById('form-registro');
+    const btn   = document.getElementById('btn-registro');
+    const token = document.querySelector('meta[name=csrf-token]').content;
+    const SINGLES = ['cv','cedula_doc','foto'];
+
+    function makeChip(nombre, onRemove){
+        const chip = document.createElement('div');
+        chip.className = 'doc-chip';
+        chip.innerHTML = '<span class="doc-icon"></span><span class="doc-name"></span>' +
+                         '<button type="button" class="doc-remove" aria-label="Quitar">&times;</button>';
+        chip.querySelector('.doc-name').textContent = nombre;
+        chip.querySelector('.doc-remove').addEventListener('click', onRemove);
+        return chip;
+    }
+
+    // --- Campos de un solo archivo ---
+    SINGLES.forEach(field => {
+        const input = document.querySelector(`#drop-${field} input[type=file]`);
+        const chips = document.getElementById(`chips-${field}`);
+        const wrap  = document.getElementById(`doc-${field}`);
+        input.addEventListener('change', () => {
+            chips.innerHTML = '';
+            if (input.files.length){
+                wrap.classList.add('has-files');
+                chips.appendChild(makeChip(input.files[0].name, () => {
+                    input.value = '';
+                    chips.innerHTML = '';
+                    wrap.classList.remove('has-files');
+                }));
+            } else {
+                wrap.classList.remove('has-files');
+            }
+            limpiarError(field);
+        });
     });
-});
+
+    // --- Otros (múltiples, acumulables) ---
+    const otrosInput = document.querySelector('#drop-otros input[type=file]');
+    const otrosChips = document.getElementById('chips-otros');
+    const otrosWrap  = document.getElementById('doc-otros');
+    let otrosDt = new DataTransfer();
+
+    otrosInput.addEventListener('change', () => {
+        for (const f of otrosInput.files){
+            let dup = false;
+            for (const e of otrosDt.files){ if (e.name === f.name && e.size === f.size) dup = true; }
+            if (!dup && otrosDt.files.length < 6) otrosDt.items.add(f);
+        }
+        otrosInput.files = otrosDt.files;
+        renderOtros();
+        limpiarError('otros');
+    });
+    function renderOtros(){
+        otrosChips.innerHTML = '';
+        Array.from(otrosDt.files).forEach((f, idx) => {
+            otrosChips.appendChild(makeChip(f.name, () => {
+                const nt = new DataTransfer();
+                Array.from(otrosDt.files).forEach((ff, i) => { if (i !== idx) nt.items.add(ff); });
+                otrosDt = nt;
+                otrosInput.files = otrosDt.files;
+                renderOtros();
+            }));
+        });
+        otrosWrap.classList.toggle('has-files', otrosDt.files.length > 0);
+    }
+
+    // --- Manejo de errores ---
+    function limpiarError(field){
+        const el = document.getElementById('err-' + field);
+        if (el) el.textContent = '';
+        const inp = form.querySelector(`[name="${field}"]`);
+        if (inp) inp.classList.remove('has-error');
+    }
+    function limpiarTodo(){
+        form.querySelectorAll('.form-error').forEach(e => e.textContent = '');
+        form.querySelectorAll('.has-error').forEach(e => e.classList.remove('has-error'));
+        document.getElementById('error-banner').style.display = 'none';
+        document.getElementById('error-list').innerHTML = '';
+    }
+    function mostrarErrores(errores){
+        const lista = document.getElementById('error-list');
+        const banner = document.getElementById('error-banner');
+        const vistos = new Set();
+        Object.keys(errores).forEach(key => {
+            const msgs = errores[key];
+            const campo = key.split('.')[0]; // otros.0 -> otros
+            const inline = document.getElementById('err-' + campo);
+            if (inline) inline.textContent = msgs[0];
+            const inp = form.querySelector(`[name="${campo}"]`) || form.querySelector(`[name="${campo}[]"]`);
+            if (inp) inp.classList.add('has-error');
+            msgs.forEach(m => {
+                if (!vistos.has(m)){
+                    vistos.add(m);
+                    const li = document.createElement('li');
+                    li.textContent = m;
+                    lista.appendChild(li);
+                }
+            });
+        });
+        banner.style.display = 'block';
+        banner.scrollIntoView({ behavior:'smooth', block:'center' });
+    }
+    function mostrarBanner(msg){
+        const lista = document.getElementById('error-list');
+        const banner = document.getElementById('error-banner');
+        lista.innerHTML = '';
+        const li = document.createElement('li'); li.textContent = msg; lista.appendChild(li);
+        banner.style.display = 'block';
+        banner.scrollIntoView({ behavior:'smooth', block:'center' });
+    }
+
+    // --- Envío AJAX: si falla la validación, NO se recarga y los archivos se conservan ---
+    form.addEventListener('submit', async (e) => {
+        e.preventDefault();
+        limpiarTodo();
+        btn.disabled = true;
+        btn.textContent = 'Enviando…';
+        try{
+            const res = await fetch(form.action, {
+                method: 'POST',
+                headers: { 'X-CSRF-TOKEN': token, 'Accept': 'application/json', 'X-Requested-With': 'XMLHttpRequest' },
+                body: new FormData(form),
+            });
+            if (res.ok){
+                const data = await res.json();
+                window.location = data.redirect;
+                return;
+            }
+            if (res.status === 422){
+                const data = await res.json();
+                mostrarErrores(data.errors || {});
+            } else {
+                mostrarBanner('Ocurrió un error al enviar el registro. Inténtalo de nuevo.');
+            }
+        } catch (err){
+            mostrarBanner('No se pudo conectar con el servidor. Verifica tu conexión e inténtalo de nuevo.');
+        }
+        btn.disabled = false;
+        btn.textContent = 'Registrarme e iniciar evaluación';
+    });
+})();
 </script>
 @endpush

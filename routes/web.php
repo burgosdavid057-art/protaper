@@ -30,7 +30,7 @@ Route::middleware(['auth', 'evaluado'])->prefix('evaluacion')->name('evaluacion.
     Route::post('/fase-2', [EvaluacionController::class, 'submitFase2'])->name('fase2.submit');
     Route::get('/fase-3',  [EvaluacionController::class, 'fase3'])->name('fase3');
     Route::post('/fase-3', [EvaluacionController::class, 'submitFase3'])->name('fase3.submit');
-    Route::get('/reporte', [EvaluacionController::class, 'reporte'])->name('reporte');
+    Route::get('/gracias', [EvaluacionController::class, 'gracias'])->name('gracias');
 });
 
 // Admin
@@ -51,6 +51,7 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/evaluados',                         [AdminController::class, 'evaluados'])->name('evaluados');
     Route::get('/evaluados/{evaluado}',              [AdminController::class, 'showEvaluado'])->name('evaluados.show');
     Route::get('/evaluados/{evaluado}/doc/{tipo}',   [AdminController::class, 'descargarDoc'])->name('evaluados.doc');
+    Route::get('/evaluados/{evaluado}/otros/{index}',[AdminController::class, 'descargarOtroDoc'])->name('evaluados.otros');
 
     // Reportes
     Route::get('/reportes',                          [AdminController::class, 'reportes'])->name('reportes');

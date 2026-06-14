@@ -31,9 +31,11 @@
             @foreach([
                 ['Nombre completo', $evaluado->user->name],
                 ['Correo', $evaluado->user->email],
+                ['Teléfono', $evaluado->telefono],
                 ['Cédula', $evaluado->cedula],
                 ['Fecha de nacimiento', $evaluado->fecha_nacimiento?->format('d/m/Y')],
                 ['Ciudad', $evaluado->ciudad],
+                ['Dirección', $evaluado->direccion],
                 ['Registro', $evaluado->created_at->format('d/m/Y H:i')],
                 ['IP de registro', $evaluado->ip_registro],
                 ['Términos aceptados', $evaluado->acepta_terminos ? $evaluado->terminos_aceptados_at?->format('d/m/Y H:i') : 'No'],
@@ -68,6 +70,24 @@
                 @endif
             </div>
             @endforeach
+
+            {{-- Otros documentos (múltiples) --}}
+            @php $otros = $evaluado->otros_docs ?? []; @endphp
+            @if(count($otros))
+            <div style="padding-top:0.65rem;">
+                <div style="font-size:0.85rem; font-weight:700; margin-bottom:0.5rem;">Documentos adicionales</div>
+                <div style="display:flex; flex-direction:column; gap:0.4rem;">
+                    @foreach($otros as $i => $doc)
+                    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem;">
+                        <span style="font-size:0.82rem; color:var(--texto-2); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;">
+                            {{ is_array($doc) ? ($doc['nombre'] ?? 'Documento '.($i+1)) : 'Documento '.($i+1) }}
+                        </span>
+                        <a href="{{ route('admin.evaluados.otros', [$evaluado, $i]) }}" class="badge badge-negro" style="text-decoration:none;">Descargar</a>
+                    </div>
+                    @endforeach
+                </div>
+            </div>
+            @endif
         </div>
     </div>
 </div>
