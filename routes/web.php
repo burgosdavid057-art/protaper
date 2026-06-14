@@ -13,7 +13,7 @@ Route::get('/', function () {
             ? redirect()->route('admin.dashboard')
             : redirect()->route('evaluacion.inicio');
     }
-    return view('welcome');
+    return redirect()->route('login');
 });
 
 // Registro vía invite link (público)
