@@ -22,9 +22,11 @@ class EvaluacionController extends Controller
     public function inicio()
     {
         $evaluado = auth()->user()->evaluado;
+        $invite   = $evaluado->inviteLink;
         $sesion   = $evaluado->sesionActiva;
 
         if (! $sesion) {
+            $primerEstado = $invite ? $invite->primerEstado() : 'fase_1';
             $sesion = SesionEvaluacion::create([
                 'evaluado_id' => $evaluado->id,
                 'estado'      => 'pendiente',
@@ -37,7 +39,7 @@ class EvaluacionController extends Controller
             'fase_2'     => redirect()->route('evaluacion.fase2'),
             'fase_3'     => redirect()->route('evaluacion.fase3'),
             'completada' => redirect()->route('evaluacion.reporte'),
-            default      => view('evaluacion.inicio', compact('sesion', 'evaluado')),
+            default      => view('evaluacion.inicio', compact('sesion', 'evaluado', 'invite')),
         };
     }
 
@@ -96,16 +98,23 @@ class EvaluacionController extends Controller
         $score = round(($correctas / $preguntas->count()) * 100, 2);
 
         $cognitivoSesion->update([
-            'finalizada_at'  => now(),
+            'finalizada_at'   => now(),
             'segundos_usados' => $segundosUsados,
-            'tiempo_agotado' => $tiempoAgotado,
-            'correctas'      => $correctas,
-            'score'          => $score,
+            'tiempo_agotado'  => $tiempoAgotado,
+            'correctas'       => $correctas,
+            'score'           => $score,
         ]);
 
-        $sesion->update(['estado' => 'fase_2']);
+        $invite   = auth()->user()->evaluado->inviteLink;
+        $siguiente = $invite ? $invite->siguienteEstado('fase_1') : 'fase_2';
+        $sesion->update(['estado' => $siguiente]);
 
-        return redirect()->route('evaluacion.fase2');
+        return match ($siguiente) {
+            'fase_2'     => redirect()->route('evaluacion.fase2'),
+            'fase_3'     => redirect()->route('evaluacion.fase3'),
+            'completada' => $this->completarSinFases($sesion),
+            default      => redirect()->route('evaluacion.fase2'),
+        };
     }
 
     // ─── FASE 2: DISC ────────────────────────────────────────────────────────
@@ -168,9 +177,15 @@ class EvaluacionController extends Controller
             );
         });
 
-        $sesion->update(['estado' => 'fase_3']);
+        $invite    = auth()->user()->evaluado->inviteLink;
+        $siguiente = $invite ? $invite->siguienteEstado('fase_2') : 'fase_3';
+        $sesion->update(['estado' => $siguiente]);
 
-        return redirect()->route('evaluacion.fase3');
+        return match ($siguiente) {
+            'fase_3'     => redirect()->route('evaluacion.fase3'),
+            'completada' => $this->completarSinFases($sesion),
+            default      => redirect()->route('evaluacion.fase3'),
+        };
     }
 
     // ─── FASE 3: Situacional ─────────────────────────────────────────────────
@@ -249,6 +264,29 @@ class EvaluacionController extends Controller
         $reporte = $sesion->reporte;
 
         return view('evaluacion.reporte', compact('sesion', 'reporte', 'evaluado'));
+    }
+
+    private function completarSinFases(SesionEvaluacion $sesion)
+    {
+        $sesion->load(['cognitivoSesion', 'discScore']);
+
+        $reporte = DB::transaction(function () use ($sesion) {
+            $r = ReportePsicometrico::create([
+                'sesion_evaluacion_id'  => $sesion->id,
+                'score_cognitivo'       => $sesion->cognitivoSesion?->score,
+                'disc_perfil_dominante' => $sesion->discScore?->perfil_dominante,
+                'disc_d'                => $sesion->discScore?->d_mas,
+                'disc_i'                => $sesion->discScore?->i_mas,
+                'disc_s'                => $sesion->discScore?->s_mas,
+                'disc_c'                => $sesion->discScore?->c_mas,
+                'estado'                => 'pending',
+            ]);
+            $sesion->update(['estado' => 'completada', 'completada_at' => now()]);
+            return $r;
+        });
+
+        app(ReporteIAService::class)->generar($reporte);
+        return redirect()->route('evaluacion.reporte');
     }
 
     private function sesionActiva($evaluado): SesionEvaluacion

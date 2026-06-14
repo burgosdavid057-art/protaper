@@ -24,10 +24,23 @@ class AdminController extends Controller
         ]);
     }
 
+    // ─── Invites CRUD ────────────────────────────────────────────────────────
+
     public function invites()
     {
-        $invites = InviteLink::with('creator')->latest()->paginate(20);
+        $invites = InviteLink::withCount('evaluados')
+            ->with('creator')
+            ->latest()
+            ->paginate(20);
         return view('admin.invites.index', compact('invites'));
+    }
+
+    public function showInvite(InviteLink $invite)
+    {
+        $invite->load(['creator', 'evaluados.user', 'evaluados.sesiones' => function ($q) {
+            $q->latest()->with('reporte');
+        }]);
+        return view('admin.invites.show', compact('invite'));
     }
 
     public function createInvite()
@@ -38,21 +51,87 @@ class AdminController extends Controller
     public function storeInvite(Request $request)
     {
         $data = $request->validate([
-            'cargo'             => 'required|string|max:100',
-            'area'              => 'required|string|max:100',
-            'ruta'              => 'required|in:A,B',
-            'nombre_evaluacion' => 'nullable|string|max:200',
-            'max_uses'          => 'required|integer|min:1|max:500',
-            'expires_at'        => 'nullable|date|after:now',
+            'cargo'               => 'required|string|max:100',
+            'area'                => 'required|string|max:100',
+            'ruta'                => 'required|in:A,B',
+            'nombre_evaluacion'   => 'nullable|string|max:200',
+            'max_uses'            => 'required|integer|min:1|max:500',
+            'expires_at'          => 'nullable|date|after:now',
+            'tiene_cognitivo'     => 'sometimes|boolean',
+            'tiene_disc'          => 'sometimes|boolean',
+            'tiene_situacional'   => 'sometimes|boolean',
         ]);
+
+        // Asegurar que al menos una fase esté habilitada
+        $data['tiene_cognitivo']   = $request->boolean('tiene_cognitivo');
+        $data['tiene_disc']        = $request->boolean('tiene_disc');
+        $data['tiene_situacional'] = $request->boolean('tiene_situacional');
+
+        if (! $data['tiene_cognitivo'] && ! $data['tiene_disc'] && ! $data['tiene_situacional']) {
+            return back()->withInput()->withErrors(['fases' => 'Debe habilitar al menos una fase de evaluación.']);
+        }
 
         $invite = InviteLink::create(array_merge($data, [
             'created_by' => auth()->id(),
             'token'      => Str::random(48),
         ]));
 
-        return redirect()->route('admin.invites')->with('success', 'Enlace creado. URL: ' . $invite->url());
+        return redirect()->route('admin.invites.show', $invite)
+            ->with('success', 'Proceso creado. URL: ' . $invite->url());
     }
+
+    public function editInvite(InviteLink $invite)
+    {
+        return view('admin.invites.edit', compact('invite'));
+    }
+
+    public function updateInvite(Request $request, InviteLink $invite)
+    {
+        $data = $request->validate([
+            'cargo'               => 'required|string|max:100',
+            'area'                => 'required|string|max:100',
+            'ruta'                => 'required|in:A,B',
+            'nombre_evaluacion'   => 'nullable|string|max:200',
+            'max_uses'            => 'required|integer|min:' . $invite->uses . '|max:500',
+            'expires_at'          => 'nullable|date',
+            'activo'              => 'sometimes|boolean',
+            'tiene_cognitivo'     => 'sometimes|boolean',
+            'tiene_disc'          => 'sometimes|boolean',
+            'tiene_situacional'   => 'sometimes|boolean',
+        ]);
+
+        $data['activo']            = $request->boolean('activo');
+        $data['tiene_cognitivo']   = $request->boolean('tiene_cognitivo');
+        $data['tiene_disc']        = $request->boolean('tiene_disc');
+        $data['tiene_situacional'] = $request->boolean('tiene_situacional');
+
+        if (! $data['tiene_cognitivo'] && ! $data['tiene_disc'] && ! $data['tiene_situacional']) {
+            return back()->withInput()->withErrors(['fases' => 'Debe habilitar al menos una fase.']);
+        }
+
+        $invite->update($data);
+
+        return redirect()->route('admin.invites.show', $invite)
+            ->with('success', 'Proceso actualizado correctamente.');
+    }
+
+    public function destroyInvite(InviteLink $invite)
+    {
+        // Solo eliminar si no tiene evaluados registrados
+        if ($invite->evaluados()->count() > 0) {
+            return back()->with('error', 'No se puede eliminar un proceso con participantes registrados.');
+        }
+        $invite->delete();
+        return redirect()->route('admin.invites')->with('success', 'Proceso eliminado.');
+    }
+
+    public function toggleInvite(InviteLink $invite)
+    {
+        $invite->update(['activo' => ! $invite->activo]);
+        return back()->with('success', $invite->activo ? 'Proceso activado.' : 'Proceso desactivado.');
+    }
+
+    // ─── Evaluados ───────────────────────────────────────────────────────────
 
     public function evaluados()
     {
@@ -60,6 +139,17 @@ class AdminController extends Controller
             ->latest()
             ->paginate(20);
         return view('admin.evaluados.index', compact('evaluados'));
+    }
+
+    public function showEvaluado(Evaluado $evaluado)
+    {
+        $evaluado->load([
+            'user', 'inviteLink',
+            'sesiones' => fn($q) => $q->with(['reporte', 'cognitivoSesion', 'discScore']),
+        ]);
+        $sesion  = $evaluado->sesiones->first();
+        $reporte = $sesion?->reporte;
+        return view('admin.evaluados.show', compact('evaluado', 'sesion', 'reporte'));
     }
 
     public function descargarDoc(Evaluado $evaluado, string $tipo)
@@ -71,17 +161,18 @@ class AdminController extends Controller
             default  => null,
         };
 
-        if (! $campo || ! $evaluado->$campo) {
-            abort(404);
-        }
+        if (! $campo || ! $evaluado->$campo) abort(404);
 
         $path = $evaluado->$campo;
-        if (! Storage::disk('local')->exists($path)) {
-            abort(404);
-        }
+        if (! Storage::disk('local')->exists($path)) abort(404);
 
-        return Storage::disk('local')->download($path, $tipo . '_' . $evaluado->cedula . '.' . pathinfo($path, PATHINFO_EXTENSION));
+        return Storage::disk('local')->download(
+            $path,
+            $tipo . '_' . $evaluado->cedula . '.' . pathinfo($path, PATHINFO_EXTENSION)
+        );
     }
+
+    // ─── Reportes ────────────────────────────────────────────────────────────
 
     public function reportes()
     {

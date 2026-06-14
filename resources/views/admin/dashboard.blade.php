@@ -7,7 +7,7 @@
         <p style="font-size:0.72rem; font-weight:700; letter-spacing:0.1em; text-transform:uppercase; color:#888; margin-bottom:0.25rem;">Panel de Administración</p>
         <h1 style="font-size:1.75rem; font-weight:900; letter-spacing:-0.03em; margin:0;">Panel General</h1>
     </div>
-    <a href="{{ route('admin.invites.create') }}" class="btn-primary">+ Nuevo enlace de invitación</a>
+    <a href="{{ route('admin.invites.create') }}" class="btn-primary">+ Nuevo proceso</a>
 </div>
 
 {{-- Métricas --}}
@@ -32,11 +32,11 @@
 
 {{-- Accesos rápidos --}}
 <div class="grid-3">
-    <a href="{{ route('admin.invites.create') }}" style="text-decoration:none; color:inherit;">
+    <a href="{{ route('admin.invites') }}" style="text-decoration:none; color:inherit;">
         <div class="card" style="cursor:pointer; transition:border-color 0.15s; border-left:4px solid var(--amarillo);" onmouseenter="this.style.borderColor='var(--negro)'" onmouseleave="this.style.borderColor='var(--amarillo)'">
-            <p style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#888; margin-bottom:0.5rem;">Acción rápida</p>
-            <p style="font-size:1rem; font-weight:700; margin:0;">Crear enlace de invitación</p>
-            <p style="font-size:0.8rem; color:var(--gris-texto); margin-top:0.35rem;">Generar un link personalizado por cargo, área y ruta.</p>
+            <p style="font-size:0.72rem; font-weight:700; text-transform:uppercase; letter-spacing:0.08em; color:#888; margin-bottom:0.5rem;">Procesos</p>
+            <p style="font-size:1rem; font-weight:700; margin:0;">Procesos de evaluacion</p>
+            <p style="font-size:0.8rem; color:var(--gris-texto); margin-top:0.35rem;">Crear y gestionar procesos por cargo, área, ruta y formularios.</p>
         </div>
     </a>
     <a href="{{ route('admin.evaluados') }}" style="text-decoration:none; color:inherit;">

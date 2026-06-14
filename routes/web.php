@@ -35,14 +35,26 @@ Route::middleware(['auth', 'evaluado'])->prefix('evaluacion')->name('evaluacion.
 
 // Admin
 Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(function () {
-    Route::get('/',                              [AdminController::class, 'dashboard'])->name('dashboard');
-    Route::get('/invites',                       [AdminController::class, 'invites'])->name('invites');
-    Route::get('/invites/crear',                 [AdminController::class, 'createInvite'])->name('invites.create');
-    Route::post('/invites',                      [AdminController::class, 'storeInvite'])->name('invites.store');
-    Route::get('/evaluados',                     [AdminController::class, 'evaluados'])->name('evaluados');
-    Route::get('/evaluados/{evaluado}/doc/{tipo}', [AdminController::class, 'descargarDoc'])->name('evaluados.doc');
-    Route::get('/reportes',                      [AdminController::class, 'reportes'])->name('reportes');
-    Route::get('/reportes/{reporte}',            [AdminController::class, 'reporte'])->name('reportes.show');
+    Route::get('/', [AdminController::class, 'dashboard'])->name('dashboard');
+
+    // Procesos (invite links) — CRUD
+    Route::get('/procesos',                          [AdminController::class, 'invites'])->name('invites');
+    Route::get('/procesos/crear',                    [AdminController::class, 'createInvite'])->name('invites.create');
+    Route::post('/procesos',                         [AdminController::class, 'storeInvite'])->name('invites.store');
+    Route::get('/procesos/{invite}',                 [AdminController::class, 'showInvite'])->name('invites.show');
+    Route::get('/procesos/{invite}/editar',          [AdminController::class, 'editInvite'])->name('invites.edit');
+    Route::put('/procesos/{invite}',                 [AdminController::class, 'updateInvite'])->name('invites.update');
+    Route::delete('/procesos/{invite}',              [AdminController::class, 'destroyInvite'])->name('invites.destroy');
+    Route::post('/procesos/{invite}/toggle',         [AdminController::class, 'toggleInvite'])->name('invites.toggle');
+
+    // Evaluados
+    Route::get('/evaluados',                         [AdminController::class, 'evaluados'])->name('evaluados');
+    Route::get('/evaluados/{evaluado}',              [AdminController::class, 'showEvaluado'])->name('evaluados.show');
+    Route::get('/evaluados/{evaluado}/doc/{tipo}',   [AdminController::class, 'descargarDoc'])->name('evaluados.doc');
+
+    // Reportes
+    Route::get('/reportes',                          [AdminController::class, 'reportes'])->name('reportes');
+    Route::get('/reportes/{reporte}',                [AdminController::class, 'reporte'])->name('reportes.show');
 });
 
 // Perfil (Breeze)
