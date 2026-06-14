@@ -178,29 +178,31 @@ class EvaluacionController extends Controller
         $evaluado = auth()->user()->evaluado;
         $sesion   = $this->sesionActiva($evaluado);
 
-        // El formulario llega como disc[bloqueId][mas_id] y disc[bloqueId][menos_id]
+        // El formulario llega como disc[bloqueId][mas_id] y disc[bloqueId][menos_id].
+        // El hidden disc[bloqueId][bloque_id] siempre está presente, así que NO se puede
+        // confiar en count($disc): hay que validar que cada bloque traiga mas/menos distintos.
         $disc = $request->input('disc', []);
-
-        if (empty($disc)) {
-            return back()->with('error', 'Debe completar todos los bloques del perfil DISC.');
-        }
-
         $totalBloques = DiscBloque::count();
-        if (count($disc) < $totalBloques) {
-            return back()->with('error', 'Debe completar todos los bloques del perfil DISC.');
+
+        $validas = [];
+        foreach ($disc as $bloqueId => $valores) {
+            $masId       = $valores['mas_id']    ?? null;
+            $menosId     = $valores['menos_id']  ?? null;
+            $bloqueIdVal = $valores['bloque_id'] ?? $bloqueId;
+            if ($masId && $menosId && $masId !== $menosId) {
+                $validas[$bloqueIdVal] = ['mas_id' => $masId, 'menos_id' => $menosId];
+            }
         }
 
-        DB::transaction(function () use ($disc, $sesion) {
-            foreach ($disc as $bloqueId => $valores) {
-                $masId   = $valores['mas_id']   ?? null;
-                $menosId = $valores['menos_id'] ?? null;
-                $bloqueIdVal = $valores['bloque_id'] ?? $bloqueId;
+        if (count($validas) < $totalBloques) {
+            return back()->with('error', 'Debe seleccionar una palabra en (+) y otra distinta en (−) en todos los bloques del perfil DISC.');
+        }
 
-                if (! $masId || ! $menosId || $masId === $menosId) continue;
-
+        DB::transaction(function () use ($validas, $sesion) {
+            foreach ($validas as $bloqueIdVal => $v) {
                 DiscRespuesta::updateOrCreate(
                     ['sesion_evaluacion_id' => $sesion->id, 'disc_bloque_id' => $bloqueIdVal],
-                    ['mas_id' => $masId, 'menos_id' => $menosId]
+                    ['mas_id' => $v['mas_id'], 'menos_id' => $v['menos_id']]
                 );
             }
 
@@ -261,6 +263,12 @@ class EvaluacionController extends Controller
             'respuestas'   => 'required|array',
             'respuestas.*' => 'required|exists:situacional_opciones,id',
         ]);
+
+        // Exigir completitud en servidor (no depender solo del JS): deben venir
+        // tantas respuestas como situaciones existen.
+        if (count($request->input('respuestas')) < SituacionalSituacion::count()) {
+            return back()->with('error', 'Debe responder todas las situaciones antes de finalizar.');
+        }
 
         // Guardar respuestas y crear reporte dentro de transacción
         $reporte = DB::transaction(function () use ($request, $sesion) {

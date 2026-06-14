@@ -12,13 +12,6 @@
     <a href="{{ route('admin.invites.create') }}" class="btn-primary">+ Nuevo proceso</a>
 </div>
 
-@if(session('success'))
-    <div class="alert-success" style="margin-bottom:1rem;">{{ session('success') }}</div>
-@endif
-@if(session('error'))
-    <div class="alert-error" style="margin-bottom:1rem;">{{ session('error') }}</div>
-@endif
-
 <div class="card" style="padding:0; overflow:hidden;">
     <table class="tabla">
         <thead>

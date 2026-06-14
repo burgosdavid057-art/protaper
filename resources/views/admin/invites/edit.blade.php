@@ -14,7 +14,7 @@
         @csrf @method('PUT')
 
         @if($errors->has('fases'))
-        <div class="alert-error" style="margin-bottom:1rem;">{{ $errors->first('fases') }}</div>
+        <div class="alert alert-error" style="margin-bottom:1rem;">{{ $errors->first('fases') }}</div>
         @endif
 
         <div style="display:grid; gap:1.1rem;">

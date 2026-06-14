@@ -200,8 +200,15 @@ class AdminController extends Controller
 
     public function reporte(ReportePsicometrico $reporte)
     {
-        // Fallback: si la generación en segundo plano no corrió (estado pendiente
-        // o falló), generar ahora de forma síncrona — el admin sí puede esperar.
+        // Recuperar un 'processing' colgado (el proceso en background murió antes de
+        // terminar): tras 2 min sin avanzar, se considera fallido y se puede regenerar.
+        if ($reporte->estado === 'processing'
+            && $reporte->updated_at && $reporte->updated_at->lt(now()->subMinutes(2))) {
+            $reporte->update(['estado' => 'failed']);
+        }
+
+        // Fallback: si la generación en segundo plano no corrió (pendiente o falló),
+        // generar ahora de forma síncrona — el admin sí puede esperar.
         if (in_array($reporte->estado, ['pending', 'failed'], true)) {
             app(\App\Services\ReporteIAService::class)->generar($reporte);
             $reporte->refresh();

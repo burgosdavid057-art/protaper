@@ -32,10 +32,6 @@
     </div>
 </div>
 
-@if(session('success'))
-    <div class="alert-success" style="margin-bottom:1rem;">{{ session('success') }}</div>
-@endif
-
 {{-- Stat cards --}}
 <div class="grid-4 mb-2">
     <div class="stat-card" style="border-top-color: var(--negro);">

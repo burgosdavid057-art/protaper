@@ -19,6 +19,7 @@
       --gris-bg:#E8E8E8; --gris-bg-2:#DEDEDE; --gris-superficie:#F4F4F4;
 
       --borde:#D2D2D2; --borde-fuerte:#1A1A1A; --borde-tabla:#DADADA;
+      --gris-borde:#D2D2D2; /* alias de compatibilidad con vistas existentes */
 
       --texto:#0D0D0D; --texto-2:#3A3A3A; --texto-3:#5E5E5E; --texto-inv:#FFFFFF;
       --gris-texto:#3A3A3A;

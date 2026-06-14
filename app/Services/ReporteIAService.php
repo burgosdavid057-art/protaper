@@ -19,7 +19,17 @@ class ReporteIAService
 
     public function generar(ReportePsicometrico $reporte): void
     {
-        $reporte->update(['estado' => 'processing']);
+        // Lock atómico: solo un proceso puede tomar el reporte (pending/failed -> processing).
+        // Evita doble generación si el fallback del admin coincide con la tarea en background.
+        $claimed = ReportePsicometrico::where('id', $reporte->id)
+            ->whereIn('estado', ['pending', 'failed'])
+            ->update(['estado' => 'processing']);
+
+        if (! $claimed) {
+            return; // ya está en proceso o completado por otro flujo
+        }
+
+        $reporte->refresh();
 
         try {
             $sesion   = $reporte->sesion()->with([

@@ -8,6 +8,7 @@ use App\Models\SesionEvaluacion;
 use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Auth;
+use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
@@ -95,55 +96,70 @@ class EvaluarController extends Controller
             return back()->with('error', $msg)->withInput();
         }
 
-        $user = User::create([
-            'name'     => $data['name'],
-            'email'    => $data['email'],
-            'password' => Hash::make($data['password']),
-            'role'     => 'evaluado',
-        ]);
+        // Toda la persistencia en una transacción: si algo falla, no queda un
+        // User huérfano que bloquee el reintento por el correo único.
+        try {
+            $user = DB::transaction(function () use ($request, $invite, $data, $ip) {
+                $user = User::create([
+                    'name'     => $data['name'],
+                    'email'    => $data['email'],
+                    'password' => Hash::make($data['password']),
+                    'role'     => 'evaluado',
+                ]);
 
-        $dirBase    = "docs/{$user->id}";
-        $cvPath     = $request->file('cv')->storeAs($dirBase, 'cv_' . Str::uuid() . '.' . $request->file('cv')->extension(), 'local');
-        $cedulaPath = $request->file('cedula_doc')->storeAs($dirBase, 'cedula_' . Str::uuid() . '.' . $request->file('cedula_doc')->extension(), 'local');
-        $fotoPath   = $request->file('foto')->storeAs($dirBase, 'foto_' . Str::uuid() . '.' . $request->file('foto')->extension(), 'local');
+                $dirBase    = "docs/{$user->id}";
+                $cvPath     = $request->file('cv')->storeAs($dirBase, 'cv_' . Str::uuid() . '.' . $request->file('cv')->extension(), 'local');
+                $cedulaPath = $request->file('cedula_doc')->storeAs($dirBase, 'cedula_' . Str::uuid() . '.' . $request->file('cedula_doc')->extension(), 'local');
+                $fotoPath   = $request->file('foto')->storeAs($dirBase, 'foto_' . Str::uuid() . '.' . $request->file('foto')->extension(), 'local');
 
-        $otrosDocs = [];
-        foreach ((array) $request->file('otros', []) as $file) {
-            if (! $file) continue;
-            $p = $file->storeAs($dirBase, 'otro_' . Str::uuid() . '.' . $file->extension(), 'local');
-            $otrosDocs[] = [
-                'path'   => $p,
-                'nombre' => $file->getClientOriginalName(),
-                'size'   => $file->getSize(),
-            ];
+                $otrosDocs = [];
+                foreach ((array) $request->file('otros', []) as $file) {
+                    if (! $file) continue;
+                    $p = $file->storeAs($dirBase, 'otro_' . Str::uuid() . '.' . $file->extension(), 'local');
+                    $otrosDocs[] = [
+                        'path'   => $p,
+                        'nombre' => $file->getClientOriginalName(),
+                        'size'   => $file->getSize(),
+                    ];
+                }
+
+                $evaluado = Evaluado::create([
+                    'user_id'               => $user->id,
+                    'invite_link_id'        => $invite->id,
+                    'cedula'                => $data['cedula'],
+                    'fecha_nacimiento'      => $data['fecha_nacimiento'],
+                    'ciudad'                => $data['ciudad'],
+                    'telefono'              => $data['telefono'],
+                    'direccion'             => $data['direccion'],
+                    'cargo'                 => $invite->cargo,
+                    'area'                  => $invite->area,
+                    'ruta'                  => $invite->ruta,
+                    'ip_registro'           => $ip,
+                    'acepta_terminos'       => true,
+                    'terminos_aceptados_at' => now(),
+                    'cv_path'               => $cvPath,
+                    'cedula_path'           => $cedulaPath,
+                    'foto_path'             => $fotoPath,
+                    'otros_docs'            => $otrosDocs,
+                ]);
+
+                $invite->increment('uses');
+
+                SesionEvaluacion::create([
+                    'evaluado_id' => $evaluado->id,
+                    'estado'      => 'pendiente',
+                ]);
+
+                return $user;
+            });
+        } catch (\Throwable $e) {
+            report($e);
+            $msg = 'No se pudo completar el registro. Por favor inténtalo de nuevo.';
+            if ($request->expectsJson()) {
+                return response()->json(['message' => $msg, 'errors' => ['general' => [$msg]]], 500);
+            }
+            return back()->with('error', $msg)->withInput();
         }
-
-        $evaluado = Evaluado::create([
-            'user_id'               => $user->id,
-            'invite_link_id'        => $invite->id,
-            'cedula'                => $data['cedula'],
-            'fecha_nacimiento'      => $data['fecha_nacimiento'],
-            'ciudad'                => $data['ciudad'],
-            'telefono'              => $data['telefono'],
-            'direccion'             => $data['direccion'],
-            'cargo'                 => $invite->cargo,
-            'area'                  => $invite->area,
-            'ruta'                  => $invite->ruta,
-            'ip_registro'           => $ip,
-            'acepta_terminos'       => true,
-            'terminos_aceptados_at' => now(),
-            'cv_path'               => $cvPath,
-            'cedula_path'           => $cedulaPath,
-            'foto_path'             => $fotoPath,
-            'otros_docs'            => $otrosDocs,
-        ]);
-
-        $invite->increment('uses');
-
-        SesionEvaluacion::create([
-            'evaluado_id' => $evaluado->id,
-            'estado'      => 'pendiente',
-        ]);
 
         Auth::login($user);
 

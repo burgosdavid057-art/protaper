@@ -141,9 +141,9 @@
     </a>
 </div>
 @elseif($reporte?->estado === 'processing')
-<div class="alert-info">El informe se está generando.</div>
+<div class="alert alert-info">El informe se está generando.</div>
 @elseif($reporte?->estado === 'failed')
-<div class="alert-error">Error al generar el informe. Contacta soporte técnico.</div>
+<div class="alert alert-error">Error al generar el informe. Contacta soporte técnico.</div>
 @endif
 @else
 <div class="card" style="color:#aaa; text-align:center; padding:2rem;">
