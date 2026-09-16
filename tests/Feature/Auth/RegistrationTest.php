@@ -9,23 +9,24 @@ class RegistrationTest extends TestCase
 {
     use RefreshDatabase;
 
-    public function test_registration_screen_can_be_rendered(): void
-    {
-        $response = $this->get('/register');
+    // El registro público de Breeze está DESACTIVADO: el alta es por invite link
+    // (/evaluar/{token}/registro) y los administradores se siembran.
 
-        $response->assertStatus(200);
+    public function test_la_pantalla_de_registro_publico_no_existe(): void
+    {
+        $this->get('/register')->assertNotFound();
     }
 
-    public function test_new_users_can_register(): void
+    public function test_no_se_pueden_crear_cuentas_por_el_registro_publico(): void
     {
-        $response = $this->post('/register', [
+        $this->post('/register', [
             'name' => 'Test User',
             'email' => 'test@example.com',
             'password' => 'password',
             'password_confirmation' => 'password',
-        ]);
+        ])->assertNotFound();
 
-        $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        $this->assertGuest();
+        $this->assertDatabaseMissing('users', ['email' => 'test@example.com']);
     }
 }

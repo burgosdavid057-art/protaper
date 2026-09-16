@@ -11,7 +11,8 @@ class InviteLink extends Model
     protected $fillable = [
         'created_by', 'token', 'cargo', 'area', 'ruta',
         'nombre_evaluacion', 'max_uses', 'uses', 'expires_at', 'activo',
-        'tiene_cognitivo', 'tiene_disc', 'tiene_situacional',
+        'tiene_cognitivo', 'tiene_disc', 'tiene_situacional', 'es_interno',
+        'cuestionario_cognitivo_id', 'cuestionario_disc_id', 'cuestionario_situacional_id',
     ];
 
     protected $casts = [
@@ -20,11 +21,27 @@ class InviteLink extends Model
         'tiene_cognitivo'   => 'boolean',
         'tiene_disc'        => 'boolean',
         'tiene_situacional' => 'boolean',
+        'es_interno'        => 'boolean',
     ];
 
     public function creator(): BelongsTo
     {
         return $this->belongsTo(User::class, 'created_by');
+    }
+
+    public function cuestionarioCognitivo(): BelongsTo
+    {
+        return $this->belongsTo(Cuestionario::class, 'cuestionario_cognitivo_id');
+    }
+
+    public function cuestionarioDisc(): BelongsTo
+    {
+        return $this->belongsTo(Cuestionario::class, 'cuestionario_disc_id');
+    }
+
+    public function cuestionarioSituacional(): BelongsTo
+    {
+        return $this->belongsTo(Cuestionario::class, 'cuestionario_situacional_id');
     }
 
     public function evaluados(): HasMany

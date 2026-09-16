@@ -27,7 +27,8 @@ class AuthenticationTest extends TestCase
         ]);
 
         $this->assertAuthenticated();
-        $response->assertRedirect(route('dashboard', absolute: false));
+        // Esta app redirige según el rol; un usuario no-admin va al flujo de evaluación.
+        $response->assertRedirect(route('evaluacion.inicio'));
     }
 
     public function test_users_can_not_authenticate_with_invalid_password(): void

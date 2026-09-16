@@ -31,3 +31,8 @@ _ide_helper.php
 Homestead.json
 Homestead.yaml
 Thumbs.db
+
+# Documentos del cliente y hojas de vida reales: material de trabajo, no código.
+# Las hojas de vida FICTICIAS de docs/hdv_pruebas sí se versionan.
+/docs/*.pdf
+*.docx

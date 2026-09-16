@@ -5,12 +5,12 @@
 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
     <div>
         @if($evaluado->inviteLink)
-        <a href="{{ route('admin.invites.show', $evaluado->inviteLink) }}" style="font-size:0.8rem; color:#888; text-decoration:none;">
+        <a href="{{ route('admin.invites.show', $evaluado->inviteLink) }}" style="font-size:0.8rem; color:var(--texto-2); text-decoration:none;">
             {{ $evaluado->inviteLink->nombre_evaluacion ?: $evaluado->inviteLink->cargo }}
         </a>
-        <span style="color:#ccc; margin:0 0.4rem;">/</span>
+        <span style="color:var(--texto-3); margin:0 0.4rem;">/</span>
         @endif
-        <span style="font-size:0.8rem; color:#444; font-weight:600;">{{ $evaluado->user->name }}</span>
+        <span style="font-size:0.8rem; color:var(--texto); font-weight:600;">{{ $evaluado->user->name }}</span>
         <h1 style="font-size:1.4rem; font-weight:900; letter-spacing:-0.02em; margin:0.25rem 0 0;">
             {{ $evaluado->user->name }}
         </h1>
@@ -41,7 +41,7 @@
                 ['Términos aceptados', $evaluado->acepta_terminos ? $evaluado->terminos_aceptados_at?->format('d/m/Y H:i') : 'No'],
             ] as [$k, $v])
             <tr style="border-bottom:1px solid var(--gris-borde);">
-                <td style="padding:0.5rem 0.25rem; color:#888; width:40%;">{{ $k }}</td>
+                <td style="padding:0.5rem 0.25rem; color:var(--texto-2); width:40%;">{{ $k }}</td>
                 <td style="padding:0.5rem 0.25rem; font-weight:600; word-break:break-all;">{{ $v ?? '—' }}</td>
             </tr>
             @endforeach
@@ -60,7 +60,7 @@
             <div style="display:flex; justify-content:space-between; align-items:center; padding:0.65rem 0; border-bottom:1px solid var(--gris-borde);">
                 <div>
                     <div style="font-size:0.85rem; font-weight:600;">{{ $nombre }}</div>
-                    <div style="font-size:0.75rem; color:#aaa;">{{ $path ? pathinfo($path, PATHINFO_EXTENSION) . ' · disponible' : 'No cargado' }}</div>
+                    <div style="font-size:0.75rem; color:var(--texto-3);">{{ $path ? pathinfo($path, PATHINFO_EXTENSION) . ' · disponible' : 'No cargado' }}</div>
                 </div>
                 @if($path)
                 <a href="{{ route('admin.evaluados.doc', [$evaluado, $tipo]) }}"
@@ -96,7 +96,7 @@
 @if($sesion)
 <p class="section-title mt-3">Evaluación</p>
 <div class="grid-4 mb-2">
-    <div class="stat-card" style="border-top-color:{{ $sesion->estado === 'completada' ? '#1A7A3C' : '#D97706' }};">
+    <div class="stat-card" style="border-top-color:{{ $sesion->estado === 'completada' ? 'var(--verde-dark)' : '#D97706' }};">
         <div class="stat-value" style="font-size:1rem; text-transform:capitalize;">
             {{ str_replace('_', ' ', $sesion->estado) }}
         </div>
@@ -110,7 +110,7 @@
         <div class="stat-value">{{ $sesion->completada_at?->format('d/m H:i') ?? '—' }}</div>
         <div class="stat-label">Finalización</div>
     </div>
-    <div class="stat-card" style="border-top-color:{{ ($reporte?->score_cognitivo ?? 0) >= 70 ? '#1A7A3C' : (($reporte?->score_cognitivo ?? 0) >= 50 ? '#D97706' : '#CC2200') }};">
+    <div class="stat-card" style="border-top-color:{{ ($reporte?->score_cognitivo ?? 0) >= 70 ? 'var(--verde-dark)' : (($reporte?->score_cognitivo ?? 0) >= 50 ? '#D97706' : '#CC2200') }};">
         <div class="stat-value">{{ $reporte?->score_cognitivo !== null ? number_format($reporte->score_cognitivo, 0) : '—' }}</div>
         <div class="stat-label">Score cognitivo</div>
     </div>
@@ -122,12 +122,12 @@
     <div style="display:flex; gap:1.5rem; flex-wrap:wrap; align-items:center;">
         <div>
             <span style="font-size:1.3rem; font-weight:900; letter-spacing:0.05em;">{{ $reporte->disc_perfil_dominante }}</span>
-            <span style="font-size:0.78rem; color:#888; margin-left:0.5rem;">Perfil dominante</span>
+            <span style="font-size:0.78rem; color:var(--texto-2); margin-left:0.5rem;">Perfil dominante</span>
         </div>
-        @foreach(['D' => ['Dominancia','#CC2200'], 'I' => ['Influencia','#D97706'], 'S' => ['Estabilidad','#1A7A3C'], 'C' => ['Conciencia','#2563EB']] as $eje => [$nombre, $color])
+        @foreach(['D' => ['Dominancia','#CC2200'], 'I' => ['Influencia','#D97706'], 'S' => ['Estabilidad','var(--verde-dark)'], 'C' => ['Conciencia','#2563EB']] as $eje => [$nombre, $color])
         <div style="text-align:center;">
             <div style="font-size:1.6rem; font-weight:900; color:{{ $color }}; line-height:1;">{{ $reporte->{'disc_'.strtolower($eje)} }}</div>
-            <div style="font-size:0.7rem; color:#888;">{{ $eje }}</div>
+            <div style="font-size:0.7rem; color:var(--texto-2);">{{ $eje }}</div>
         </div>
         @endforeach
     </div>
@@ -146,7 +146,7 @@
 <div class="alert alert-error">Error al generar el informe. Contacta soporte técnico.</div>
 @endif
 @else
-<div class="card" style="color:#aaa; text-align:center; padding:2rem;">
+<div class="card" style="color:var(--texto-3); text-align:center; padding:2rem;">
     El participante aún no ha iniciado la evaluación.
 </div>
 @endif

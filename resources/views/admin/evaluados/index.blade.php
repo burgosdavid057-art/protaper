@@ -4,9 +4,9 @@
 
 <div style="display:flex; justify-content:space-between; align-items:flex-end; margin-bottom:1.5rem;">
     <div>
-        <a href="{{ route('admin.dashboard') }}" style="font-size:0.8rem; color:#888; text-decoration:none;">Panel general</a>
-        <span style="color:#ccc; margin:0 0.4rem;">/</span>
-        <span style="font-size:0.8rem; color:#444; font-weight:600;">Evaluados</span>
+        <a href="{{ route('admin.dashboard') }}" style="font-size:0.8rem; color:var(--texto-2); text-decoration:none;">Panel general</a>
+        <span style="color:var(--texto-3); margin:0 0.4rem;">/</span>
+        <span style="font-size:0.8rem; color:var(--texto); font-weight:600;">Evaluados</span>
         <h1 style="font-size:1.4rem; font-weight:900; letter-spacing:-0.02em; margin:0.25rem 0 0;">Lista de Evaluados</h1>
     </div>
 </div>
@@ -34,12 +34,12 @@
             <tr>
                 <td>
                     <div style="font-weight:600; font-size:0.88rem;">{{ $evaluado->user->name }}</div>
-                    <div style="font-size:0.75rem; color:#888;">{{ $evaluado->user->email }}</div>
-                    <div style="font-size:0.73rem; color:#aaa;">CC {{ $evaluado->cedula }} &mdash; {{ $evaluado->ciudad }}</div>
+                    <div style="font-size:0.75rem; color:var(--texto-2);">{{ $evaluado->user->email }}</div>
+                    <div style="font-size:0.73rem; color:var(--texto-3);">CC {{ $evaluado->cedula }} &mdash; {{ $evaluado->ciudad }}</div>
                 </td>
                 <td>
                     <div style="font-weight:600; font-size:0.85rem;">{{ $evaluado->cargo }}</div>
-                    <div style="font-size:0.78rem; color:#888;">{{ $evaluado->area }}</div>
+                    <div style="font-size:0.78rem; color:var(--texto-2);">{{ $evaluado->area }}</div>
                 </td>
                 <td style="text-align:center;">
                     <span class="badge {{ $evaluado->ruta === 'A' ? 'badge-negro' : 'badge-amarillo' }}">
@@ -57,18 +57,18 @@
                 </td>
                 <td style="text-align:center; font-weight:700; font-size:0.9rem;">
                     @if($reporte && $reporte->score_cognitivo !== null)
-                        <span style="color:{{ $reporte->score_cognitivo >= 70 ? '#1A7A3C' : ($reporte->score_cognitivo >= 50 ? '#D97706' : '#CC2200') }}">
+                        <span style="color:{{ $reporte->score_cognitivo >= 70 ? 'var(--verde-dark)' : ($reporte->score_cognitivo >= 50 ? '#D97706' : '#CC2200') }}">
                             {{ number_format($reporte->score_cognitivo, 0) }}
                         </span>
                     @else
-                        <span style="color:#ccc;">—</span>
+                        <span style="color:var(--texto-3);">—</span>
                     @endif
                 </td>
                 <td style="text-align:center;">
                     @if($reporte && $reporte->disc_perfil_dominante)
                         <span class="badge badge-negro">{{ $reporte->disc_perfil_dominante }}</span>
                     @else
-                        <span style="color:#ccc; font-size:0.85rem;">—</span>
+                        <span style="color:var(--texto-3); font-size:0.85rem;">—</span>
                     @endif
                 </td>
                 <td>
@@ -90,12 +90,12 @@
                     @elseif($reporte && $reporte->estado === 'processing')
                         <span class="badge badge-azul">Generando</span>
                     @else
-                        <span style="color:#ccc; font-size:0.85rem;">—</span>
+                        <span style="color:var(--texto-3); font-size:0.85rem;">—</span>
                     @endif
                 </td>
             </tr>
             @empty
-            <tr><td colspan="8" style="text-align:center; color:#aaa; padding:2.5rem;">No hay evaluados registrados aún.</td></tr>
+            <tr><td colspan="8" style="text-align:center; color:var(--texto-3); padding:2.5rem;">No hay evaluados registrados aún.</td></tr>
             @endforelse
         </tbody>
     </table>

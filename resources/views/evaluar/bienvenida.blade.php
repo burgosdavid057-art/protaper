@@ -1,5 +1,5 @@
 @extends('layouts.protaper')
-@section('title', 'Información antes de iniciar — ProTaper')
+@section('title', 'Información antes de iniciar — Promesas · Evaluación de Talento')
 @push('styles')
 <style>
     .fase-info {
@@ -13,7 +13,7 @@
     }
     .fase-num {
         background: var(--negro);
-        color: var(--amarillo);
+        color: #fff;
         font-weight: 900;
         font-size: 0.85rem;
         width: 32px;
@@ -48,7 +48,7 @@
         text-align: center;
     }
     .countdown-ring .num span { font-size: 2rem; font-weight: 900; line-height: 1; }
-    .countdown-ring .num small { font-size: 0.65rem; color: #888; letter-spacing: 0.05em; text-transform: uppercase; }
+    .countdown-ring .num small { font-size: 0.65rem; color: var(--texto-2); letter-spacing: 0.05em; text-transform: uppercase; }
 </style>
 @endpush
 @section('content')
@@ -65,8 +65,8 @@
                     Lea con atención la siguiente información.
                 </p>
             </div>
-            <div style="background:#F8F8F8; border:1px solid var(--gris-borde); border-radius:4px; padding:1rem 1.25rem; text-align:center; min-width:130px;">
-                <div style="font-size:0.7rem; color:#888; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:0.35rem;">Ruta</div>
+            <div style="background:var(--gris-superficie); border:1px solid var(--gris-borde); border-radius:4px; padding:1rem 1.25rem; text-align:center; min-width:130px;">
+                <div style="font-size:0.7rem; color:var(--texto-2); text-transform:uppercase; letter-spacing:0.07em; margin-bottom:0.35rem;">Ruta</div>
                 <div class="badge badge-negro" style="font-size:0.8rem;">{{ $invite->ruta === 'A' ? 'Selección' : 'Desarrollo' }}</div>
             </div>
         </div>
@@ -106,10 +106,10 @@
         <div class="regla"><div class="regla-icono"></div><span>Una vez iniciada la Fase 1, el tiempo no se puede pausar.</span></div>
     </div>
 
-    <div class="card" style="background: var(--negro); border-color: var(--negro);">
+    <div class="card" style="background: var(--negro); border-color:var(--texto);">
         <div style="display:flex; align-items:center; justify-content:space-between; flex-wrap:wrap; gap:1rem;">
             <div>
-                <p style="color:#888; font-size:0.75rem; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:0.35rem;">Cuando esté listo</p>
+                <p style="color:rgba(255,255,255,0.72); font-size:0.75rem; text-transform:uppercase; letter-spacing:0.07em; margin-bottom:0.35rem;">Cuando esté listo</p>
                 <p style="color:var(--blanco); font-size:0.92rem; margin:0;">Complete el registro para iniciar la evaluación.</p>
             </div>
             <a href="{{ route('evaluar.registro', $token) }}" class="btn-primary" style="font-size:0.95rem; padding:0.75rem 2rem;">

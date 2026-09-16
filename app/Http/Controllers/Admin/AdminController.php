@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Admin;
 
 use App\Http\Controllers\Controller;
+use App\Models\Cuestionario;
 use App\Models\Evaluado;
 use App\Models\InviteLink;
 use App\Models\ReportePsicometrico;
@@ -11,17 +12,58 @@ use App\Models\User;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Str;
+use Illuminate\Validation\Rule;
 
 class AdminController extends Controller
 {
     public function dashboard()
     {
-        return view('admin.dashboard', [
-            'totalEvaluados'   => Evaluado::count(),
-            'totalCompletadas' => SesionEvaluacion::where('estado', 'completada')->count(),
-            'totalInvites'     => InviteLink::count(),
-            'totalReportes'    => ReportePsicometrico::where('estado', 'completed')->count(),
-        ]);
+        $totalEvaluados   = Evaluado::count();
+        $totalCompletadas = SesionEvaluacion::where('estado', 'completada')->count();
+        $totalInvites     = InviteLink::count();
+        $invitesActivos   = InviteLink::where('activo', true)->count();
+
+        // ── Generación de informes con IA, por estado ─────────────────────────
+        $porEstado    = ReportePsicometrico::selectRaw('estado, count(*) as total')
+            ->groupBy('estado')->pluck('total', 'estado');
+        $repCompleted  = (int) ($porEstado['completed']  ?? 0);
+        $repPending    = (int) ($porEstado['pending']    ?? 0);
+        $repProcessing = (int) ($porEstado['processing'] ?? 0);
+        $repFailed     = (int) ($porEstado['failed']     ?? 0);
+        $repEnCola     = $repPending + $repProcessing;
+        $repTotal      = $repCompleted + $repEnCola + $repFailed;
+
+        // ── Señales psicométricas agregadas (solo informes completados) ───────
+        $promedioCognitivo = round((float) ReportePsicometrico::where('estado', 'completed')
+            ->whereNotNull('score_cognitivo')->avg('score_cognitivo'), 1);
+
+        // perfil_dominante puede traer 1 o varias letras (empate, p.ej. "DI"),
+        // así que contamos por eje cuántos candidatos son dominantes en él.
+        $perfiles  = ReportePsicometrico::where('estado', 'completed')
+            ->whereNotNull('disc_perfil_dominante')
+            ->pluck('disc_perfil_dominante');
+        $discDist  = ['D' => 0, 'I' => 0, 'S' => 0, 'C' => 0];
+        foreach ($perfiles as $perfil) {
+            foreach (['D', 'I', 'S', 'C'] as $eje) {
+                if (str_contains((string) $perfil, $eje)) {
+                    $discDist[$eje]++;
+                }
+            }
+        }
+        $discTotal = $perfiles->count();
+
+        // ── Tasa de finalización y actividad reciente ─────────────────────────
+        $tasaFinalizacion = $totalEvaluados > 0
+            ? (int) round($totalCompletadas / $totalEvaluados * 100) : 0;
+
+        $ultimosReportes = ReportePsicometrico::with('sesion.evaluado.user')
+            ->latest()->take(6)->get();
+
+        return view('admin.dashboard', compact(
+            'totalEvaluados', 'totalCompletadas', 'totalInvites', 'invitesActivos',
+            'repCompleted', 'repPending', 'repProcessing', 'repFailed', 'repEnCola', 'repTotal',
+            'promedioCognitivo', 'discDist', 'discTotal', 'tasaFinalizacion', 'ultimosReportes'
+        ));
     }
 
     // ─── Invites CRUD ────────────────────────────────────────────────────────
@@ -45,30 +87,23 @@ class AdminController extends Controller
 
     public function createInvite()
     {
-        return view('admin.invites.create');
+        return view('admin.invites.create', ['cuestionarios' => $this->cuestionariosSeleccionables()]);
     }
 
     public function storeInvite(Request $request)
     {
-        $data = $request->validate([
-            'cargo'               => 'required|string|max:100',
-            'area'                => 'required|string|max:100',
-            'ruta'                => 'required|in:A,B',
-            'nombre_evaluacion'   => 'nullable|string|max:200',
-            'max_uses'            => 'required|integer|min:1|max:500',
-            'expires_at'          => 'nullable|date|after:now',
-            'tiene_cognitivo'     => 'sometimes|boolean',
-            'tiene_disc'          => 'sometimes|boolean',
-            'tiene_situacional'   => 'sometimes|boolean',
-        ]);
+        $this->nulificarCuestionariosVacios($request);
 
-        // Asegurar que al menos una fase esté habilitada
-        $data['tiene_cognitivo']   = $request->boolean('tiene_cognitivo');
-        $data['tiene_disc']        = $request->boolean('tiene_disc');
-        $data['tiene_situacional'] = $request->boolean('tiene_situacional');
+        $data = $request->validate(array_merge($this->reglasInvite(), [
+            'expires_at' => 'nullable|date|after:now',
+            'max_uses'   => 'required|integer|min:1|max:500',
+        ]));
+
+        $this->aplicarFases($data);
+        $data['es_interno'] = $request->boolean('es_interno');
 
         if (! $data['tiene_cognitivo'] && ! $data['tiene_disc'] && ! $data['tiene_situacional']) {
-            return back()->withInput()->withErrors(['fases' => 'Debe habilitar al menos una fase de evaluación.']);
+            return back()->withInput()->withErrors(['fases' => 'Debe seleccionar un cuestionario para al menos una fase.']);
         }
 
         $invite = InviteLink::create(array_merge($data, [
@@ -82,37 +117,74 @@ class AdminController extends Controller
 
     public function editInvite(InviteLink $invite)
     {
-        return view('admin.invites.edit', compact('invite'));
+        return view('admin.invites.edit', [
+            'invite'        => $invite,
+            'cuestionarios' => $this->cuestionariosSeleccionables(),
+        ]);
     }
 
     public function updateInvite(Request $request, InviteLink $invite)
     {
-        $data = $request->validate([
-            'cargo'               => 'required|string|max:100',
-            'area'                => 'required|string|max:100',
-            'ruta'                => 'required|in:A,B',
-            'nombre_evaluacion'   => 'nullable|string|max:200',
-            'max_uses'            => 'required|integer|min:' . $invite->uses . '|max:500',
-            'expires_at'          => 'nullable|date',
-            'activo'              => 'sometimes|boolean',
-            'tiene_cognitivo'     => 'sometimes|boolean',
-            'tiene_disc'          => 'sometimes|boolean',
-            'tiene_situacional'   => 'sometimes|boolean',
-        ]);
+        $this->nulificarCuestionariosVacios($request);
 
-        $data['activo']            = $request->boolean('activo');
-        $data['tiene_cognitivo']   = $request->boolean('tiene_cognitivo');
-        $data['tiene_disc']        = $request->boolean('tiene_disc');
-        $data['tiene_situacional'] = $request->boolean('tiene_situacional');
+        $data = $request->validate(array_merge($this->reglasInvite(), [
+            'expires_at' => 'nullable|date',
+            'max_uses'   => 'required|integer|min:' . $invite->uses . '|max:500',
+            'activo'     => 'sometimes|boolean',
+        ]));
+
+        $data['activo'] = $request->boolean('activo');
+        $this->aplicarFases($data);
+        $data['es_interno'] = $request->boolean('es_interno');
 
         if (! $data['tiene_cognitivo'] && ! $data['tiene_disc'] && ! $data['tiene_situacional']) {
-            return back()->withInput()->withErrors(['fases' => 'Debe habilitar al menos una fase.']);
+            return back()->withInput()->withErrors(['fases' => 'Debe seleccionar un cuestionario para al menos una fase.']);
         }
 
         $invite->update($data);
 
         return redirect()->route('admin.invites.show', $invite)
             ->with('success', 'Proceso actualizado correctamente.');
+    }
+
+    /** Reglas comunes de validación de un proceso (sin las que varían entre crear/editar). */
+    private function reglasInvite(): array
+    {
+        return [
+            'cargo'                       => 'required|string|max:100',
+            'area'                        => 'required|string|max:100',
+            'ruta'                        => 'required|in:A,B',
+            'nombre_evaluacion'           => 'nullable|string|max:200',
+            'cuestionario_cognitivo_id'   => ['nullable', Rule::exists('cuestionarios', 'id')->where('tipo', 'cognitivo')],
+            'cuestionario_disc_id'        => ['nullable', Rule::exists('cuestionarios', 'id')->where('tipo', 'disc')],
+            'cuestionario_situacional_id' => ['nullable', Rule::exists('cuestionarios', 'id')->where('tipo', 'situacional')],
+        ];
+    }
+
+    /** Una fase está habilitada si se le asignó un cuestionario. Mantiene los flags en sincronía. */
+    private function aplicarFases(array &$data): void
+    {
+        $data['tiene_cognitivo']   = ! empty($data['cuestionario_cognitivo_id']);
+        $data['tiene_disc']        = ! empty($data['cuestionario_disc_id']);
+        $data['tiene_situacional'] = ! empty($data['cuestionario_situacional_id']);
+    }
+
+    /** Los selects envían "" cuando no se elige fase; lo convertimos a null. */
+    private function nulificarCuestionariosVacios(Request $request): void
+    {
+        foreach (['cuestionario_cognitivo_id', 'cuestionario_disc_id', 'cuestionario_situacional_id'] as $campo) {
+            if ($request->input($campo) === '') {
+                $request->merge([$campo => null]);
+            }
+        }
+    }
+
+    /** Cuestionarios activos y con al menos un ítem, agrupados por tipo, para los selects. */
+    private function cuestionariosSeleccionables()
+    {
+        return Cuestionario::where('activo', true)->orderBy('nombre')->get()
+            ->filter(fn (Cuestionario $c) => $c->itemsCount() > 0)
+            ->groupBy('tipo');
     }
 
     public function destroyInvite(InviteLink $invite)
@@ -216,5 +288,56 @@ class AdminController extends Controller
 
         $reporte->load(['sesion.evaluado.user', 'sesion.cognitivoSesion', 'sesion.discScore']);
         return view('admin.reportes.show', compact('reporte'));
+    }
+
+    /** Ranking de candidatos por compatibilidad con el cargo de un proceso. */
+    public function compatibilidad(Request $request)
+    {
+        $invites   = InviteLink::orderByDesc('created_at')->get();
+        $inviteSel = $request->filled('invite') ? InviteLink::find($request->integer('invite')) : null;
+
+        $candidatos = collect();
+        if ($inviteSel) {
+            $candidatos = Evaluado::where('invite_link_id', $inviteSel->id)
+                ->with(['user', 'sesiones' => fn ($q) => $q->latest()->with('reporte')])
+                ->get()
+                ->map(function ($e) {
+                    $reporte = $e->sesiones->first()?->reporte;
+                    return ['evaluado' => $e, 'reporte' => $reporte, 'compat' => $reporte?->compatibilidad];
+                })
+                ->sortByDesc(fn ($c) => $c['compat'] ?? -1)
+                ->values();
+        }
+
+        return view('admin.compatibilidad', compact('invites', 'inviteSel', 'candidatos'));
+    }
+
+    /** Regenera el informe con IA (refresca el análisis: competencias, diagnóstico situacional y mapa de talento). */
+    public function regenerarReporte(ReportePsicometrico $reporte)
+    {
+        $reporte->update(['estado' => 'pending']); // generar() solo toma pending/failed
+        app(\App\Services\ReporteIAService::class)->generar($reporte);
+
+        return redirect()->route('admin.reportes.show', $reporte)
+            ->with('success', 'Informe regenerado con el análisis más reciente.');
+    }
+
+    /** Guarda el desempeño (KPI) del empleado interno y regenera el informe (módulo de movilidad interna). */
+    public function guardarDesempeno(Request $request, ReportePsicometrico $reporte)
+    {
+        $data = $request->validate([
+            'desempeno_kpi' => 'required|integer|min:0|max:100',
+        ], [
+            'desempeno_kpi.required' => 'Ingresa el desempeño (0 a 100).',
+            'desempeno_kpi.max'      => 'El desempeño debe estar entre 0 y 100.',
+        ]);
+
+        $reporte->sesion->evaluado->update(['desempeno_kpi' => $data['desempeno_kpi']]);
+
+        $reporte->update(['estado' => 'pending']);
+        app(\App\Services\ReporteIAService::class)->generar($reporte);
+
+        return redirect()->route('admin.reportes.show', $reporte)
+            ->with('success', 'Desempeño guardado y análisis de movilidad interna regenerado.');
     }
 }

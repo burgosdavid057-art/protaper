@@ -1,0 +1,93 @@
+================================================================================
+PERFILES DE PRUEBA — PRUEBA GENERAL (Descubrimiento de Talento)
+================================================================================
+
+LINK (mismo para los 3, regístralos uno por uno):
+  https://davidburgos.dev/protaper/evaluar/3xkLeNjB5zIgXXCxuuu0wC2D7Rd9psmKpObDb1HKy0IbhXkK
+
+PANEL ADMIN: https://davidburgos.dev/protaper/admin
+
+NOTAS:
+- Son 7 situaciones (una por área). En cada una eliges UNA opción.
+- Documentos: sube cualquier CV (PDF/Word) + cualquier imagen para cédula y foto (no se penaliza).
+- Cada perfil usa CÉDULA y CORREO distintos (si repites cédula en el mismo proceso, lo bloquea).
+- Contraseña sugerida: Prueba2026
+- Este proceso está marcado como "empleado interno": en el informe verás también la sección
+  "Movilidad interna" con un campo de Desempeño (KPI). Ingresa un valor (ej. 85) y da
+  "Guardar y regenerar" para ver el análisis de sucesión/reubicación/capacitación.
+- Si al abrir el informe no ves los textos de IA, dale "↻ Regenerar informe (IA)".
+
+CÓMO ELEGIR: en cada situación busca la opción cuyo texto empiece parecido al indicado.
+
+================================================================================
+PERFIL 1 — "ESTRATEGA DE PROCESOS"  (arquetipo Azul + Morado)
+================================================================================
+REGISTRO:
+  Nombre: Camilo Restrepo Ortega | Correo: camilo.estratega@prueba.com
+  Cédula: 1200001 | Nac.: 1994-05-10 | Ciudad: Bucaramanga | Tel: 3001112233 | Dir: Calle 10 # 5-20
+
+RESPUESTAS (situación → opción):
+  1. Producción      → B  ("Detengo el lote y analizo el histórico de fallas... mantenimiento predictivo")   [Azul]
+  2. Logística       → C  ("Abro el sistema de inventarios, verifico existencias en Medellín...")            [Verde]
+  3. Comercial       → C  ("Convoco un comité con Diseño y Producción... línea económica")                   [Morado]
+  4. Financiera      → A  ("Análisis de tendencias macro... modelo con escenarios de riesgo")                [Azul]
+  5. Gestión Humana  → C  ("Diseño un protocolo estricto... comunicados... sanciones")                       [Verde]
+  6. Calidad y Mtto. → B  ("Uso la lógica y el historial de fallas... vida útil del componente")             [Azul]
+  7. Administrativa  → A  ("Diseño una plantilla digital de validación cruzada automatizada")                [Morado]
+
+ESPERADO: Azul 100% (Muy Alta), Morado 67% (Alta), Verde 33%.
+  → Arquetipo: "Estratega de Procesos / Mejora Continua".
+  → Índice por área: Innovación ~84%, Calidad ~67% (más altos).
+  → Roles: Analista de Procesos / Planeación / Mejora Continua (Lean).
+  → Movilidad interna (con KPI 85): "Plan de Sucesión (High Potential)".
+
+================================================================================
+PERFIL 2 — "LÍDER TRANSFORMACIONAL"  (arquetipo Amarillo + Naranja)
+================================================================================
+REGISTRO:
+  Nombre: Valentina Suárez Peña | Correo: valentina.lider@prueba.com
+  Cédula: 1200002 | Nac.: 1992-09-18 | Ciudad: Bucaramanga | Tel: 3004445566 | Dir: Carrera 33 # 50-12
+
+RESPUESTAS:
+  1. Producción      → A  ("Reorganizo la línea de inmediato... horas-hombre no caigan a cero")              [Turquesa]
+  2. Logística       → C  ("Abro el sistema de inventarios, verifico existencias en Medellín...")            [Verde]
+  3. Comercial       → B  ("Visito al distribuidor, escucho... capacitamos a su fuerza de ventas")           [Naranja]
+  4. Financiera      → C  ("Organizo mesas de trabajo con los líderes de Producción, Compras...")            [Naranja]
+  5. Gestión Humana  → A  ("Identifico a los líderes naturales... talleres dinámicos hacia el cambio")       [Amarillo]
+  6. Calidad y Mtto. → A  ("Aplico el checklist de la norma... auditoría al sensor")                         [Verde]
+  7. Administrativa  → C  ("Convoco una reunión rápida con Compras y Almacén... delegar")                    [Amarillo]
+
+ESPERADO: Amarillo 100% (Muy Alta), Naranja 67% (Alta), Verde 33%, Turquesa 50%.
+  → Arquetipo: "Líder Transformacional / Facilitador de Cambio".
+  → Índice por área: Gestión Humana el más alto; buena proyección Comercial.
+  → Roles: Change Manager / HRBP / Coordinación de equipos.
+
+================================================================================
+PERFIL 3 — "PERFIL DE RIESGO"  (restricciones + señales críticas)
+================================================================================
+REGISTRO:
+  Nombre: Andrés Gómez Lara | Correo: andres.riesgo@prueba.com
+  Cédula: 1200003 | Nac.: 2000-02-02 | Ciudad: Bucaramanga | Tel: 3007778899 | Dir: Calle 4 # 3-15
+
+RESPUESTAS (elige varias opciones D = comportamiento de riesgo):
+  1. Producción      → D  ("Busco un insumo similar aunque no cumpla la especificación")                     [Riesgo]
+  2. Logística       → A  ("Me comunico con transporte alterno... transbordo")                               [Rojo]
+  3. Comercial       → A  ("Diseño un plan de incentivos por volumen / co-marketing")                        [Fucsia]
+  4. Financiera      → D  ("Tomo el presupuesto del año anterior + % de inflación y despacho rápido")         [Riesgo]
+  5. Gestión Humana  → B  ("Organizo mesas de diálogo abiertas...")                                          [Naranja]
+  6. Calidad y Mtto. → D  ("Confío en el indicador del tablero... 'vibración leve sin novedad'")             [Riesgo]
+  7. Administrativa  → A  ("Diseño una plantilla digital automatizada")                                      [Morado]
+
+ESPERADO: 3 señales de RIESGO CRÍTICO + colores de control (Azul/Verde) muy bajos.
+  → Activa "Bloque C — Restricciones de compatibilidad": NO recomendado para Calidad,
+    Auditoría o roles de rigor/manejo crítico.
+  → Sirve para ver cómo el sistema "aleja" a un candidato de ciertos puestos.
+
+================================================================================
+QUÉ VERIFICAR EN CADA INFORME (Panel > Reportes > Ver informe)
+================================================================================
+  [ ] Sección "🧭 Perfil general": barras por color con su nivel (Muy Alta/Alta/…).
+  [ ] "Índice Global de Compatibilidad por área": barras por área ordenadas.
+  [ ] Texto de IA: "Rol que más encaja", "Arquetipo", Bloques A/B/C, cruce HV.
+  [ ] Sección "👔 Movilidad interna": ingresa Desempeño (KPI) y regenera → caso aplicado.
+================================================================================

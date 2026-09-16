@@ -1,5 +1,5 @@
 @extends('layouts.protaper')
-@section('title', 'Inicio de evaluación — ProTaper')
+@section('title', 'Inicio de evaluación — Promesas · Evaluación de Talento')
 @section('content')
 
 <div style="max-width:620px; margin:0 auto; text-align:center; padding:2rem 0;">
@@ -23,7 +23,7 @@
                 <div class="badge badge-negro" style="min-width:56px; text-align:center; white-space:nowrap;">{{ $num }}</div>
                 <div>
                     <div style="font-weight:700; font-size:0.9rem;">{{ $nombre }}</div>
-                    <div style="font-size:0.78rem; color:#888; margin-top:0.1rem;">{{ $desc }}</div>
+                    <div style="font-size:0.78rem; color:var(--texto-2); margin-top:0.1rem;">{{ $desc }}</div>
                 </div>
             </div>
             @endforeach

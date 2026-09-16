@@ -28,8 +28,19 @@ class User extends Authenticatable
         return $this->role === 'admin';
     }
 
+    /**
+     * El evaluado "activo": el más reciente. Una persona puede aplicar a varios
+     * procesos (links) con la misma cuenta, así que tiene varios Evaluado; el flujo
+     * de evaluación opera siempre sobre el último registrado.
+     */
     public function evaluado()
     {
-        return $this->hasOne(Evaluado::class);
+        return $this->hasOne(Evaluado::class)->latestOfMany();
+    }
+
+    /** Todos los registros (uno por proceso/link al que se ha aplicado). */
+    public function evaluados()
+    {
+        return $this->hasMany(Evaluado::class);
     }
 }

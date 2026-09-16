@@ -13,7 +13,7 @@ class Evaluado extends Model
         'user_id', 'invite_link_id', 'cedula', 'fecha_nacimiento',
         'ciudad', 'telefono', 'direccion', 'cargo', 'area', 'ruta',
         'ip_registro', 'acepta_terminos', 'terminos_aceptados_at',
-        'cv_path', 'cedula_path', 'foto_path', 'otros_docs',
+        'cv_path', 'cedula_path', 'foto_path', 'otros_docs', 'desempeno_kpi',
     ];
 
     protected $casts = [

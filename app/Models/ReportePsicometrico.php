@@ -12,14 +12,22 @@ class ReportePsicometrico extends Model
     protected $fillable = [
         'sesion_evaluacion_id', 'score_cognitivo',
         'disc_perfil_dominante', 'disc_d', 'disc_i', 'disc_s', 'disc_c',
-        'estado',
+        'estado', 'ajuste_competencias', 'diagnosticos_situacionales',
+        'mapa_talento', 'interpretacion_mapa',
+        'perfil_general', 'colores_perfil', 'movilidad_interna', 'compatibilidad_interna',
+        'analisis_cv', 'puntaje_experiencia', 'compatibilidad',
         'aptitud_cargo', 'fortalezas', 'areas_desarrollo', 'estilo_trabajo',
         'manejo_presion', 'relaciones_interpersonales',
         'liderazgo_y_toma_decisiones', 'recomendacion_final',
         'payload_ia', 'respuesta_ia_raw', 'pdf_path', 'generado_at',
     ];
 
-    protected $casts = ['generado_at' => 'datetime'];
+    protected $casts = [
+        'generado_at'                => 'datetime',
+        'diagnosticos_situacionales' => 'array',
+        'mapa_talento'               => 'array',
+        'colores_perfil'             => 'array',
+    ];
 
     public function sesion(): BelongsTo
     {

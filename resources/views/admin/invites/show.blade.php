@@ -5,9 +5,9 @@
 {{-- Encabezado --}}
 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
     <div>
-        <a href="{{ route('admin.invites') }}" style="font-size:0.8rem; color:#888; text-decoration:none;">Procesos</a>
-        <span style="color:#ccc; margin:0 0.4rem;">/</span>
-        <span style="font-size:0.8rem; color:#444; font-weight:600;">{{ $invite->cargo }}</span>
+        <a href="{{ route('admin.invites') }}" style="font-size:0.8rem; color:var(--texto-2); text-decoration:none;">Procesos</a>
+        <span style="color:var(--texto-3); margin:0 0.4rem;">/</span>
+        <span style="font-size:0.8rem; color:var(--texto); font-weight:600;">{{ $invite->cargo }}</span>
         <h1 style="font-size:1.4rem; font-weight:900; letter-spacing:-0.02em; margin:0.25rem 0 0;">
             {{ $invite->nombre_evaluacion ?: $invite->cargo }}
         </h1>
@@ -34,11 +34,11 @@
 
 {{-- Stat cards --}}
 <div class="grid-4 mb-2">
-    <div class="stat-card" style="border-top-color: var(--negro);">
+    <div class="stat-card" style="border-top-color:var(--texto);">
         <div class="stat-value">{{ $invite->uses }}</div>
         <div class="stat-label">Registrados</div>
     </div>
-    <div class="stat-card" style="border-top-color: #1A7A3C;">
+    <div class="stat-card" style="border-top-color: var(--verde-dark);">
         <div class="stat-value">{{ $invite->evaluados->filter(fn($e) => $e->sesiones->first()?->estado === 'completada')->count() }}</div>
         <div class="stat-label">Completaron</div>
     </div>
@@ -65,7 +65,7 @@
                 ['Fecha de creación', $invite->created_at->format('d/m/Y H:i')],
             ] as [$k, $v])
             <tr style="border-bottom:1px solid var(--gris-borde);">
-                <td style="padding:0.5rem 0.25rem; color:#888; width:38%;">{{ $k }}</td>
+                <td style="padding:0.5rem 0.25rem; color:var(--texto-2); width:38%;">{{ $k }}</td>
                 <td style="padding:0.5rem 0.25rem; font-weight:600;">{{ $v }}</td>
             </tr>
             @endforeach
@@ -81,15 +81,15 @@
         ] as [$activo, $fase, $nombre, $desc])
         <div style="display:flex; align-items:center; gap:0.75rem; padding:0.6rem 0; border-bottom:1px solid var(--gris-borde);">
             <div style="width:18px; height:18px; border-radius:50%; flex-shrink:0;
-                background:{{ $activo ? '#1A7A3C' : '#E5E7EB' }};
+                background:{{ $activo ? 'var(--verde-dark)' : '#E5E7EB' }};
                 display:flex; align-items:center; justify-content:center;">
                 @if($activo)
                 <svg width="10" height="10" viewBox="0 0 10 10"><path d="M1.5 5L4 7.5 8.5 2.5" stroke="white" stroke-width="1.5" fill="none" stroke-linecap="round"/></svg>
                 @endif
             </div>
             <div>
-                <div style="font-size:0.82rem; font-weight:700; color:{{ $activo ? '#222' : '#aaa' }};">{{ $fase }} — {{ $nombre }}</div>
-                <div style="font-size:0.75rem; color:#aaa;">{{ $desc }}</div>
+                <div style="font-size:0.82rem; font-weight:700; color:{{ $activo ? 'var(--texto)' : 'var(--texto-3)' }};">{{ $fase }} — {{ $nombre }}</div>
+                <div style="font-size:0.75rem; color:var(--texto-3);">{{ $desc }}</div>
             </div>
             @if(!$activo)
             <span class="badge badge-gris" style="margin-left:auto; font-size:0.68rem;">Omitida</span>
@@ -97,11 +97,11 @@
         </div>
         @endforeach
 
-        <div style="margin-top:1rem; padding:0.6rem; background:#F8F8F8; border-radius:3px; font-size:0.8rem; color:#555;">
+        <div style="margin-top:1rem; padding:0.6rem; background:var(--gris-superficie); border-radius:3px; font-size:0.8rem; color:var(--texto-2);">
             <strong>URL del proceso:</strong><br>
-            <span style="font-family:monospace; word-break:break-all; color:#333;">{{ $invite->url() }}</span>
+            <span style="font-family:monospace; word-break:break-all; color:var(--texto);">{{ $invite->url() }}</span>
             <button onclick="navigator.clipboard.writeText('{{ $invite->url() }}').then(()=>{ this.textContent='Copiado'; setTimeout(()=>this.textContent='Copiar',2000) })"
-                style="margin-top:0.4rem; display:block; font-size:0.75rem; padding:0.25rem 0.6rem; border:1px solid var(--gris-borde); border-radius:3px; background:white; cursor:pointer;">
+                class="btn-secondary" style="margin-top:0.4rem; font-size:0.75rem; padding:0.3rem 0.7rem;">
                 Copiar
             </button>
         </div>
@@ -133,8 +133,8 @@
             <tr>
                 <td>
                     <div style="font-weight:600; font-size:0.88rem;">{{ $evaluado->user->name }}</div>
-                    <div style="font-size:0.75rem; color:#888;">CC {{ $evaluado->cedula }} &mdash; {{ $evaluado->ciudad }}</div>
-                    <div style="font-size:0.73rem; color:#aaa;">{{ $evaluado->user->email }}</div>
+                    <div style="font-size:0.75rem; color:var(--texto-2);">CC {{ $evaluado->cedula }} &mdash; {{ $evaluado->ciudad }}</div>
+                    <div style="font-size:0.73rem; color:var(--texto-3);">{{ $evaluado->user->email }}</div>
                 </td>
                 <td style="text-align:center;">
                     @if($sesion?->estado === 'completada')
@@ -147,18 +147,18 @@
                 </td>
                 <td style="text-align:center; font-weight:800; font-size:0.9rem;">
                     @if($reporte?->score_cognitivo !== null)
-                        <span style="color:{{ $reporte->score_cognitivo >= 70 ? '#1A7A3C' : ($reporte->score_cognitivo >= 50 ? '#D97706' : '#CC2200') }}">
+                        <span style="color:{{ $reporte->score_cognitivo >= 70 ? 'var(--verde-dark)' : ($reporte->score_cognitivo >= 50 ? '#D97706' : '#CC2200') }}">
                             {{ number_format($reporte->score_cognitivo, 0) }}
                         </span>
                     @else
-                        <span style="color:#ddd;">—</span>
+                        <span style="color:var(--texto-3);">—</span>
                     @endif
                 </td>
                 <td style="text-align:center;">
                     @if($reporte?->disc_perfil_dominante)
                         <span class="badge badge-negro">{{ $reporte->disc_perfil_dominante }}</span>
                     @else
-                        <span style="color:#ddd;">—</span>
+                        <span style="color:var(--texto-3);">—</span>
                     @endif
                 </td>
                 <td>
@@ -180,7 +180,7 @@
                     @elseif($reporte?->estado === 'processing')
                         <span class="badge badge-azul">Generando</span>
                     @else
-                        <span style="color:#ccc;">—</span>
+                        <span style="color:var(--texto-3);">—</span>
                     @endif
                 </td>
                 <td style="text-align:center;">
@@ -188,7 +188,7 @@
                 </td>
             </tr>
             @empty
-            <tr><td colspan="7" style="text-align:center; color:#aaa; padding:2.5rem;">Ningún participante se ha registrado aún.</td></tr>
+            <tr><td colspan="7" style="text-align:center; color:var(--texto-3); padding:2.5rem;">Ningún participante se ha registrado aún.</td></tr>
             @endforelse
         </tbody>
     </table>
@@ -199,7 +199,7 @@
     <form method="POST" action="{{ route('admin.invites.destroy', $invite) }}"
         onsubmit="return confirm('¿Eliminar este proceso? Esta acción no se puede deshacer.')">
         @csrf @method('DELETE')
-        <button type="submit" class="btn-secondary" style="color:#CC2200; border-color:#CC2200;">
+        <button type="submit" class="btn-secondary" style="color:var(--rojo); border-color:var(--rojo);">
             Eliminar proceso
         </button>
     </form>

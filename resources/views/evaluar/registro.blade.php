@@ -1,5 +1,5 @@
 @extends('layouts.protaper')
-@section('title', 'Registro — ProTaper')
+@section('title', 'Registro — Promesas · Evaluación de Talento')
 @push('styles')
 <style>
     .reg-chips{ display:flex; flex-direction:column; gap:0.4rem; margin-top:0.5rem; }
@@ -34,7 +34,7 @@
             <div class="grid-2">
                 <div class="form-group">
                     <label class="form-label">Nombre completo *</label>
-                    <input type="text" name="name" value="{{ old('name') }}" class="form-input" required>
+                    <input type="text" name="name" value="{{ old('name') }}" class="form-input" maxlength="120" autocomplete="name" required>
                     <span class="form-error" id="err-name"></span>
                 </div>
                 <div class="form-group">
@@ -61,7 +61,7 @@
             <div class="grid-3">
                 <div class="form-group">
                     <label class="form-label">Número de cédula *</label>
-                    <input type="text" name="cedula" value="{{ old('cedula') }}" class="form-input" required>
+                    <input type="text" name="cedula" value="{{ old('cedula') }}" class="form-input" inputmode="numeric" maxlength="15" placeholder="Solo números" required>
                     <span class="form-error" id="err-cedula"></span>
                 </div>
                 <div class="form-group">
@@ -71,12 +71,12 @@
                 </div>
                 <div class="form-group">
                     <label class="form-label">Teléfono de contacto *</label>
-                    <input type="tel" name="telefono" value="{{ old('telefono') }}" class="form-input" placeholder="Ej: 300 123 4567" required>
+                    <input type="tel" name="telefono" value="{{ old('telefono') }}" class="form-input" inputmode="tel" maxlength="20" placeholder="Ej: 300 123 4567" required>
                     <span class="form-error" id="err-telefono"></span>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Ciudad de residencia *</label>
-                    <input type="text" name="ciudad" value="{{ old('ciudad') }}" class="form-input" required>
+                    <input type="text" name="ciudad" value="{{ old('ciudad') }}" class="form-input" maxlength="100" placeholder="Solo letras" required>
                     <span class="form-error" id="err-ciudad"></span>
                 </div>
                 <div class="form-group" style="grid-column:span 2;">
@@ -140,8 +140,8 @@
                     <label class="file-upload-label" id="drop-otros">
                         <span class="fu-icon"></span>
                         <span>Diplomas, certificados (varios)</span>
-                        <small>Máx. 10 MB c/u · hasta 6 archivos</small>
-                        <input type="file" name="otros[]" accept=".pdf,.jpg,.jpeg,.png,.zip,.doc,.docx" multiple hidden>
+                        <small>PDF, imagen o Word (.docx) · Máx. 10 MB c/u · hasta 6 archivos</small>
+                        <input type="file" name="otros[]" accept=".pdf,.jpg,.jpeg,.png,.docx" multiple hidden>
                     </label>
                     <div class="reg-chips" id="chips-otros"></div>
                     <span class="form-error" id="err-otros"></span>
@@ -155,7 +155,7 @@
                 <strong>AUTORIZACIÓN DE TRATAMIENTO DE DATOS PERSONALES</strong><br>
                 <span style="font-size:0.85rem;">
                     De conformidad con la Ley 1581 de 2012 y el Decreto 1377 de 2013, autorizas a
-                    <strong>ProTaper S.A.S.</strong> a recolectar, almacenar y usar tus datos personales y documentos
+                    <strong>{{ config('portal.responsable_datos') }}</strong> a recolectar, almacenar y usar tus datos personales y documentos
                     exclusivamente con fines de evaluación y selección de personal. Tus datos se tratarán con total
                     confidencialidad y no serán compartidos con terceros sin tu consentimiento.
                 </span>
@@ -163,7 +163,7 @@
 
             <div class="form-group" style="display:flex; align-items:flex-start; gap:0.75rem; margin-bottom:0;">
                 <input type="checkbox" name="acepta_terminos" id="acepta_terminos" value="1"
-                    style="margin-top:3px; accent-color:var(--negro); width:18px; height:18px; flex-shrink:0;" required>
+                    style="margin-top:3px; accent-color:var(--texto); width:18px; height:18px; flex-shrink:0;" required>
                 <label for="acepta_terminos" style="font-size:0.9rem; cursor:pointer; line-height:1.5;">
                     He leído y acepto la autorización de tratamiento de datos personales y entiendo que
                     la evaluación solo puede realizarse una vez.
@@ -321,6 +321,22 @@
         btn.disabled = false;
         btn.textContent = 'Registrarme e iniciar evaluación';
     });
+})();
+
+/* Filtro de entrada por tipo de campo (UX). La validación real es del servidor. */
+(function(){
+    function filtrar(name, regex){
+        const el = document.querySelector(`[name="${name}"]`);
+        if (!el) return;
+        el.addEventListener('input', () => {
+            const limpio = el.value.replace(regex, '');
+            if (limpio !== el.value) el.value = limpio;
+        });
+    }
+    filtrar('cedula',   /[^0-9]/g);                 // solo números
+    filtrar('telefono', /[^0-9()+\s-]/g);           // números y + ( ) -
+    filtrar('name',     /[^\p{L}\p{M}\s.'-]/gu);     // solo letras y espacios
+    filtrar('ciudad',   /[^\p{L}\p{M}\s.'-]/gu);     // solo letras y espacios
 })();
 </script>
 @endpush

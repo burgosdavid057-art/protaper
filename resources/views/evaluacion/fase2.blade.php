@@ -17,21 +17,33 @@
     @keyframes wizfade{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
 
     .disc-instru{ font-size:0.92rem; color:var(--texto-2); margin-bottom:1.25rem; line-height:1.55; }
-    .disc-instru strong{ color:var(--negro); }
+    .disc-instru strong{ color:var(--texto); }
 
-    .disc-tabla{ width:100%; border-collapse:collapse; }
-    .disc-tabla th{
-        padding:0.6rem 1rem; font-size:0.72rem; font-weight:800; letter-spacing:0.06em;
-        text-transform:uppercase; text-align:center; width:90px;
+    /* Contexto que acompaña SIEMPRE a cada bloque (la "pregunta" del DISC) */
+    .disc-context{
+        display:flex; align-items:flex-start; gap:0.55rem;
+        font-size:0.88rem; line-height:1.5; color:var(--texto-2);
+        background:var(--gris-superficie); border:1px solid var(--borde);
+        border-radius:var(--radio-sm); padding:0.7rem 0.9rem; margin-bottom:1.1rem;
     }
-    .disc-tabla th.palabra-col{ text-align:left; color:var(--negro); }
-    .disc-tabla td{ padding:0.7rem 1rem; border-top:1px solid var(--borde-tabla); font-size:1rem; font-weight:600; }
+    .disc-context strong{ color:var(--texto); }
+    .disc-context .ctx-ico{ flex:0 0 auto; width:18px; height:18px; margin-top:1px; color:var(--amarillo-dark); }
+
+    .disc-tabla{ width:100%; border-collapse:separate; border-spacing:0; }
+    .disc-tabla th{
+        padding:0.55rem 1rem; font-size:0.7rem; font-weight:600; letter-spacing:0.04em;
+        text-transform:uppercase; text-align:center; width:88px; color:var(--texto-3);
+        border-bottom:1px solid var(--borde);
+    }
+    .disc-tabla th.palabra-col{ text-align:left; color:var(--texto-2); }
+    .disc-tabla td{ padding:0.65rem 1rem; border-bottom:1px solid var(--borde-tabla); font-size:0.98rem; font-weight:500; color:var(--texto); }
+    .disc-tabla tbody tr:last-child td{ border-bottom:none; }
     .disc-tabla td.centro{ text-align:center; }
 
     .radio-btn{
         appearance:none; -webkit-appearance:none;
-        width:32px; height:32px; border-radius:50%;
-        border:2.5px solid var(--borde); cursor:pointer; display:inline-block;
+        width:30px; height:30px; border-radius:50%;
+        border:2px solid var(--borde-fuerte); cursor:pointer; display:inline-block;
         position:relative; transition:all .15s; vertical-align:middle;
     }
     .radio-btn.mas:checked{ background:var(--verde); border-color:var(--verde); }
@@ -79,9 +91,13 @@
     @foreach($bloques as $bloque)
     <div class="wiz-step {{ $loop->first ? 'is-active' : '' }}" data-step="{{ $loop->index }}" data-bloque-step="{{ $bloque->id }}">
         <div class="card" id="bloque-{{ $bloque->id }}" data-bloque="{{ $bloque->id }}">
-            <div class="section-title" style="justify-content:space-between; border:none; padding:0; margin-bottom:1rem;">
+            <div class="section-title" style="justify-content:space-between; border:none; padding:0; margin-bottom:0.85rem;">
                 <span>Bloque {{ $loop->iteration }} de {{ $bloques->count() }}</span>
                 <span class="badge badge-gris" id="estado-{{ $bloque->id }}">Pendiente</span>
+            </div>
+            <div class="disc-context">
+                <svg class="ctx-ico" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="10"/><line x1="12" y1="16" x2="12" y2="12"/><line x1="12" y1="8" x2="12.01" y2="8"/></svg>
+                <span>De estas palabras, marca la que <strong>MÁS</strong> te describe en la columna <strong>+</strong> y la que <strong>MENOS</strong> en la columna <strong>−</strong>. Deben ser palabras distintas.</span>
             </div>
             <table class="disc-tabla">
                 <thead>

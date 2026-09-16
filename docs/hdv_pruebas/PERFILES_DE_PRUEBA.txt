@@ -1,0 +1,124 @@
+================================================================================
+PERFILES DE PRUEBA — Proceso QA "Auxiliar de logística" (área Logística)
+================================================================================
+
+LINK DEL CANDIDATO (mismo para los 3, regístralos uno por uno):
+  https://davidburgos.dev/protaper/evaluar/3wWcSrXTNXkOyl0fZmwW9lFrUZSFbPfPQ8oAcFVPcr76BqNM
+
+PANEL ADMIN:  https://davidburgos.dev/protaper/admin
+RANKING:      Panel > "Compatibilidad por cargo" > elige "QA — Prueba funcional"
+
+NOTAS:
+- Cada perfil usa CORREO y CÉDULA distintos (si repites cédula en el mismo proceso, lo bloquea).
+- HOJA DE VIDA (CV): sube el PDF indicado (carpeta docs/hdv_pruebas).
+- CÉDULA y FOTO: sube cualquier imagen (JPG/PNG); no se analizan, solo deben existir.
+- Contraseña sugerida para todos: Prueba2026  (mín. 8 caracteres).
+- Tras terminar cada uno, su informe se genera solo en unos segundos. Si lo abres y dice
+  "en cola/generando", recarga o usa el botón "↻ Regenerar informe (IA)".
+
+RESPUESTAS CORRECTAS DE LA FASE 1 (cognitiva) — referencia:
+  P1=B (20 cajas) · P2=C (4 horas exactas) · P3=B (240 m) · P4=B (4%) · P5=B (evitar accidentes)
+
+================================================================================
+PERFIL A — "CANDIDATO FUERTE"  (debería quedar #1, compatibilidad alta)
+================================================================================
+CV A SUBIR:  A_Carlos_Rios_FUERTE.pdf   (4 años de experiencia en logística/bodega)
+
+REGISTRO:
+  Nombre:           Carlos Andrés Ríos Vargas
+  Correo:           carlos.rios.qa@prueba.com
+  Contraseña:       Prueba2026
+  Cédula:           1010101010
+  Fecha nacimiento: 1995-03-12
+  Ciudad:           Bucaramanga
+  Teléfono:         3001112233
+  Dirección:        Calle 45 # 27-10, Cabecera
+
+FASE 1 (Cognitiva) — responder TODAS BIEN (score 100):
+  P1 → B    P2 → C    P3 → B    P4 → B    P5 → B
+
+FASE 2 (DISC) — perfil "C" (concienzudo/cumplimiento), el ideal para logística:
+  Bloque 1:  +  "Sistemático, verifico los códigos de barras..."   |  −  "Amigable, relación con conductores..."
+  Bloque 2:  +  "Preciso, reporto de inmediato cualquier descuadre" |  −  "Dinámico, dudas de última hora..."
+  Bloque 3:  +  "Disciplinado, lleno las planillas..."             |  −  "Entusiasta, propongo dinámicas..."
+  Bloque 4:  +  "Perfeccionista, me incomoda una caja mal rotulada" |  −  "Sociable, coordino conversando..."
+
+FASE 3 (Situacional) — todas las opciones IDEALES:
+  Situación 1 → A  ("Retengo el despacho... pido reemplazo perfecto y registro el cambio")
+  Situación 2 → B  ("Identifico un espacio temporal... y actualizo la bitácora")
+  Situación 3 → B  ("Me capacito a fondo... y enseño a mis compañeros")
+
+ESPERADO:  Cognitivo 100 · Experiencia alta · sin alertas · COMPATIBILIDAD muy alta → #1.
+
+================================================================================
+PERFIL B — "CANDIDATO MEDIO"  (sin experiencia, pruebas regulares)
+================================================================================
+CV A SUBIR:  B_Laura_Gomez_MEDIO.pdf   (recién egresada, sin experiencia laboral)
+
+REGISTRO:
+  Nombre:           Laura Daniela Gómez Pérez
+  Correo:           laura.gomez.qa@prueba.com
+  Contraseña:       Prueba2026
+  Cédula:           2020202020
+  Fecha nacimiento: 2006-08-20
+  Ciudad:           Bucaramanga
+  Teléfono:         3004445566
+  Dirección:        Carrera 33 # 50-12, Sotomayor
+
+FASE 1 (Cognitiva) — 3 de 5 correctas (score 60):
+  P1 → B    P2 → A    P3 → B    P4 → A    P5 → B
+  (correctas P1, P3, P5; falla a propósito P2 y P4)
+
+FASE 2 (DISC) — perfil "S" (estable), aceptable:
+  Bloque 1:  +  "Paciente, sigo una rutina fija..."     |  −  "Rápido, priorizo despachar urgentes..."
+  Bloque 2:  +  "Servicial, ayudo a cargar mercancía..." |  −  "Competitivo, más pedidos por hora..."
+  Bloque 3:  +  "Colaborador, ritmo constante..."        |  −  "Decidido, detengo la salida del camión..."
+  Bloque 4:  +  "Tolerante, manejo la presión con calma" |  −  "Directo, exijo a producción..."
+
+FASE 3 (Situacional) — decente, SIN opciones críticas:
+  Situación 1 → A  ("Retengo el despacho... reemplazo y registro")
+  Situación 2 → D  ("Dejo las defensas en el muelle esperando que mi jefe me indique")
+  Situación 3 → C  ("Uso el lector solo cuando el supervisor está presente")
+
+ESPERADO:  Cognitivo 60 · Experiencia baja (sin exp.) · sin alertas críticas · COMPATIBILIDAD media → en el medio.
+
+================================================================================
+PERFIL C — "CANDIDATO DÉBIL / RIESGO"  (experiencia no relacionada + decisiones de riesgo)
+================================================================================
+CV A SUBIR:  C_Pedro_Martinez_DEBIL.pdf   (experiencia de mesero, nada de logística)
+
+REGISTRO:
+  Nombre:           Pedro José Martínez Rúa
+  Correo:           pedro.martinez.qa@prueba.com
+  Contraseña:       Prueba2026
+  Cédula:           3030303030
+  Fecha nacimiento: 2001-11-05
+  Ciudad:           Bucaramanga
+  Teléfono:         3007778899
+  Dirección:        Calle 10 # 5-40, San Francisco
+
+FASE 1 (Cognitiva) — 1 de 5 correcta (score 20):
+  P1 → B    P2 → B    P3 → A    P4 → C    P5 → A
+  (solo P1 correcta)
+
+FASE 2 (DISC) — perfil "D/I", poco alineado con logística (baja C):
+  Bloque 1:  +  "Rápido, priorizo despachar urgentes..."  |  −  "Sistemático, verifico códigos..."
+  Bloque 2:  +  "Dinámico, dudas de última hora..."        |  −  "Preciso, reporto descuadres..."
+  Bloque 3:  +  "Entusiasta, propongo dinámicas..."        |  −  "Disciplinado, lleno las planillas..."
+  Bloque 4:  +  "Directo, exijo a producción..."           |  −  "Perfeccionista, caja mal rotulada..."
+
+FASE 3 (Situacional) — opciones de RIESGO (genera alerta crítica):
+  Situación 1 → B  ("Envío el slider tal como está..." → Riesgo de Calidad Crítico)
+  Situación 2 → A  ("Bloqueo el pasillo de emergencia..." → Riesgo Operativo Alto)
+  Situación 3 → A  ("Sigo usando la planilla de papel..." → Resistencia al cambio)
+
+ESPERADO:  Cognitivo 20 · Experiencia no relacionada · alerta crítica · COMPATIBILIDAD baja → último.
+
+================================================================================
+QUÉ VERIFICAR AL FINAL (en Compatibilidad por cargo > QA — Prueba funcional)
+================================================================================
+  [ ] Orden del ranking:  Carlos (#1, "Mejor candidato")  >  Laura  >  Pedro
+  [ ] El puntaje de EXPERIENCIA refleja el CV (Carlos alto, Laura/Pedro bajo).
+  [ ] En el informe de Pedro: aparece al menos una "alerta Crítico" en el diagnóstico por situación.
+  [ ] Cada informe trae: Compatibilidad, Experiencia (análisis del CV), Radar de talento y Diagnóstico por situación.
+================================================================================

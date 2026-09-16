@@ -83,7 +83,9 @@ class EvaluacionController extends Controller
             'iniciada_at'          => now(),
         ]);
 
-        $preguntas = CognitivoPregunta::orderBy('orden')->get();
+        $cid = $invite?->cuestionario_cognitivo_id;
+        $preguntas = CognitivoPregunta::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))
+            ->orderBy('orden')->get();
 
         return view('evaluacion.fase1', compact('sesion', 'cognitivoSesion', 'preguntas'));
     }
@@ -99,7 +101,9 @@ class EvaluacionController extends Controller
             return redirect()->route($this->rutaDeEstado($invite ? $invite->siguienteEstado('fase_1') : 'fase_2'));
         }
 
-        $preguntas      = CognitivoPregunta::all()->keyBy('id');
+        $cid            = $evaluado->inviteLink?->cuestionario_cognitivo_id;
+        $preguntas      = CognitivoPregunta::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))
+            ->get()->keyBy('id');
         $respuestas     = $request->input('respuestas', []);
         $tiempoAgotado  = $request->boolean('tiempo_agotado');
         $segundosUsados = (int) $request->input('segundos_usados', 360);
@@ -118,7 +122,7 @@ class EvaluacionController extends Controller
             ]);
         }
 
-        $score = round(($correctas / $preguntas->count()) * 100, 2);
+        $score = round(($correctas / max(1, $preguntas->count())) * 100, 2);
 
         $cognitivoSesion->update([
             'finalizada_at'   => now(),
@@ -166,7 +170,10 @@ class EvaluacionController extends Controller
             $sesion->update(['estado' => 'fase_2', 'iniciada_at' => $sesion->iniciada_at ?? now()]);
         }
 
-        $bloques = DiscBloque::with('palabras')->orderBy('orden')->get();
+        $cid = $invite?->cuestionario_disc_id;
+        $bloques = DiscBloque::with('palabras')
+            ->when($cid, fn ($q) => $q->where('cuestionario_id', $cid))
+            ->orderBy('orden')->get();
 
         $respondidos = $sesion->discRespuestas->pluck('disc_bloque_id')->toArray();
 
@@ -182,7 +189,8 @@ class EvaluacionController extends Controller
         // El hidden disc[bloqueId][bloque_id] siempre está presente, así que NO se puede
         // confiar en count($disc): hay que validar que cada bloque traiga mas/menos distintos.
         $disc = $request->input('disc', []);
-        $totalBloques = DiscBloque::count();
+        $cid  = $evaluado->inviteLink?->cuestionario_disc_id;
+        $totalBloques = DiscBloque::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))->count();
 
         $validas = [];
         foreach ($disc as $bloqueId => $valores) {
@@ -249,7 +257,10 @@ class EvaluacionController extends Controller
             $sesion->update(['estado' => 'fase_3', 'iniciada_at' => $sesion->iniciada_at ?? now()]);
         }
 
-        $situaciones = SituacionalSituacion::with('opciones')->orderBy('orden')->get();
+        $cid = $invite?->cuestionario_situacional_id;
+        $situaciones = SituacionalSituacion::with('opciones')
+            ->when($cid, fn ($q) => $q->where('cuestionario_id', $cid))
+            ->orderBy('orden')->get();
 
         return view('evaluacion.fase3', compact('sesion', 'situaciones'));
     }
@@ -265,8 +276,10 @@ class EvaluacionController extends Controller
         ]);
 
         // Exigir completitud en servidor (no depender solo del JS): deben venir
-        // tantas respuestas como situaciones existen.
-        if (count($request->input('respuestas')) < SituacionalSituacion::count()) {
+        // tantas respuestas como situaciones tenga el cuestionario del proceso.
+        $cid = $evaluado->inviteLink?->cuestionario_situacional_id;
+        $totalSituaciones = SituacionalSituacion::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))->count();
+        if (count($request->input('respuestas')) < $totalSituaciones) {
             return back()->with('error', 'Debe responder todas las situaciones antes de finalizar.');
         }
 

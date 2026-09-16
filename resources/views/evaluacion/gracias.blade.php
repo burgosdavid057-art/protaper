@@ -1,12 +1,12 @@
 @extends('layouts.protaper')
-@section('title', 'Evaluación finalizada — ProTaper')
+@section('title', 'Evaluación finalizada — Promesas · Evaluación de Talento')
 @section('content')
 
 <div style="max-width:620px; margin:2rem auto 0;">
     <div class="card" style="text-align:center; padding:2.5rem 2rem; border-top:6px solid var(--amarillo);">
 
         <div style="width:64px; height:64px; margin:0 auto 1.25rem; background:var(--negro); border-radius:50%; display:flex; align-items:center; justify-content:center;">
-            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" stroke="#FFE000" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
+            <svg width="32" height="32" viewBox="0 0 24 24" fill="none" style="stroke:var(--pp-red)" stroke-width="3" stroke-linecap="round" stroke-linejoin="round">
                 <path d="M20 6L9 17l-5-5"/>
             </svg>
         </div>

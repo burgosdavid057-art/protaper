@@ -16,19 +16,22 @@
     .wiz-step.is-active{ display:block; animation:wizfade 0.2s ease; }
     @keyframes wizfade{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
 
-    .preg-num{ font-size:0.72rem; font-weight:800; letter-spacing:0.08em; text-transform:uppercase; color:var(--texto-3); margin-bottom:0.5rem; }
-    .preg-enunciado{ font-size:1.15rem; font-weight:800; line-height:1.4; margin-bottom:1.4rem; color:var(--negro); }
+    /* Encabezado de pregunta: número arriba (kicker), enunciado destacado, luego opciones */
+    .preg-num{ font-size:0.72rem; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--texto-3); margin-bottom:0.4rem; }
+    .preg-enunciado{ font-size:1.2rem; font-weight:700; line-height:1.45; letter-spacing:-0.01em; color:var(--texto); padding-bottom:1.1rem; margin-bottom:1.25rem; border-bottom:1px solid var(--borde); }
 
     .opcion{
-        display:flex; align-items:center; gap:0.85rem;
-        padding:0.85rem 1.1rem; border:2px solid var(--borde);
+        display:flex; align-items:center; gap:0.8rem;
+        padding:0.85rem 1.05rem; border:1px solid var(--borde-fuerte);
         border-radius:var(--radio-sm); cursor:pointer; margin-bottom:0.6rem;
-        font-size:0.95rem; transition:border-color .12s, background .12s, transform .08s;
+        font-size:0.95rem; background:var(--blanco);
+        transition:border-color .12s, background .12s, box-shadow .12s;
     }
-    .opcion:hover{ border-color:var(--negro); background:var(--gris-superficie); }
-    .opcion input[type=radio]{ width:20px; height:20px; accent-color:var(--negro); flex-shrink:0; }
-    .opcion:has(input:checked){ border-color:var(--negro); background:var(--ambar-bg); }
-    .opcion .op-letra{ font-weight:900; }
+    .opcion:hover{ border-color:var(--borde-fuerte); background:var(--gris-superficie); box-shadow:var(--sh-1); }
+    .opcion input[type=radio]{ width:19px; height:19px; accent-color:var(--texto); flex-shrink:0; }
+    .opcion:has(input:checked){ border-color:var(--amarillo-dark); background:var(--ambar-bg); box-shadow:inset 0 0 0 1px var(--amarillo-dark); }
+    .opcion .op-letra{ font-weight:700; color:var(--texto-2); }
+    .opcion:has(input:checked) .op-letra{ color:var(--ambar-dark); }
 
     .modal-overlay{ display:none; position:fixed; inset:0; background:rgba(0,0,0,0.8); z-index:200; align-items:center; justify-content:center; }
     .modal-overlay.visible{ display:flex; }
