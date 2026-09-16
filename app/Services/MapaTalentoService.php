@@ -114,8 +114,42 @@ class MapaTalentoService
      */
     private function calcularDeportivo(?int $cognitivo, array $disc, array $registros): array
     {
-        $cog = max(0, min(100, (int) ($cognitivo ?? 0)));
+        return array_map(fn ($e) => $e['total'], self::explicarDeportivo($cognitivo, $disc, $registros));
+    }
 
+    /**
+     * Reglas del mapa deportivo. Cada competencia suma partes:
+     *   ['disc', eje, peso]       → peso × eje DISC (escalado ×2, tope 100)
+     *   ['cog', peso]             → peso × prueba de conocimiento
+     *   ['resp', claves, peso]    → peso × % de respuestas con esas palabras
+     *   ['base', puntos]          → puntos fijos
+     *   ['riesgo', claves, peso]  → peso (negativo) × % de respuestas de riesgo
+     */
+    public const REGLAS_DEPORTIVO = [
+        'Tactica_Juego'         => [['cog', 0.7], ['resp', ['tactic', 'lectura de juego', 'ajuste'], 0.3]],
+        'Pedagogia_Formacion'   => [['disc', 'S', 0.4], ['resp', ['pedagog', 'formativ', 'ensena', 'progresi', 'aprendizaje'], 0.6]],
+        'Liderazgo_Grupo'       => [['disc', 'D', 0.4], ['resp', ['lider', 'autoridad', 'asertiv', 'firmeza'], 0.6]],
+        'Comunicacion_Motiv'    => [['disc', 'I', 0.4], ['resp', ['comunica', 'motiva', 'escucha', 'empat', 'dialogo'], 0.6]],
+        'Autocontrol_Emocional' => [['disc', 'S', 0.3], ['resp', ['autocontrol', 'calma', 'control emocional'], 0.7]],
+        'Relacion_Familias'     => [['disc', 'I', 0.3], ['resp', ['familia', 'acudiente', 'mediaci'], 0.7]],
+        'Planificacion_Metodo'  => [['disc', 'C', 0.4], ['cog', 0.3], ['resp', ['planific', 'metodo', 'protocolo', 'registro'], 0.3]],
+        // Una sola respuesta de riesgo en 8 vale 25 y descuenta 50.
+        'Proteccion_Etica'      => [['disc', 'C', 0.4], ['base', 60], ['riesgo', ['riesgo critico', 'falta etica'], -2.0]],
+    ];
+
+    private const EJES = ['D' => 'Dominancia', 'I' => 'Influencia', 'S' => 'Estabilidad', 'C' => 'Conciencia'];
+
+    /**
+     * El mapa deportivo con su desglose: de dónde sale cada punto y qué
+     * respuestas sumaron. Lo usa el informe para que el admin pueda verificarlo.
+     *
+     * @param array{D:int,I:int,S:int,C:int} $disc
+     * @param array<int|string,string> $registros  lectura de cada respuesta (la clave, si hay, es el nº de situación)
+     * @return array<string, array{total:int, partes:array<int,array{texto:string, puntos:float, situaciones?:array}>}>
+     */
+    public static function explicarDeportivo(?int $cognitivo, array $disc, array $registros): array
+    {
+        $cog = max(0, min(100, (int) ($cognitivo ?? 0)));
         $discTotal = array_sum([$disc['D'] ?? 0, $disc['I'] ?? 0, $disc['S'] ?? 0, $disc['C'] ?? 0]);
         // Con 8 bloques un eje muy marcado ronda la mitad de las marcas: se
         // escala ×2 y se topa en 100 para que ese perfil no se quede en 50.
@@ -125,27 +159,48 @@ class MapaTalentoService
         // acertar esa mitad ya es el 100 %. Contra el total, el candidato ideal
         // se quedaba en 40-50 en todo.
         $regs = collect($registros)->map(fn ($r) => Str::lower(Str::ascii((string) $r)));
-        $kw = function (array $palabras) use ($regs): int {
-            if ($regs->isEmpty()) return 0;
-            $claves = collect($palabras)->map(fn ($p) => Str::lower(Str::ascii($p)));
-            $hits = $regs->filter(fn ($r) => $claves->contains(fn ($c) => str_contains($r, $c)))->count();
-            return (int) min(100, round($hits / max(1, (int) ceil($regs->count() / 2)) * 100));
+        $esperadas = max(1, (int) ceil($regs->count() / 2));
+        $coinciden = function (array $palabras) use ($regs): array {
+            $claves = array_map(fn ($p) => Str::lower(Str::ascii($p)), $palabras);
+            return $regs->filter(fn ($r) => collect($claves)->contains(fn ($c) => str_contains($r, $c)))->keys()->all();
         };
-        $cap = fn (float $v) => (int) max(0, min(100, round($v)));
 
-        // Con 8 situaciones, UNA respuesta de riesgo vale 25 y descuenta 50.
-        $riesgo = $kw(['riesgo critico', 'falta etica']);
+        $salida = [];
+        foreach (self::REGLAS_DEPORTIVO as $clave => $reglas) {
+            $partes = [];
+            foreach ($reglas as $regla) {
+                switch ($regla[0]) {
+                    case 'disc':
+                        $v = $discPct($regla[1]);
+                        $partes[] = ['texto' => round($regla[2] * 100) . " % × DISC {$regla[1]} (" . self::EJES[$regla[1]] . ": {$v})", 'puntos' => $regla[2] * $v];
+                        break;
+                    case 'cog':
+                        $partes[] = ['texto' => round($regla[1] * 100) . " % × prueba de conocimiento ({$cog})", 'puntos' => $regla[1] * $cog];
+                        break;
+                    case 'resp':
+                    case 'riesgo':
+                        $sits = $coinciden($regla[1]);
+                        $v = $regs->isEmpty() ? 0 : (int) min(100, round(count($sits) / $esperadas * 100));
+                        $partes[] = [
+                            'texto'       => $regla[0] === 'resp'
+                                ? round($regla[2] * 100) . ' % × respuestas que lo muestran (' . count($sits) . " de {$esperadas} esperadas: {$v})"
+                                : 'Descuento por respuestas de riesgo (' . count($sits) . '): −' . abs($regla[2]) . " × {$v}",
+                            'puntos'      => $regla[2] * $v,
+                            'situaciones' => $sits,
+                        ];
+                        break;
+                    case 'base':
+                        $partes[] = ['texto' => "Base de {$regla[1]} puntos", 'puntos' => (float) $regla[1]];
+                        break;
+                }
+            }
+            $salida[$clave] = [
+                'total'  => (int) max(0, min(100, round(array_sum(array_column($partes, 'puntos'))))),
+                'partes' => $partes,
+            ];
+        }
 
-        return [
-            'Tactica_Juego'         => $cap(0.7 * $cog + 0.3 * $kw(['tactic', 'lectura de juego', 'ajuste'])),
-            'Pedagogia_Formacion'   => $cap(0.4 * $discPct('S') + 0.6 * $kw(['pedagog', 'formativ', 'ensena', 'progresi', 'aprendizaje'])),
-            'Liderazgo_Grupo'       => $cap(0.4 * $discPct('D') + 0.6 * $kw(['lider', 'autoridad', 'asertiv', 'firmeza'])),
-            'Comunicacion_Motiv'    => $cap(0.4 * $discPct('I') + 0.6 * $kw(['comunica', 'motiva', 'escucha', 'empat', 'dialogo'])),
-            'Autocontrol_Emocional' => $cap(0.3 * $discPct('S') + 0.7 * $kw(['autocontrol', 'calma', 'control emocional'])),
-            'Relacion_Familias'     => $cap(0.3 * $discPct('I') + 0.7 * $kw(['familia', 'acudiente', 'mediaci'])),
-            'Planificacion_Metodo'  => $cap(0.4 * $discPct('C') + 0.3 * $cog + 0.3 * $kw(['planific', 'metodo', 'protocolo', 'registro'])),
-            'Proteccion_Etica'      => $cap(0.4 * $discPct('C') + 0.6 * 100 - 2 * $riesgo),
-        ];
+        return $salida;
     }
 
     /**

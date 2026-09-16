@@ -364,6 +364,20 @@ Verificado con Groq real sobre dos candidatos ficticios:
 - **Competencia:** "Se recomienda con reservas" y principal en C2011.
 - **Minibaloncesto, entra solo al baño con un niño:** "No se recomienda", las etapas topadas en 30 y ningún grupo asignado.
 
+### Evidencia en el informe (`EvidenciaReporteService`, `admin/reportes/_evidencia.blade.php`)
+Sección "Respuestas del candidato" al final del informe. Todo sale de la base, no de la IA:
+- **Situaciones:**
+  - semáforo por situación (mejor / mejorable / riesgo) y las 4 opciones de cada una, con la elegida, la esperada y las de riesgo;
+  - la lectura de cada opción y a qué competencias suma;
+  - el diagnóstico de la IA, marcado como tal.
+- **Prueba de conocimiento:**
+  - aciertos por tema, tiempo usado y ritmo por pregunta (avisa si pudo adivinar);
+  - la tabla pregunta por pregunta.
+- **DISC:** más, menos y neto por eje, la coherencia (cuántas veces se contradice) y los 8 bloques palabra por palabra.
+- **Cómo se calculó el mapa:** el desglose de cada competencia (`MapaTalentoService::explicarDeportivo`, la misma función que calcula el mapa, así que no se desalinean), con enlaces a las situaciones.
+- Las alertas enlazan "Situación N" a la respuesta. Hay un botón para imprimir o guardar en PDF.
+- En cargos deportivos, **una respuesta de riesgo crítico o falta ética topa la compatibilidad en 35** (`extras_ia.compat_topada`); antes un "No se recomienda" podía salir con 79.
+
 ---
 
 ## 6. Bugs arreglados en esta sesión (con causa raíz)

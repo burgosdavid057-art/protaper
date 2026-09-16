@@ -76,7 +76,12 @@
             {{ $reporte->generado_at->format('d/m/Y H:i') }}
         </span>
         @endif
-        <form method="POST" action="{{ route('admin.reportes.regenerar', $reporte) }}" style="display:inline;"
+        <a href="#evidencia" class="btn-secondary no-print" style="padding:.42rem .85rem; font-size:.82rem;">Ver respuestas</a>
+        <button type="button" class="btn-secondary no-print" style="padding:.42rem .85rem; font-size:.82rem;"
+            onclick="const r = document.documentElement, oscuro = r.classList.contains('pp-dark');
+                document.querySelectorAll('details').forEach(d => d.open = true);
+                r.classList.remove('pp-dark'); window.print(); if (oscuro) r.classList.add('pp-dark');">Imprimir / PDF</button
+        ><form method="POST" action="{{ route('admin.reportes.regenerar', $reporte) }}" class="no-print" style="display:inline;"
             onsubmit="this.querySelector('button').disabled=true; this.querySelector('button').textContent='Regenerando…';">
             @csrf
             <button type="submit" class="btn-secondary" style="padding:.42rem .85rem; font-size:.82rem;">↻ Regenerar informe (IA)</button>
@@ -222,6 +227,12 @@
                 @if(!is_null($reporte->puntaje_experiencia)) (<strong>{{ $reporte->puntaje_experiencia }}/100</strong>) @endif
                 y el comportamiento situacional.
             </div>
+            @if (!empty($reporte->extras_ia['compat_topada']))
+            <div style="font-size:0.8rem; color:var(--rojo); font-weight:600; margin-top:.35rem;">
+                Topada en 35: {{ $reporte->extras_ia['compat_topada'] }} respuesta(s) de riesgo crítico o falta ética, que en cargos con menores son excluyentes.
+                <a href="#ev-situaciones" style="text-decoration:underline;">Ver cuáles</a>
+            </div>
+            @endif
         </div>
     </div>
 </div>
@@ -408,8 +419,11 @@ $indicadores = [
 @endif
 @endforeach
 
-{{-- Diagnóstico por situación + microlearning (Pilar 3) --}}
-@if(!empty($reporte->diagnosticos_situacionales))
+{{-- Diagnóstico por situación + microlearning (Pilar 3). Si hay respuestas
+     situacionales, el diagnóstico se muestra dentro de cada situación en la
+     evidencia (abajo) y esta sección sobra. --}}
+@php $hayEvidenciaSituacional = $reporte->sesion->situacionalRespuestas()->exists(); @endphp
+@if(!empty($reporte->diagnosticos_situacionales) && ! $hayEvidenciaSituacional)
 <p class="section-title mt-3">Diagnóstico por situación y ruta de capacitación — IA</p>
 @php
     $alertaMeta = [
@@ -445,5 +459,8 @@ $indicadores = [
     </div>
 @endforeach
 @endif
+
+{{-- Evidencia: qué respondió y de dónde sale cada número --}}
+@include('admin.reportes._evidencia')
 
 @endsection

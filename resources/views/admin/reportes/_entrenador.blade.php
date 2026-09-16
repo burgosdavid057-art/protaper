@@ -57,7 +57,9 @@
     .equipo .desglose span{ font-size:.7rem; color:var(--texto-2); background:var(--gris-superficie); border:1px solid var(--borde);
         border-radius:var(--pp-r-sm); padding:.1rem .4rem; font-variant-numeric:tabular-nums; }
 
-    .ent-lista{ margin:0; padding-left:1.2rem; }
+    .ent-lista{ margin:0; padding-left:1.2rem; list-style:disc; }
+    ol.ent-lista{ list-style:decimal; }
+    .ent-lista a{ text-decoration:underline; font-weight:700; }
     .ent-lista li{ margin:.35rem 0; line-height:1.55; font-size:.9rem; }
 
     @media (max-width:900px){
@@ -107,8 +109,12 @@
 @if (!empty($alertas))
 <div class="alert alert-error mb-2">
     <strong>Alertas para Dirección Deportiva</strong>
+    <span style="font-weight:500;"> · redactadas por la IA a partir de las respuestas. <a href="#evidencia" style="text-decoration:underline;">Ver la evidencia</a></span>
     <ul class="ent-lista" style="margin-top:.4rem;">
-        @foreach ($alertas as $a)<li>{{ $a }}</li>@endforeach
+        {{-- "Situación 4" enlaza a la respuesta en la evidencia. --}}
+        @foreach ($alertas as $a)
+            <li>{!! preg_replace('/(Situaci(?:ó|o)n(?:es)?\s+)(\d+)/u', '$1<a href="#sit-$2">$2</a>', e($a)) !!}</li>
+        @endforeach
     </ul>
 </div>
 @endif

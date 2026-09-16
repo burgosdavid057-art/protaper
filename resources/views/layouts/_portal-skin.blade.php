@@ -326,6 +326,15 @@ html.pp-dark #ppToggle .pp-moon{ display:none; }
 }
 .pp-by img{ width:52px; height:auto; display:block; }
 
+/* Impresión / PDF del informe: sin cabecera, pie ni botones. (El botón quita
+   el tema oscuro mientras imprime.) */
+@media print{
+  .app-header, .pp-by, .no-print, form{ display:none !important; }
+  body{ background:#fff !important; }
+  .main{ max-width:none; padding:0; }
+  .card, .ev-sit, .equipo{ break-inside:avoid; box-shadow:none !important; }
+}
+
 /* Siete pestañas + el lado derecho no caben en una laptop: primero se va el
    nombre del usuario y luego el nombre largo del módulo. */
 @media (max-width:1440px){ .hdr-user{ display:none; } }

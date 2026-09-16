@@ -411,6 +411,40 @@ class EntrenadorBaloncestoTest extends TestCase
         $this->assertGreaterThanOrEqual($equipos[1]['encaje'], $equipos[0]['encaje']);
     }
 
+    public function test_la_evidencia_marca_la_respuesta_de_riesgo_y_enlaza_la_alerta(): void
+    {
+        $this->sembrar();
+        $prompts = [];
+        $this->fakeGroq($prompts);
+        $reporte = $this->candidatoCompetencia();
+        // Cambia la situación 2 por la opción de "lo pongo igual aunque huela a alcohol".
+        $r2 = $reporte->sesion->situacionalRespuestas()->whereHas('situacion', fn ($q) => $q->where('orden', 2))->first();
+        $mala = $r2->situacion->opciones->first(fn ($o) => str_contains($o->rasgo_personalidad, 'bajo efectos del alcohol'));
+        $r2->update(['situacional_opcion_id' => $mala->id, 'rasgo_personalidad_snapshot' => $mala->rasgo_personalidad]);
+
+        app(ReporteIAService::class)->generar($reporte);
+        $reporte->refresh();
+        $reporte->update(['extras_ia' => array_merge($reporte->extras_ia, ['alertas' => ['Puso a jugar a un menor alcoholizado (Situación 2).']])]);
+
+        $ev = app(\App\Services\EvidenciaReporteService::class)->construir($reporte);
+        $this->assertSame(35, $reporte->compatibilidad, 'una respuesta de riesgo topa la compatibilidad');
+        $this->assertSame(1, $reporte->extras_ia['compat_topada']);
+        $this->assertSame(1, $ev['situaciones']['riesgo']);
+        $this->assertSame(7, $ev['situaciones']['mejores']);
+        $item = collect($ev['situaciones']['items'])->firstWhere('orden', 2);
+        $this->assertSame('riesgo', $item['clase']);
+        $this->assertLessThan(40, $ev['mapa']['Proteccion_Etica']['total']);
+        $this->assertSame([2], collect($ev['mapa']['Proteccion_Etica']['partes'])->last()['situaciones']);
+
+        $this->actingAs(User::where('role', 'admin')->first())
+            ->get(route('admin.reportes.show', $reporte))
+            ->assertOk()
+            ->assertSee('<a href="#sit-2">2</a>', false)
+            ->assertSee('id="sit-2"', false)
+            ->assertSee('Revisar antes de avanzar')
+            ->assertSee('Topada en 35');
+    }
+
     public function test_si_la_ia_falla_la_asignacion_se_calcula_igual_y_no_recomendado_bloquea(): void
     {
         $this->sembrar();
@@ -547,6 +581,25 @@ class EntrenadorBaloncestoTest extends TestCase
 
         $reporte->refresh();
         $this->assertSame('completed', $reporte->estado);
+
+        // Evidencia: lo que respondió, y el mapa explicado da lo mismo que el guardado.
+        $ev = app(\App\Services\EvidenciaReporteService::class)->construir($reporte);
+        $this->assertSame(11, $ev['cognitivo']['bien']);
+        $this->assertSame(1, $ev['cognitivo']['mal']);
+        $this->assertSame(200, $ev['cognitivo']['segundos']);
+        $this->assertSame(8, $ev['disc']['mas']['S']);
+        $this->assertSame(8, $ev['disc']['menos']['D']);
+        $this->assertSame(100, $ev['disc']['coherencia']);
+        $this->assertSame(['con_clave' => true, 'mejores' => 8, 'mejorables' => 0, 'riesgo' => 0, 'total' => 8],
+            \Illuminate\Support\Arr::except($ev['situaciones'], 'items'));
+        $this->assertSame($reporte->mapa_talento, array_map(fn ($c) => $c['total'], $ev['mapa']));
+        $this->actingAs($admin)->get(route('admin.reportes.show', $reporte))
+            ->assertSee('Respuestas del candidato')
+            ->assertSee('Eligió esta')
+            ->assertSee('Respuesta esperada')
+            ->assertSee('Cómo se calculó el mapa de talento')
+            ->assertSee('BLOQUE 8');
+
         // Minibaloncesto en Belén, lunes y miércoles de tarde: el grupo MF2 calza entero.
         $this->assertSame('Minibaloncesto', $reporte->asignacion_equipos['equipos'][0]['etapa']);
         $this->assertSame('Belén', $reporte->asignacion_equipos['equipos'][0]['sede']);

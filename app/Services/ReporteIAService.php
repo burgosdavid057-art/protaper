@@ -638,6 +638,13 @@ MSG;
             $crit    = $regs->filter(fn ($r) => Str::contains(Str::lower(Str::ascii((string) $r)), ['critico', 'falta etica', 'grave', 'riesgo critico']))->count();
             $sitComp = $regs->count() > 0 ? max(0, 100 - ($crit / $regs->count() * 100)) : 70;
             $compatibilidad = (int) round(0.40 * $cogComp + 0.35 * $expComp + 0.25 * $sitComp);
+            // En cargos con menores, una sola respuesta de riesgo crítico o falta
+            // ética es excluyente: la compatibilidad no puede verse alta (antes
+            // un "No se recomienda" podía salir con 79).
+            if ($deportivo && $crit > 0 && $compatibilidad > 35) {
+                $compatibilidad = 35;
+                $extras['compat_topada'] = $crit;
+            }
 
             // La IA a veces devuelve listas donde se pidió texto: se normaliza todo
             // a texto antes de guardar (una lista en una columna de texto rompía el guardado).
