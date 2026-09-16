@@ -13,12 +13,45 @@ use Illuminate\Support\Str;
 class ReporteIAService
 {
     private string $apiKey;
-    private string $model = 'llama-3.3-70b-versatile';
+    private string $model;
     private string $baseUrl = 'https://api.groq.com/openai/v1/chat/completions';
 
     public function __construct()
     {
-        $this->apiKey = config('services.groq.key');
+        $this->apiKey = (string) config('services.groq.key');
+        // Groq retiró `llama-3.3-70b-versatile` (sep-2026): el modelo va en .env
+        // para que el próximo retiro no exija tocar código.
+        $this->model  = (string) config('services.groq.model', 'openai/gpt-oss-120b');
+    }
+
+    /**
+     * Una llamada a Groq. Reintenta ante rate-limit (429) o errores transitorios.
+     *
+     * Los modelos gpt-oss RAZONAN antes de responder y ese razonamiento gasta
+     * del mismo cupo de tokens: con el tope de antes cortaban el JSON a la
+     * mitad. Por eso se suma un margen y se sube el timeout.
+     */
+    private function chat(string $system, string $user, float $temperatura, int $maxTokens): \Illuminate\Http\Client\Response
+    {
+        $razona = str_starts_with($this->model, 'openai/gpt-oss');
+
+        $cuerpo = [
+            'model'       => $this->model,
+            'messages'    => [
+                ['role' => 'system', 'content' => $system],
+                ['role' => 'user',   'content' => $user],
+            ],
+            'temperature' => $temperatura,
+            'max_tokens'  => $razona ? $maxTokens + 4000 : $maxTokens,
+        ];
+        if ($razona) {
+            $cuerpo['reasoning_effort'] = (string) config('services.groq.reasoning_effort', 'medium');
+        }
+
+        return Http::withToken($this->apiKey)
+            ->timeout($razona ? 120 : 60)
+            ->retry(3, 2500, throw: false)
+            ->post($this->baseUrl, $cuerpo);
     }
 
     public function generar(ReportePsicometrico $reporte): void
@@ -64,6 +97,13 @@ class ReporteIAService
             $perfilBloque = $perfilCargo->bloquePrompt($area, $cargo);
             $perfilDatos  = $perfilCargo->resolver($area, $cargo);
 
+            // Quién evalúa y para quién (Club Promesas para cargos deportivos).
+            $ctx = $perfilCargo->contexto($area, $cargo);
+            $principiosExtra = collect($ctx['principios'])
+                ->values()
+                ->map(fn ($p, $i) => ($i + 10) . '. ' . $p)
+                ->join("\n");
+
             // Texto del CV (si se puede extraer) para que la IA valore la experiencia.
             $cvTexto = app(CvTextoService::class)->extraer($evaluado->cv_path);
             $cvBloque = $cvTexto
@@ -85,18 +125,19 @@ class ReporteIAService
             ];
 
             $systemPrompt = <<<PROMPT
-Eres un psicólogo organizacional senior con 20 años de experiencia evaluando talento humano en empresas manufactureras colombianas. Trabajas para ProTaper S.A.S., fabricante de accesorios y lujos para motocicletas, con operación en producción, logística, administrativo, financiero y comercial.
+{$ctx['evaluador']} {$ctx['organizacion']}
 
 PRINCIPIOS DE EVALUACIÓN (obligatorios):
 1. Sé objetivo y crítico. No infles los resultados. Un score cognitivo bajo es un riesgo real para cargos que requieren toma de decisiones o cálculo.
 2. El perfil DISC incompleto o inconsistente debe señalarse explícitamente.
 3. Los rasgos situacionales revelan comportamiento bajo presión — un patrón de pasividad, evasión de conflictos o baja iniciativa debe nombrarse sin eufemismos.
-4. La recomendación final debe ser clara y útil para el tomador de decisión: "Se recomienda", "Se recomienda con reservas" o "No se recomienda". Nunca uses frases ambiguas como "podría considerarse".
+4. La recomendación final debe ser clara y útil para el tomador de decisión: "Se recomienda", "Se recomienda con reservas" o "No se recomienda". Nunca uses frases ambiguas como "podría considerarse". Gradúala: "No se recomienda" es para una falta ética o de riesgo crítico, o para varias brechas graves juntas; UNA alerta aislada con el resto sólido es "Se recomienda con reservas", nombrando la reserva y cómo verificarla.
 5. Si el score cognitivo es menor a 50/100, es una señal de alerta para cargos técnicos o administrativos. Nómbralo.
 6. Si hay contradicciones entre el DISC y los rasgos situacionales, identifícalas.
 7. No uses lenguaje condescendiente ni felicitaciones. El informe es un documento técnico.
 8. EVALÚA AL CANDIDATO CONTRA EL "PERFIL REQUERIDO DEL CARGO" que se entrega en el mensaje (competencias requeridas, DISC ideal, umbral cognitivo y señales de riesgo). Toda conclusión de aptitud y la recomendación final deben estar fundamentadas en ese perfil: si el score cognitivo está por debajo del umbral del cargo, dilo; si el perfil DISC se aleja del ideal del cargo, dilo.
 9. SI SE INCLUYE EL TEXTO DEL CV (HOJA DE VIDA), analiza la EXPERIENCIA LABORAL y la formación relevante para el cargo. La experiencia puede COMPENSAR un puntaje cognitivo bajo (un perfil con años de experiencia comprobada en el rol puede ser apto pese a un score medio) o, al revés, un buen puntaje sin experiencia relevante debe matizarse. IMPORTANTE: si HAY texto de CV, SIEMPRE asigna un "puntaje_experiencia" numérico 0-100 (usa 0-30 si no hay experiencia relevante para el cargo, 31-60 si es parcial, 61-100 si es sólida y pertinente). Usa null ÚNICAMENTE cuando NO haya texto de CV legible.
+{$principiosExtra}
 
 Responde ÚNICAMENTE con un objeto JSON válido (sin texto adicional, sin markdown, sin bloques de código).
 
@@ -112,9 +153,13 @@ Estructura requerida:
   "manejo_presion": "Cómo responde ante urgencias, errores y presión. Si los rasgos situacionales muestran evasión o pasividad, señalarlo directamente.",
   "relaciones_interpersonales": "Relación con pares, superiores, clientes internos. Patrones de comunicación y colaboración.",
   "liderazgo_y_toma_decisiones": "Nivel de autonomía en decisiones, iniciativa, potencial de liderazgo. Honesto sobre limitaciones.",
-  "recomendacion_final": "Recomendación clara: 'Se recomienda', 'Se recomienda con reservas [especificar cuáles]' o 'No se recomienda [razón]'. Incluir 1-2 acciones concretas para el área de Gestión Humana si aplica."
+  "recomendacion_final": "Recomendación clara: 'Se recomienda', 'Se recomienda con reservas [especificar cuáles]' o 'No se recomienda [razón]'. Incluir 1-2 acciones concretas para {$ctx['destinatario']} si aplica."
 }
 PROMPT;
+
+            // El DISC es de elección forzada: los cuatro ejes se reparten los bloques.
+            $discTotal    = (int) $discD + (int) $discI + (int) $discS + (int) $discC;
+            $discEsperado = $discTotal > 0 ? rtrim(rtrim(number_format($discTotal / 4, 1, '.', ''), '0'), '.') : '0';
 
             $userMessage = <<<MSG
 Cargo evaluado: {$cargo}
@@ -130,10 +175,9 @@ RESULTADOS:
 
 2. DISC (perfil de comportamiento)
    - Perfil dominante: {$discPerfil}
-   - D (Dominancia): {$discD}/8
-   - I (Influencia): {$discI}/8
-   - S (Estabilidad): {$discS}/8
-   - C (Conciencia): {$discC}/8
+   - Reparto de las {$discTotal} elecciones "me describe MÁS" entre los cuatro ejes:
+     D (Dominancia) {$discD} · I (Influencia) {$discI} · S (Estabilidad) {$discS} · C (Conciencia) {$discC}
+   - Cómo leerlo: en cada bloque se elige UNA palabra, así que los ejes COMPITEN y suman {$discTotal}. Lo esperable al azar es {$discEsperado} por eje: por encima es un eje ALTO y por debajo, BAJO. Un eje con 3 de 8 ya es alto; no lo leas como "3 sobre 8 = bajo".
 
 3. PRUEBA SITUACIONAL (rasgos identificados por cada situación):
 {$rasgos}
@@ -146,18 +190,7 @@ MSG;
 
             $reporte->update(['payload_ia' => json_encode($payload)]);
 
-            $response = Http::withToken($this->apiKey)
-                ->timeout(60)
-                ->retry(3, 2500, throw: false) // reintenta ante rate-limit (429) o errores transitorios de Groq
-                ->post($this->baseUrl, [
-                    'model' => $this->model,
-                    'messages' => [
-                        ['role' => 'system', 'content' => $systemPrompt],
-                        ['role' => 'user',   'content' => $userMessage],
-                    ],
-                    'temperature' => 0.3,
-                    'max_tokens'  => 2000,
-                ]);
+            $response = $this->chat($systemPrompt, $userMessage, 0.3, 2000);
 
             if ($response->failed()) {
                 throw new \Exception('Groq API error: ' . $response->body());
@@ -182,16 +215,17 @@ MSG;
             $esPruebaGeneral = $sesion->situacionalRespuestas->contains(fn ($r) => ! empty($r->opcion?->color));
 
             // Pilar 3: diagnóstico conductual por situación — solo tests de cargo. No es fatal.
-            $diagnosticos = $esPruebaGeneral ? null : $this->diagnosticosSituacionales($sesion, $area);
+            $diagnosticos = $esPruebaGeneral ? null : $this->diagnosticosSituacionales($sesion, $area, $cargo, $ctx);
 
             // Pilar 4: mapa de talento cruzado (determinístico) + interpretación (IA, no-fatal, solo cargo).
             $mapa = app(MapaTalentoService::class)->calcular(
                 $cogScore !== null ? (int) round($cogScore) : null,
                 ['D' => (int) $discD, 'I' => (int) $discI, 'S' => (int) $discS, 'C' => (int) $discC],
                 $area,
-                $sesion->situacionalRespuestas->pluck('rasgo_personalidad_snapshot')->filter()->values()->all()
+                $sesion->situacionalRespuestas->pluck('rasgo_personalidad_snapshot')->filter()->values()->all(),
+                $cargo
             );
-            $interpretacionMapa = $esPruebaGeneral ? null : $this->interpretarMapa($cargo, $mapa);
+            $interpretacionMapa = $esPruebaGeneral ? null : $this->interpretarMapa($cargo, $mapa, $ctx);
 
             // Experiencia del CV (0-100 o null): se usa en la compatibilidad y en el
             // cruce HV+Color de la Prueba General.
@@ -249,7 +283,7 @@ MSG;
      * conductual, un nivel de alerta (Bajo/Medio/Crítico) y una ruta de
      * capacitación (microlearning). Devuelve un arreglo o null si falla.
      */
-    private function diagnosticosSituacionales($sesion, string $area): ?array
+    private function diagnosticosSituacionales($sesion, string $area, ?string $cargo, array $ctx): ?array
     {
         try {
             $items = $sesion->situacionalRespuestas->map(fn ($r) => [
@@ -268,12 +302,13 @@ MSG;
             )->join("\n\n");
 
             $system = <<<PROMPT
-Eres un Psicólogo Organizacional Experto en desarrollo de talento y operaciones en plantas de manufactura, logística y comercialización de accesorios para motocicletas. Procesas las respuestas de un usuario en la "Fase 3: Situaciones Críticas" y, POR CADA situación, generas un diagnóstico conductual y una ruta de capacitación (microlearning) personalizada.
+{$ctx['evaluador']} {$ctx['organizacion']}
+Procesas las respuestas de un candidato en la "Fase 3: Situaciones Críticas" y, POR CADA situación, generas un diagnóstico conductual y una ruta de capacitación (microlearning) personalizada.
 
 REGLAS:
 1. Analiza el "Registro" de cada situación para identificar fortalezas latentes o brechas críticas.
 2. Si el Registro indica "Riesgo Crítico" o "Falta Ética", el "nivel_de_alerta" DEBE ser "Crítico".
-3. La capacitación debe ser microlearning: módulos cortos, prácticos y aplicables al rol.
+3. La capacitación debe ser microlearning: módulos cortos, prácticos y aplicables al cargo ({$cargo}).
 4. Tono profesional, constructivo y equilibrado.
 
 Responde ÚNICAMENTE con un JSON válido (sin texto adicional, sin markdown) con esta forma exacta:
@@ -294,20 +329,9 @@ Responde ÚNICAMENTE con un JSON válido (sin texto adicional, sin markdown) con
 Incluye un objeto por cada situación recibida, en el mismo orden.
 PROMPT;
 
-            $user = "Área evaluada: {$area}\n\nSITUACIONES RESPONDIDAS:\n\n{$lista}\n\nGenera el arreglo de diagnósticos en JSON.";
+            $user = "Cargo: {$cargo}\nÁrea evaluada: {$area}\n\nSITUACIONES RESPONDIDAS:\n\n{$lista}\n\nGenera el arreglo de diagnósticos en JSON.";
 
-            $response = Http::withToken($this->apiKey)
-                ->timeout(60)
-                ->retry(3, 2500, throw: false) // reintenta ante rate-limit (429) o errores transitorios de Groq
-                ->post($this->baseUrl, [
-                    'model' => $this->model,
-                    'messages' => [
-                        ['role' => 'system', 'content' => $system],
-                        ['role' => 'user',   'content' => $user],
-                    ],
-                    'temperature' => 0.3,
-                    'max_tokens'  => 2000,
-                ]);
+            $response = $this->chat($system, $user, 0.3, 2000);
 
             if ($response->failed()) {
                 Log::warning('Diagnóstico situacional: Groq falló — ' . $response->status());
@@ -331,36 +355,28 @@ PROMPT;
      * Pilar 4 — Interpretación estratégica del mapa de talento: detecta talento
      * oculto y sugiere rutas de carrera. Devuelve texto o null si falla (no-fatal).
      */
-    private function interpretarMapa(string $cargo, array $mapa): ?string
+    private function interpretarMapa(string $cargo, array $mapa, array $ctx): ?string
     {
         try {
-            $porcentajes = collect($mapa)->map(fn ($v, $k) => "  {$k}: {$v}%")->join("\n");
+            // Con la etiqueta legible, no con la clave interna ("Pedagogia_Formacion").
+            $defs = MapaTalentoService::definiciones($mapa);
+            $porcentajes = collect($mapa)->map(fn ($v, $k) => '  ' . ($defs[$k][0] ?? $k) . ": {$v}%")->join("\n");
 
             $system = <<<PROMPT
-Actúas como un Consultor de Estrategia de Talento. Recibes los porcentajes de afinidad por color de un candidato y rediges una interpretación automática que detecte talento oculto y sugiera rutas de desarrollo internas.
+Actúas como un Consultor de Estrategia de Talento. {$ctx['organizacion']}
+Recibes los porcentajes de afinidad de un candidato en varias macro-competencias y redactas una interpretación que detecte talento oculto y sugiera rutas de desarrollo.
 
 REGLAS (máximo 4 líneas):
-1. Identifica las 2 áreas con mayor porcentaje y valida si coinciden con el cargo postulado.
-2. Si el cargo postulado tiene un porcentaje bajo pero otras áreas son altas, destaca el "Talento Oculto".
-3. Sugiere explícitamente a qué otros roles o áreas podría proyectarse (ej. Coordinación, Supervisión, Fuerza Comercial).
+1. Identifica las 2 competencias con mayor porcentaje y valida si coinciden con lo que exige el cargo postulado.
+2. Si lo central del cargo sale bajo pero otras competencias son altas, destaca el "Talento Oculto".
+3. Sugiere explícitamente a qué otros roles podría proyectarse (ej. {$ctx['ejemplos_roles']}).
 
 Responde ÚNICAMENTE con un JSON válido: {"interpretacion_mapa_talento": "TEXTO"}
 PROMPT;
 
             $user = "Cargo postulado: {$cargo}\n\nPorcentajes de afinidad:\n{$porcentajes}\n\nGenera la interpretación en JSON.";
 
-            $response = Http::withToken($this->apiKey)
-                ->timeout(60)
-                ->retry(3, 2500, throw: false) // reintenta ante rate-limit (429) o errores transitorios de Groq
-                ->post($this->baseUrl, [
-                    'model' => $this->model,
-                    'messages' => [
-                        ['role' => 'system', 'content' => $system],
-                        ['role' => 'user',   'content' => $user],
-                    ],
-                    'temperature' => 0.4,
-                    'max_tokens'  => 600,
-                ]);
+            $response = $this->chat($system, $user, 0.4, 600);
 
             if ($response->failed()) {
                 Log::warning('Interpretación mapa: Groq falló tras reintentos — ' . $response->status());
@@ -477,7 +493,7 @@ PROMPT;
                 : "Señales de riesgo crítico: {$flags}.";
 
             $system = <<<PROMPT
-Eres un Consultor de Estrategia de Talento de ProTaper. A partir de una "Prueba General" donde el candidato resolvió situaciones de varias áreas, generas un informe de talento MATIZADO (nunca binario). Cada color es una competencia. Niveles de afinidad: >=80 Muy Alta, 65-79 Alta, 50-64 Moderada, 30-49 Baja, <30 Muy Baja.
+Eres un Consultor de Estrategia de Talento. A partir de una "Prueba General" donde el candidato resolvió situaciones de varias áreas, generas un informe de talento MATIZADO (nunca binario). Cada color es una competencia. Niveles de afinidad: >=80 Muy Alta, 65-79 Alta, 50-64 Moderada, 30-49 Baja, <30 Muy Baja.
 
 Redacta el informe con EXACTAMENTE estas secciones:
 1. "Rol que más encaja:" — el rol/área más compatible según sus colores dominantes y los roles sugeridos (menciona roles reales, ej. KAM, Analista Financiero, Inspector de Calidad).
@@ -492,18 +508,7 @@ PROMPT;
 
             $user = "Etiqueta del proceso: {$cargo}\nPuntaje de experiencia del CV (Match HV): {$expTxt}\n\nAFINIDAD POR COLOR (competencias):\n{$listaColores}\n\nArquetipos detectados: {$arqTxt}\n{$riesgoTxt}\n\nROLES SUGERIDOS por sus respuestas:\n{$rolesElegidos}\n\nGenera el informe de talento en texto plano.";
 
-            $response = Http::withToken($this->apiKey)
-                ->timeout(60)
-                ->retry(3, 2500, throw: false) // reintenta ante rate-limit (429) o errores transitorios de Groq
-                ->post($this->baseUrl, [
-                    'model' => $this->model,
-                    'messages' => [
-                        ['role' => 'system', 'content' => $system],
-                        ['role' => 'user',   'content' => $user],
-                    ],
-                    'temperature' => 0.4,
-                    'max_tokens'  => 2200,
-                ]);
+            $response = $this->chat($system, $user, 0.4, 2200);
 
             if ($response->failed()) {
                 Log::warning('Perfil general: Groq falló tras reintentos — ' . $response->status());
@@ -544,7 +549,7 @@ PROMPT;
             $arqTxt       = $arquetipos ? implode('; ', $arquetipos) : 'Ninguno (no hay dos colores en Afinidad Alta simultánea).';
 
             $system = <<<PROMPT
-Eres consultor de talento de ProTaper. El evaluado es un EMPLEADO ACTIVO de la empresa. Redacta un informe de MOVILIDAD INTERNA para gerencia, activando SOLO los bloques cuya condición se cumpla (si ninguno aplica plenamente, entrega la mejor lectura del caso). Niveles de afinidad: >=80 Muy Alta, 65-79 Alta, 50-64 Moderada, 30-49 Baja, <30 Muy Baja.
+Eres consultor de talento. El evaluado es un EMPLEADO ACTIVO de la organización. Redacta un informe de MOVILIDAD INTERNA para gerencia, activando SOLO los bloques cuya condición se cumpla (si ninguno aplica plenamente, entrega la mejor lectura del caso). Niveles de afinidad: >=80 Muy Alta, 65-79 Alta, 50-64 Moderada, 30-49 Baja, <30 Muy Baja.
 
 BLOQUES (con sus condiciones exactas):
 1. "Plan de Sucesión y Promoción (High Potential)" — CONDICIÓN: Desempeño actual >= 80 Y existe un arquetipo cruzado con ambos colores >= 75%. Texto: cataloga como talento de alto potencial e indica indexarlo en el plan de sucesión para liderazgo o coordinación de área.
@@ -557,18 +562,7 @@ PROMPT;
 
             $user = "Empleado interno.\nÁrea/cargo actual: {$area}\nDesempeño real (KPI): {$desempeno}/100\nCompatibilidad Interna (Desempeño×0.5 + Afinidad×0.5): {$compat}/100\n\nAFINIDAD POR COLOR (competencias):\n{$listaColores}\n\nArquetipos detectados (≥65%): {$arqTxt}\n\nGenera el informe de movilidad interna en texto plano.";
 
-            $response = Http::withToken($this->apiKey)
-                ->timeout(60)
-                ->retry(3, 2500, throw: false) // reintenta ante rate-limit (429) o errores transitorios de Groq
-                ->post($this->baseUrl, [
-                    'model' => $this->model,
-                    'messages' => [
-                        ['role' => 'system', 'content' => $system],
-                        ['role' => 'user',   'content' => $user],
-                    ],
-                    'temperature' => 0.4,
-                    'max_tokens'  => 1600,
-                ]);
+            $response = $this->chat($system, $user, 0.4, 1600);
 
             if ($response->failed()) {
                 Log::warning('Movilidad interna: Groq falló tras reintentos — ' . $response->status());

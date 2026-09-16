@@ -72,29 +72,43 @@
         </div>
     </div>
 
+    @php
+        // Solo las fases que tiene ESTE proceso, con el número real de ítems de
+        // sus cuestionarios (antes decía "4 escenarios" aunque fueran 8).
+        $deportivo = app(\App\Services\PerfilCargoService::class)->esDeportivo($invite->area, $invite->cargo);
+        $cuantos = fn ($c) => $c?->itemsCount();
+        $fases = [];
+        if ($invite->tiene_cognitivo) {
+            $n = $cuantos($invite->cuestionarioCognitivo);
+            $fases[] = ['Prueba de conocimiento',
+                ($n ? "{$n} preguntas" : 'Preguntas') . ($deportivo
+                    ? ' sobre reglamento, táctica, metodología de entrenamiento y razonamiento aplicado.'
+                    : ' de razonamiento numérico, lógico y verbal.')
+                . ' Tiene <strong>6 minutos exactos</strong>. El formulario se envía automáticamente al terminar el tiempo.'];
+        }
+        if ($invite->tiene_disc) {
+            $n = $cuantos($invite->cuestionarioDisc);
+            $fases[] = ['Perfil de comportamiento — DISC',
+                ($n ? "{$n} bloques" : 'Bloques') . ' de 4 palabras. Para cada bloque elija la que <strong>más</strong> lo describe y la que <strong>menos</strong> lo describe. No hay tiempo límite.'];
+        }
+        if ($invite->tiene_situacional) {
+            $n = $cuantos($invite->cuestionarioSituacional);
+            $fases[] = ['Situaciones',
+                ($n ? "{$n} " : '') . ($deportivo ? 'situaciones de cancha y del club' : 'escenarios laborales')
+                . '. Seleccione la opción que refleje su respuesta más natural. No hay tiempo límite.'];
+        }
+    @endphp
     <div class="card mb-2">
         <p class="section-title">Estructura de la evaluación</p>
-        <div class="fase-info">
-            <div class="fase-num">1</div>
+        @foreach ($fases as $i => [$titulo, $texto])
+        <div class="fase-info" @if($loop->last) style="margin-bottom:0;" @endif>
+            <div class="fase-num">{{ $i + 1 }}</div>
             <div>
-                <h3>Prueba Cognitiva</h3>
-                <p>12 preguntas de razonamiento numérico, lógico y verbal. Tiene <strong>6 minutos exactos</strong>. El formulario se envía automáticamente al terminar el tiempo.</p>
+                <h3>{{ $titulo }}</h3>
+                <p>{!! $texto !!}</p>
             </div>
         </div>
-        <div class="fase-info">
-            <div class="fase-num">2</div>
-            <div>
-                <h3>Perfil de Comportamiento — DISC</h3>
-                <p>8 bloques de 4 palabras. Para cada bloque elija la que <strong>más</strong> lo describe y la que <strong>menos</strong> lo describe. No hay tiempo límite.</p>
-            </div>
-        </div>
-        <div class="fase-info" style="margin-bottom:0;">
-            <div class="fase-num">3</div>
-            <div>
-                <h3>Prueba de Personalidad Situacional</h3>
-                <p>4 escenarios laborales. Seleccione la opción que refleje su respuesta más natural. No hay tiempo límite.</p>
-            </div>
-        </div>
+        @endforeach
     </div>
 
     <div class="card mb-2">

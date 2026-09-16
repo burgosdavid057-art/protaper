@@ -231,21 +231,28 @@
 <div class="grid-2 mb-2" style="align-items:start;">
     <div class="card">
         <p class="section-title">Resultado Cognitivo</p>
-        @php $sc = $reporte->score_cognitivo; @endphp
+        @php
+            $sc = $reporte->score_cognitivo;
+            // El umbral es el del cargo (PerfilCargoService), no un 70 fijo: un
+            // entrenador de Minibaloncesto pide 50 y uno de Competencia, 65.
+            $umbralCog = (int) (app(\App\Services\PerfilCargoService::class)
+                ->resolver($reporte->sesion?->evaluado?->area, $reporte->sesion?->evaluado?->cargo)['cognitivo_min'] ?? 70);
+            $nivelCog = $sc >= $umbralCog ? 'alto' : ($sc >= $umbralCog - 15 ? 'medio' : 'bajo');
+        @endphp
         <div style="display:flex; align-items:center; gap:1.25rem;">
-            <div class="score-pill" style="background:{{ $sc >= 70 ? '#D4EDDA' : ($sc >= 50 ? '#FEF9C3' : '#FCE8E8') }};
-                color:{{ $sc >= 70 ? '#1A5C2E' : ($sc >= 50 ? '#78350F' : '#7F1D1D') }};">
+            <div class="score-pill" style="background:{{ $nivelCog === 'alto' ? '#D4EDDA' : ($nivelCog === 'medio' ? '#FEF9C3' : '#FCE8E8') }};
+                color:{{ $nivelCog === 'alto' ? '#1A5C2E' : ($nivelCog === 'medio' ? '#78350F' : '#7F1D1D') }};">
                 {{ number_format($sc, 0) }}<span style="font-size:1rem; font-weight:400;">/100</span>
             </div>
             <div>
-                <div style="font-size:0.88rem; font-weight:700; color:{{ $sc >= 70 ? 'var(--verde-dark)' : ($sc >= 50 ? '#D97706' : '#CC2200') }};">
-                    @if($sc >= 70) Nivel alto
-                    @elseif($sc >= 50) Nivel medio
-                    @else Nivel bajo — alerta
+                <div style="font-size:0.88rem; font-weight:700; color:{{ $nivelCog === 'alto' ? 'var(--verde-dark)' : ($nivelCog === 'medio' ? 'var(--amarillo-dark)' : 'var(--rojo)') }};">
+                    @if($nivelCog === 'alto') Cumple el umbral del cargo
+                    @elseif($nivelCog === 'medio') Por debajo del umbral
+                    @else Muy por debajo — alerta
                     @endif
                 </div>
                 <div style="font-size:0.78rem; color:var(--texto-2); margin-top:0.2rem;">
-                    Umbral recomendado: &ge; 70 puntos
+                    Umbral del cargo: &ge; {{ $umbralCog }} puntos
                 </div>
             </div>
         </div>
@@ -257,18 +264,27 @@
             <span style="font-size:1.1rem; font-weight:900; letter-spacing:0.05em;">{{ $reporte->disc_perfil_dominante }}</span>
             <span style="font-size:0.78rem; color:var(--texto-2); margin-left:0.5rem;">Perfil dominante</span>
         </div>
+        @php
+            // Elección forzada: los cuatro ejes se reparten los bloques. "3/8" se
+            // leía como nota baja cuando en realidad es un eje dominante.
+            $discTotal = max(1, (int) $reporte->disc_d + (int) $reporte->disc_i + (int) $reporte->disc_s + (int) $reporte->disc_c);
+        @endphp
         @foreach(['D' => ['Dominancia','#CC2200'], 'I' => ['Influencia','#D97706'], 'S' => ['Estabilidad','var(--verde-dark)'], 'C' => ['Conciencia','#2563EB']] as $eje => [$nombre, $color])
-        @php $val = $reporte->{'disc_' . strtolower($eje)}; $pct = round(($val / 8) * 100); @endphp
+        @php $val = $reporte->{'disc_' . strtolower($eje)}; $pct = round(($val / $discTotal) * 100); @endphp
         <div class="disc-bar-wrap">
             <div class="disc-bar-label">
                 <span>{{ $eje }} &mdash; {{ $nombre }}</span>
-                <span>{{ $val }}/8</span>
+                <span>{{ $val }} de {{ $discTotal }}</span>
             </div>
             <div class="disc-bar-track">
                 <div class="disc-bar-fill" style="width:{{ $pct }}%; background:{{ $color }};"></div>
             </div>
         </div>
         @endforeach
+        <p style="font-size:0.75rem; color:var(--texto-2); margin:0.6rem 0 0;">
+            Los cuatro ejes se reparten las {{ $discTotal }} elecciones: lo esperable es
+            {{ rtrim(rtrim(number_format($discTotal / 4, 1, ',', ''), '0'), ',') }} por eje. Por encima, el eje es alto.
+        </p>
     </div>
 </div>
 
@@ -276,7 +292,7 @@
 @if(!empty($reporte->mapa_talento))
 @php
     $mapa    = $reporte->mapa_talento;
-    $colores = \App\Services\MapaTalentoService::COLORES;
+    $colores = \App\Services\MapaTalentoService::definiciones($mapa);
     $axes    = array_keys($colores);
     $n       = count($axes);
     $cx = 210; $cy = 180; $R = 130;
@@ -309,7 +325,7 @@
 @endphp
 <p class="section-title mt-3">Mapa de talento cruzado</p>
 <div class="card">
-    <p style="font-size:0.85rem; color:var(--texto-2); margin:0 0 1rem;">Afinidad del candidato en 8 macro-competencias, más allá del cargo al que postuló. Útil para detectar talento que se puede aprovechar en otras áreas.</p>
+    <p style="font-size:0.85rem; color:var(--texto-2); margin:0 0 1rem;">Afinidad del candidato en 8 macro-competencias, más allá del cargo al que postuló. Útil para detectar talento que se puede aprovechar en otros roles.</p>
     <div style="display:flex; gap:1.5rem; flex-wrap:wrap; align-items:center;">
         <div style="flex:1 1 340px; min-width:300px;">
             <svg viewBox="0 0 420 360" style="width:100%; height:auto;">

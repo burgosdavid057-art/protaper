@@ -49,7 +49,7 @@ Fecha del traspaso: 2026-06-14
 | DB | **SQLite** (`database/database.sqlite`) — local y producción |
 | Frontend | Blade + Vite. **El sistema de diseño CSS está INLINE** dentro de `resources/views/layouts/protaper.blade.php` (en un `<style>`), NO en `app.css`. Cambios de diseño = editar ese blade, no requiere `npm run build`. |
 | JS | Vanilla puro (sin Alpine en el flujo nuevo) |
-| IA | **Groq API**, modelo `llama-3.3-70b-versatile`, en `app/Services/ReporteIAService.php`. La API key vive SOLO en `.env` (`GROQ_KEY` / `config('services.groq.key')`). **Nunca commitear la key.** |
+| IA | **Groq API**, modelo en `.env` (`GROQ_MODEL`, por defecto `openai/gpt-oss-120b`; `llama-3.3-70b-versatile` ya no existe), en `app/Services/ReporteIAService.php`. La API key vive SOLO en `.env` (`GROQ_API_KEY` / `config('services.groq.key')`). **Nunca commitear la key.** |
 
 ---
 
@@ -204,25 +204,26 @@ de servidor:** sigue en `davidburgos.dev/protaper`; el portal solo lo lanza por 
 | `components/application-logo.blade.php` | Delegaba en el logo de Laravel; ahora al real |
 | ~20 vistas | 110 colores hardcodeados llevados a variables (ver abajo) |
 
-### ⚠️ LA REGLA: se sigue la convención de `portal/apps/*`
-**La referencia canónica es `portal/apps/camp-admin/index.html`.** No es el `portal.html`
-ni `app-theme.css` — esos son del portal en sí. ProTaper es una **app**, y las apps
-tienen su propia convención:
+### ⚠️ LA REGLA: el sistema VIVO del portal (actualizado 2026-09-16)
+**La referencia es producción, no el repo:** el portal del deportista vivo
+(`curl https://davidburgos.dev/deportista/`). `portal/apps/camp-admin` del repo quedó
+atrasado. Tampoco sirven `portal.html` ni `app-theme.css`: son del portal en sí.
 
 | Regla | Detalle |
 |---|---|
-| Tokens | Bloque `--pp-*` idéntico: `:root` claro + `html.pp-dark` oscuro, con `color-scheme` en cada uno. Set completo: `bg, surface, card, border, text, soft, sky, navy, red, green, warn, header, ctl-border, row-hover, td-line` |
-| Tema oscuro | **Clase `pp-dark` en `<html>`.** El claro es la base. (`portal.html` usa `body.theme-light`; eso NO aplica a las apps) |
-| Preferencia | `localStorage.pp_theme`, **por defecto `'light'`** |
-| Remapeo | Un segundo bloque `:root` que mapea las variables propias de la app a los tokens |
-| Cabecera | `.app-header` con `background:var(--pp-header)` y **`border-bottom:3px solid` rojo**, pestañas `.tab`/`.tab.active`, `.pub-link` a la derecha |
-| **Logo** | **Wordmark de TEXTO** `Promesas<span>.</span>` + nombre del módulo, con `logo-full`/`logo-short` para móvil. **NO un SVG de marca propia** |
-| Toggle | `#ppToggle`, píldora con `.pp-knob` + `.pp-sun`/`.pp-moon` |
+| Tokens | `:root` claro + `html.pp-dark` oscuro, con `color-scheme`. Superficies con 3 % de `--acento` (`color-mix`). Además de los `--pp-*` de siempre: `--pp-red-solido` (fondo con texto blanco), `--pp-red-txt` (rojo que es texto), `--pp-chrome-soft`, `--pp-r-sm/--pp-r/--pp-r-lg` (3/5/8 px), `--f-txt` (Inter), `--f-dis` (Outfit) |
+| Chrome | **Gris neutro** `--pp-header:#1c1c20` (oscuro `#131316`), no azul marino (S165c del gestor) |
+| Tema oscuro | **Clase `pp-dark` en `<html>`** |
+| Preferencia | `localStorage.pp_theme`; **vacío = tema del SISTEMA** (`prefers-color-scheme`), decidido en el `<head>` antes de pintar |
+| Acento | **Rojo del Club.** Botón principal = `--pp-red-solido` con texto blanco |
+| Cabecera | `.app-header` gris con **borde inferior rojo de 3 px**, pestañas `.tab`/`.tab.active`, `.pub-link` |
+| **Logo** | **Wordmark de TEXTO** `Promesas<span>.</span>` + nombre del módulo. **NUNCA la marca de ProTaper** |
+| Toggle | `#ppToggle` = botón cuadrado de icono (luna/sol), como `.icobtn` del portal |
 
-**Se desarrolla PARA el Club Promesas: la cabecera lleva su marca, no la de ProTaper.**
-El acento pasó del amarillo `#FFE000` al azul `--pp-sky` del portal; el rojo Promesas
-queda en el borde de la cabecera y los errores. Configurable en `config/portal.php`
-(`marca`, `modulo`, `modulo_corto`) por si se vuelve a desplegar como producto suelto.
+En ProTaper: `--amarillo` (el acento viejo) apunta al rojo, pero `--amarillo-dark`
+apunta al **ámbar**, porque las vistas lo usan como color de "nivel medio".
+Configurable en `config/portal.php` (`marca`, `modulo`, `modulo_corto`,
+`responsable_datos`, `tema_defecto`).
 
 ### `?tema=` y por qué hay un middleware
 `localStorage` NO se comparte entre orígenes y ProTaper vive en otro dominio que el
@@ -258,6 +259,49 @@ Auditor de contraste WCAG propio (compone el alfa de los fondos translúcidos) s
 **14 rutas × 2 temas = 28 pantallas**. Todas por encima de 3:1.
 **Lo que NO se probó:** la corrida completa del candidato con archivos reales y el
 informe de IA (sigue siendo el pendiente nº1 del §7), y el despliegue.
+
+---
+
+## 5-ter. Convocatoria de ENTRENADORES DE BALONCESTO (2026-09-16)
+
+El Club necesita entrenadores y ProTaper es la herramienta para evaluarlos. Los
+perfiles y prompts eran de la planta de accesorios para moto; ahora cada cargo lleva
+un **ámbito** (`deportivo` | `empresarial`) que decide quién evalúa y con qué reglas.
+
+| Pieza | Dónde |
+|---|---|
+| Área y cargos | `config/cargos.php` → `Deportiva — Baloncesto`: Entrenador de baloncesto — Minibaloncesto / Formación / Competencia, Asistente técnico, Preparador físico, Coordinador deportivo |
+| Perfil por cargo + ámbito | `PerfilCargoService` (`$porCargo`, `$ambitos`, `contexto()`, `esDeportivo()`) |
+| Prompts | `ReporteIAService` toma evaluador, organización, principios extra y destinatario del ámbito. **Protección de menores = excluyente** |
+| Mapa de talento | `MapaTalentoService::COLORES_DEPORTIVO` (8 competencias de cancha). La vista usa `definiciones($mapa)`: un informe viejo conserva sus etiquetas |
+| Cuestionarios + procesos | `EntrenadorBaloncestoSeeder`: cognitiva (12 preguntas: reglamento FIBA, táctica, metodología, cálculo, primeros auxilios), DISC de cancha (8 bloques), 8 situaciones de cancha **sin color** (modo test de cargo) y **un proceso por etapa** |
+| Pruebas | `tests/Feature/EntrenadorBaloncestoTest.php` |
+
+```bash
+php artisan migrate --force          # no hay migraciones nuevas, por si acaso
+php artisan db:seed --class=EntrenadorBaloncestoSeeder --force   # idempotente
+```
+
+⚠️ **Trampas**
+- Los **registros** de las opciones usan a propósito las palabras clave de
+  `calcularDeportivo()`; las opciones malas las evitan. Si editas unas, revisa las otras.
+- Las respuestas correctas de la cognitiva están repartidas 3/3/3/3 (hay prueba).
+  Antes 11 de 12 eran B.
+- El cargo escrito en el proceso tiene que coincidir con `config/cargos.php` (acepta
+  un sufijo: "… — Formación Sub-15"). "Entrenador de baloncesto" sin etapa cae al
+  perfil genérico del área.
+- **DISC es de elección forzada**: los 4 ejes suman 8. El prompt y la vista decían
+  "3/8" y la IA lo leía como nota baja. Ahora se da el reparto y lo esperable por eje.
+
+### Groq: el modelo cambió
+**`llama-3.3-70b-versatile` ya no existe** (Groq devuelve `model_not_found`). Sin
+cambiar esto, **ningún informe se genera**, ni en producción. Ahora el modelo va en
+`.env` (`GROQ_MODEL`, por defecto `openai/gpt-oss-120b`, más `GROQ_REASONING_EFFORT`), y
+las 5 llamadas pasan por `ReporteIAService::chat()`. gpt-oss razona y gasta tokens en
+eso: `chat()` suma 4000 al tope y sube el timeout a 120 s.
+
+Verificado con Groq real sobre un candidato ficticio (Formación, CV .docx de prueba):
+informe completo en ~12 s, 8 diagnósticos, mapa deportivo, "Se recomienda con reservas".
 
 ---
 

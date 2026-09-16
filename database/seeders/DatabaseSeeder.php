@@ -20,6 +20,7 @@ class DatabaseSeeder extends Seeder
             CognitivoSeeder::class,
             DiscSeeder::class,
             SituacionalSeeder::class,
+            EntrenadorBaloncestoSeeder::class,
         ]);
     }
 }

@@ -29,7 +29,11 @@ return [
     ],
 
     'groq' => [
-        'key' => env('GROQ_API_KEY'),
+        'key'   => env('GROQ_API_KEY'),
+        // `llama-3.3-70b-versatile` ya no existe en Groq (sep-2026).
+        'model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
+        // Solo para gpt-oss: low | medium | high.
+        'reasoning_effort' => env('GROQ_REASONING_EFFORT', 'medium'),
     ],
 
     'slack' => [

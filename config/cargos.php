@@ -8,13 +8,22 @@
 | proceso. Edita libremente esta lista; los cambios se aplican al desplegar
 | (config:cache). Las claves son las áreas; cada una lista sus cargos.
 |
-| Nota: la IA evalúa por ÁREA (ver PerfilCargoService). Mantén las 4 familias
-| con perfil definido (Logística, Administrativo, Financiero, Comercial); el
-| resto usa el perfil "General".
+| Nota: la IA evalúa por CARGO y, si no lo reconoce, por ÁREA (ver
+| PerfilCargoService). Los cargos de "Deportiva — Baloncesto" tienen perfil
+| propio y deben escribirse igual que aquí para que la IA los reconozca.
+| Las demás áreas vienen del cliente anterior (planta de manufactura).
 */
 
 return [
     'por_area' => [
+        'Deportiva — Baloncesto' => [
+            'Entrenador de baloncesto — Minibaloncesto',
+            'Entrenador de baloncesto — Formación',
+            'Entrenador de baloncesto — Competencia',
+            'Asistente técnico de baloncesto',
+            'Preparador físico',
+            'Coordinador deportivo de baloncesto',
+        ],
         'Logística' => [
             'Auxiliar de bodega',
             'Auxiliar de logística',
