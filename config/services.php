@@ -34,6 +34,9 @@ return [
         'model' => env('GROQ_MODEL', 'openai/gpt-oss-120b'),
         // Solo para gpt-oss: low | medium | high.
         'reasoning_effort' => env('GROQ_REASONING_EFFORT', 'medium'),
+        // Tokens por minuto del plan de Groq: una sola petición (texto +
+        // max_tokens) no puede pasarse de esto. Plan gratuito: 8000.
+        'tpm' => (int) env('GROQ_TPM', 8000),
     ],
 
     'slack' => [

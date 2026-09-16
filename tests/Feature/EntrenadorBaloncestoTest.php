@@ -500,6 +500,39 @@ class EntrenadorBaloncestoTest extends TestCase
         Http::assertSent(fn ($r) => ($r->data()['max_tokens'] ?? 0) <= 3200 + 1500);
     }
 
+    public function test_ninguna_peticion_pasa_del_limite_de_groq_aunque_el_texto_sea_largo(): void
+    {
+        $this->assertSame(3000, ReporteIAService::topeRespuesta('corto', 3000));
+        // Texto de ~6000 tokens: el tope se encoge para que texto + tope quepa en 8000.
+        $largo = str_repeat('palabra ', 2500);
+        $tope = ReporteIAService::topeRespuesta($largo, 4700);
+        $this->assertLessThanOrEqual(8000 - 300, (int) ceil(mb_strlen($largo) / 3.3) + $tope);
+        $this->assertSame(1200, ReporteIAService::topeRespuesta(str_repeat('x', 40000), 4700), 'nunca menos de 1200');
+
+        // En un informe real, con el tope recortado se razona en "low".
+        $this->sembrar();
+        $enviados = [];
+        Http::fake(function ($request) use (&$enviados) {
+            $enviados[] = $request->data();
+            $texto = collect($request->data()['messages'])->pluck('content')->join('');
+            $contenido = str_contains($texto, 'GRUPOS CANDIDATOS') ? ['equipos' => []]
+                : (str_contains($texto, 'diagnosticos') ? ['diagnosticos' => []] : ['recomendacion_final' => 'Se recomienda.']);
+
+            return Http::response(['choices' => [['message' => ['content' => json_encode($contenido)]]]], 200);
+        });
+        $reporte = $this->candidatoCompetencia();
+        app(ReporteIAService::class)->generar($reporte);
+
+        foreach ($enviados as $d) {
+            $texto = collect($d['messages'])->pluck('content')->join('');
+            $this->assertLessThanOrEqual(7700, (int) ceil(mb_strlen($texto) / 3.3) + $d['max_tokens']);
+        }
+        $principal = $enviados[0];
+        if ($principal['max_tokens'] < 3200 + 1500) {
+            $this->assertSame('low', $principal['reasoning_effort']);
+        }
+    }
+
     // ── Recorrido completo ──────────────────────────────────────────────────
 
     public function test_un_candidato_completa_la_convocatoria_de_punta_a_punta(): void

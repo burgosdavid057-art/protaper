@@ -37,9 +37,13 @@
                     <div style="font-size:0.78rem; color:var(--texto-2);">{{ $ev->area }}</div>
                 </td>
                 <td style="text-align:center; font-weight:800;">
-                    <span style="color:{{ $sc >= 70 ? 'var(--verde-dark)' : ($sc >= 50 ? '#D97706' : '#CC2200') }}">
+                    @if (is_null($sc))
+                        <span style="color:var(--texto-2);">—</span>
+                    @else
+                    <span style="color:{{ $sc >= 70 ? 'var(--verde-dark)' : ($sc >= 50 ? 'var(--amarillo-dark)' : 'var(--rojo)') }}">
                         {{ number_format($sc, 0) }}
                     </span>
+                    @endif
                 </td>
                 <td style="text-align:center;">
                     <span class="badge badge-negro">{{ $reporte->disc_perfil_dominante }}</span>

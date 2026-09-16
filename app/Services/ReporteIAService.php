@@ -44,10 +44,14 @@ class ReporteIAService
             'temperature' => $temperatura,
             // Groq descuenta `max_tokens` del cupo por minuto ANTES de responder:
             // un margen grande hace chocar el límite (8000 TPM en el plan actual).
-            'max_tokens'  => $razona ? $maxTokens + 1500 : $maxTokens,
+            'max_tokens'  => self::topeRespuesta($system . $user, $razona ? $maxTokens + 1500 : $maxTokens),
         ];
         if ($razona) {
-            $cuerpo['reasoning_effort'] = $esfuerzo ?? (string) config('services.groq.reasoning_effort', 'medium');
+            // Si el tope quedó corto, razonar poco: si no, el razonamiento se
+            // come la respuesta y el JSON llega cortado.
+            $cuerpo['reasoning_effort'] = $cuerpo['max_tokens'] < $maxTokens + 1500
+                ? 'low'
+                : ($esfuerzo ?? (string) config('services.groq.reasoning_effort', 'medium'));
         }
         if ($json) {
             // Modo JSON de Groq: obliga a devolver un objeto válido.
@@ -94,6 +98,24 @@ class ReporteIAService
             $esperado += $espera;
             \Illuminate\Support\Sleep::for((int) ceil($espera * 1000))->milliseconds();
         }
+    }
+
+    /**
+     * Tope de respuesta que cabe en UNA petición. Groq suma el texto enviado +
+     * `max_tokens` y rechaza ("Request too large") lo que pase del límite por
+     * minuto del plan, aunque la respuesta real fuera corta. En producción un
+     * informe pidió 8457 con límite 8000.
+     *
+     * El texto se estima en 1 token cada 3,3 caracteres (en estos prompts se
+     * midió ~3,9; se estima a la baja para no quedarse corto) y se deja un
+     * margen de 300.
+     */
+    public static function topeRespuesta(string $texto, int $deseado): int
+    {
+        $limite = (int) config('services.groq.tpm', 8000) - 300;
+        $entrada = (int) ceil(mb_strlen($texto) / 3.3);
+
+        return max(1200, min($deseado, $limite - $entrada));
     }
 
     /** Segundos que pide Groq antes de reintentar (entre 1 y 45). */
@@ -426,8 +448,8 @@ PROMPT;
             // veía la lectura, sin saber qué había pasado ni qué respondió.
             $rasgos = $sesion->situacionalRespuestas
                 ->sortBy(fn ($r) => $r->situacion->orden)
-                ->map(fn ($r) => "- Situación {$r->situacion->orden}: " . Str::limit((string) $r->situacion->enunciado, 170)
-                    . "\n  Eligió: " . Str::limit((string) ($r->opcion?->texto ?? '—'), 200)
+                ->map(fn ($r) => "- Situación {$r->situacion->orden}: " . Str::limit((string) $r->situacion->enunciado, 120)
+                    . "\n  Eligió: " . Str::limit((string) ($r->opcion?->texto ?? '—'), 140)
                     . "\n  Lectura: {$r->rasgo_personalidad_snapshot}")
                 ->join("\n");
 
@@ -475,7 +497,9 @@ PROMPT;
             }
 
             // Texto del CV (si se puede extraer) para que la IA valore la experiencia.
+            // Recortado: el informe entero tiene que caber en una petición a Groq (ver topeRespuesta).
             $cvTexto = app(CvTextoService::class)->extraer($evaluado->cv_path);
+            $cvTexto = $cvTexto !== null ? mb_substr($cvTexto, 0, 3000) : null;
             $cvBloque = $cvTexto
                 ? "4. HOJA DE VIDA (CV) — texto extraído del archivo del candidato:\n{$cvTexto}"
                 : "4. HOJA DE VIDA (CV): no fue posible extraer texto del archivo (puede ser un PDF escaneado o imagen). No infieras experiencia que no esté en los datos.";
