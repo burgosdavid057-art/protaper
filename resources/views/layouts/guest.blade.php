@@ -52,11 +52,15 @@
     /* Marca: el wordmark del Club, con el mismo tratamiento que en la cabecera
        de las apps (punto en rojo). Aquí no hay barra, así que va suelto. */
     .auth-marca{ text-align:center; }
+    .auth-escudo{ display:block; width:96px; height:96px; margin:0 auto .9rem; object-fit:contain; }
     .auth-marca .app-logo{
-        border:none; padding:0; margin:0; font-size:26px; color:var(--pp-text);
+        justify-content:center; border:none; padding:0; margin:0; font-size:26px; color:var(--pp-text);
     }
-    .auth-marca .app-logo span{ color:var(--pp-red); }
+    /* El escudo grande va arriba; el chico de la cabecera sobra aquí. */
+    .auth-marca .app-escudo{ display:none; }
+    .auth-marca .app-logo .punto{ color:var(--pp-red); }
     .auth-marca .app-logo .logo-full{ color:var(--pp-soft); font-weight:600; }
+    .auth-shell .pp-by{ padding:0; }
     .auth-marca small{
         display:block; margin-top:.3rem; color:var(--pp-soft); font-size:.75rem;
         letter-spacing:.06em; text-transform:uppercase; font-weight:700;
@@ -133,12 +137,20 @@
     </div>
 
     <a href="/" class="auth-marca" style="text-decoration:none;">
+        <img class="auth-escudo" src="{{ asset('img/promesas/escudo-160.png') }}" alt="Club Promesas Antioquia"
+             width="96" height="96" onerror="this.style.display='none'">
         @include('layouts._logo')
-        <small>Acceso Gestión Humana</small>
+        <small>Plataforma administrativa</small>
     </a>
 
     <div class="auth-card">
         {{ $slot }}
     </div>
+
+    {{-- Crédito del equipo que lo construye, como el pie del portal. --}}
+    <footer class="pp-by">
+        <span>By</span>
+        <img src="{{ asset('img/promesas/cape.png') }}" alt="CAPE" width="52" height="17">
+    </footer>
 </body>
 </html>

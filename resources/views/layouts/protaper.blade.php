@@ -346,6 +346,12 @@
         @yield('content')
     </main>
 
+    {{-- Crédito del equipo que lo construye, como el pie del portal. --}}
+    <footer class="pp-by">
+        <span>By</span>
+        <img src="{{ asset('img/promesas/cape.png') }}" alt="CAPE" width="52" height="17">
+    </footer>
+
     @stack('scripts')
 </body>
 </html>

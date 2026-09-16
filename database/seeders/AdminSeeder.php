@@ -13,7 +13,7 @@ class AdminSeeder extends Seeder
         User::firstOrCreate(
             ['email' => 'admin@protaper.co'],
             [
-                'name' => 'Admin ProTaper',
+                'name' => 'Admin Promesas',
                 'password' => Hash::make('protaper2024'),
                 'role' => 'admin',
             ]

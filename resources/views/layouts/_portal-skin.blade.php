@@ -41,6 +41,8 @@
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
 <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Outfit:wght@500;600;700;800&display=swap" rel="stylesheet">
 <meta name="theme-color" content="#1c1c20">
+<link rel="icon" type="image/png" href="{{ asset('img/promesas/escudo-64.png') }}">
+<link rel="apple-touch-icon" href="{{ asset('img/promesas/escudo-160.png') }}">
 
 <script>
 /* Tema del portal. Va en el <head> y ANTES de la hoja para que no haya destello.
@@ -268,11 +270,13 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible{
   position:sticky; top:0; z-index:100; overflow-x:auto;
 }
 .app-logo{
+  display:flex; align-items:center; gap:10px;
   font-size:15px; font-weight:800; letter-spacing:-.01em; color:#fff; white-space:nowrap;
-  padding:15px 18px 15px 0; margin-right:6px;
+  padding:11px 18px 11px 0; margin-right:6px;
   border-right:1px solid rgba(255,255,255,.1);
 }
-.app-logo span{ color:var(--pp-red); }
+.app-escudo{ width:32px; height:32px; flex:0 0 auto; object-fit:contain; }
+.app-logo .punto{ color:var(--pp-red); }
 .app-logo .logo-full,
 .app-logo .logo-short{ color:#fff; font-weight:600; }
 .logo-full{ display:inline; }
@@ -311,9 +315,19 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible{
 html.pp-dark #ppToggle .pp-sun{ display:block; }
 html.pp-dark #ppToggle .pp-moon{ display:none; }
 
+/* Crédito del equipo que construye el sistema, como el «By CAPE» del pie del
+   portal. Discreto: la marca de la página es el Club. */
+.pp-by{
+  display:flex; align-items:center; justify-content:center; gap:7px;
+  padding:18px 16px 26px; color:var(--pp-soft);
+  font-size:10.5px; font-weight:700; letter-spacing:.08em; text-transform:uppercase;
+}
+.pp-by img{ width:52px; height:auto; display:block; }
+
 @media (max-width:640px){
   .app-header{ padding:0 10px; }
-  .app-logo{ font-size:13px; padding:12px 10px 12px 0; }
+  .app-logo{ font-size:13px; padding:10px 10px 10px 0; gap:8px; }
+  .app-escudo{ width:28px; height:28px; }
   .logo-full{ display:none; }
   .logo-short{ display:inline; }
   .tab{ padding:0 10px; font-size:12px; }
