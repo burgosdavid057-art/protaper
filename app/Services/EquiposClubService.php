@@ -121,7 +121,9 @@ class EquiposClubService
             'anios'           => ($g['anio_min'] ?? null) === ($g['anio_max'] ?? null)
                                     ? (string) $g['anio_min']
                                     : ($g['anio_min'] ?? '?') . '–' . ($g['anio_max'] ?? '?'),
-            'edades'          => ($g['edad_min'] ?? '?') . '–' . ($g['edad_max'] ?? '?') . ' años',
+            'edades'          => ($g['edad_min'] ?? null) === ($g['edad_max'] ?? null)
+                                    ? ($g['edad_min'] ?? '?') . ' años'
+                                    : ($g['edad_min'] ?? '?') . '–' . ($g['edad_max'] ?? '?') . ' años',
             'sede'            => self::sede((string) ($g['sede'] ?? '')),
             'cancha'          => (string) ($g['cancha'] ?? ''),
             'sesiones'        => $sesiones,

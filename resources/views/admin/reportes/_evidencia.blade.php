@@ -11,7 +11,7 @@
     $mapaExp = $ev['mapa'];
     $ejes = ['D' => 'Dominancia', 'I' => 'Influencia', 'S' => 'Estabilidad', 'C' => 'Conciencia'];
     $claseTxt = ['mejor' => 'Mejor respuesta', 'mejorable' => 'Mejorable', 'riesgo' => 'Riesgo', 'sin_clave' => 'Respondida'];
-    $claseBadge = ['mejor' => 'badge-verde', 'mejorable' => 'badge-amarillo', 'riesgo' => 'badge-rojo', 'sin_clave' => 'badge-gris'];
+    $claseBadge = ['mejor' => 'badge-verde', 'mejorable' => 'badge-ambar', 'riesgo' => 'badge-rojo', 'sin_clave' => 'badge-gris'];
     $mmss = fn ($s) => sprintf('%d:%02d', intdiv((int) $s, 60), (int) $s % 60);
 @endphp
 
@@ -178,7 +178,7 @@
             <div class="ev-diag">
                 <strong>Diagnóstico (IA)</strong>
                 @if (!empty($d['nivel_de_alerta']))
-                    <span class="badge {{ str_starts_with(\Illuminate\Support\Str::ascii((string) $d['nivel_de_alerta']), 'Crit') ? 'badge-rojo' : ($d['nivel_de_alerta'] === 'Medio' ? 'badge-amarillo' : 'badge-verde') }}">Alerta {{ $d['nivel_de_alerta'] }}</span>
+                    <span class="badge {{ str_starts_with(\Illuminate\Support\Str::ascii((string) $d['nivel_de_alerta']), 'Crit') ? 'badge-rojo' : ($d['nivel_de_alerta'] === 'Medio' ? 'badge-ambar' : 'badge-verde') }}">Alerta {{ $d['nivel_de_alerta'] }}</span>
                 @endif
                 <div style="margin-top:.3rem;">{{ $d['diagnostico_conductual'] ?? '' }}</div>
                 @if (!empty($ruta['nombre_modulo']))

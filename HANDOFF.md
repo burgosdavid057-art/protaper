@@ -376,6 +376,10 @@ Sección "Respuestas del candidato" al final del informe. Todo sale de la base, 
 - **DISC:** más, menos y neto por eje, la coherencia (cuántas veces se contradice) y los 8 bloques palabra por palabra.
 - **Cómo se calculó el mapa:** el desglose de cada competencia (`MapaTalentoService::explicarDeportivo`, la misma función que calcula el mapa, así que no se desalinean), con enlaces a las situaciones.
 - Las alertas enlazan "Situación N" a la respuesta. Hay un botón para imprimir o guardar en PDF.
+- **Manual de uso** (con plan de pruebas): `manual/Manual-Evaluacion-de-Talento.html`, un archivo autocontenido que **no va al repo** (está en `.gitignore`: trae las respuestas esperadas y el repo es público) y **no se despliega**. Se entrega en local.
+- **Reloj de la fase 1**: el tiempo restante lo calcula el servidor desde `cognitivo_sesiones.iniciada_at`; recargar ya no lo reinicia a 6:00.
+- **Groq, tamaño por petición**: `topeRespuesta()` ajusta `max_tokens` al tamaño del texto (`GROQ_TPM`, 8000 por defecto); en producción un informe pedía 8457 y Groq lo rechazaba.
+- **Deploy del 16-sep**: respaldos en `~/backups/protaper-20260916-*.tgz` (archivos pisados + `database.sqlite` + `.env`). Se agregó `GROQ_MODEL` al `.env` del servidor.
 - En cargos deportivos, **una respuesta de riesgo crítico o falta ética topa la compatibilidad en 35** (`extras_ia.compat_topada`); antes un "No se recomienda" podía salir con 79.
 
 ---

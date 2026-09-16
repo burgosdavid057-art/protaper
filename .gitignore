@@ -36,3 +36,6 @@ Thumbs.db
 # Las hojas de vida FICTICIAS de docs/hdv_pruebas sí se versionan.
 /docs/*.pdf
 *.docx
+
+# Manual de uso: se entrega como archivo local (incluye respuestas esperadas; el repo es público).
+/manual/

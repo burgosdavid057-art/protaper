@@ -134,7 +134,7 @@
         </div>
         @if($repCompleted > 0)
             <div class="progress-bar" style="margin-bottom:0.6rem;">
-                <span class="progress-bar-fill {{ $promedioCognitivo < 50 ? 'is-low' : ($promedioCognitivo >= 75 ? 'is-high' : '') }}" style="width:{{ min(100, $promedioCognitivo) }}%;"></span>
+                <span class="progress-bar-fill {{ $promedioCognitivo < 50 ? 'is-low' : ($promedioCognitivo >= 75 ? 'is-high' : 'is-mid') }}" style="width:{{ min(100, $promedioCognitivo) }}%;"></span>
             </div>
             <p class="kpi-foot">Media de aciertos en la prueba cognitiva sobre <strong>{{ $repCompleted }}</strong> informe(s).</p>
         @else

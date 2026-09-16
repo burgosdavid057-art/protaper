@@ -533,6 +533,27 @@ class EntrenadorBaloncestoTest extends TestCase
         }
     }
 
+    public function test_recargar_la_prueba_de_conocimiento_no_reinicia_el_reloj(): void
+    {
+        Storage::fake('local');
+        $this->sembrar();
+        $link = InviteLink::where('nombre_evaluacion', 'Convocatoria entrenadores — Formación')->firstOrFail();
+        $this->withHeaders(['Accept' => 'application/json'])->post(route('evaluar.registro.store', $link->token), [
+            'name' => 'Reloj Prueba', 'email' => 'reloj@ejemplo.test', 'password' => 'secreta123', 'password_confirmation' => 'secreta123',
+            'cedula' => '1037111111', 'fecha_nacimiento' => '1990-01-01', 'ciudad' => 'Medellín', 'telefono' => '3001234567',
+            'direccion' => 'Calle 1 # 2-3', 'acepta_terminos' => '1',
+            'cv' => UploadedFile::fake()->create('cv.pdf', 50, 'application/pdf'),
+            'cedula_doc' => UploadedFile::fake()->image('c.jpg', 200, 200),
+            'foto' => UploadedFile::fake()->image('f.jpg', 200, 200),
+        ])->assertOk();
+
+        $this->get(route('evaluacion.fase1'))->assertOk()->assertSee('let segundos = 360;', false);
+        $this->travel(130)->seconds();
+        $this->get(route('evaluacion.fase1'))->assertOk()->assertSee('let segundos = 230;', false);
+        $this->travel(10)->minutes();
+        $this->get(route('evaluacion.fase1'))->assertOk()->assertSee('let segundos = 0;', false);
+    }
+
     // ── Recorrido completo ──────────────────────────────────────────────────
 
     public function test_un_candidato_completa_la_convocatoria_de_punta_a_punta(): void

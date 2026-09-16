@@ -47,7 +47,7 @@
         <div class="stat-label">Cupos restantes</div>
     </div>
     <div class="stat-card" style="border-top-color: #2563EB;">
-        <div class="stat-value">{{ $invite->expires_at ? $invite->expires_at->format('d/m/Y') : '&infin;' }}</div>
+        <div class="stat-value">{!! $invite->expires_at ? e($invite->expires_at->format('d/m/Y')) : '&infin;' !!}</div>
         <div class="stat-label">Vencimiento</div>
     </div>
 </div>
@@ -74,10 +74,16 @@
 
     <div class="card">
         <p class="section-title">Formularios habilitados</p>
+        {{-- Nombre del cuestionario y cantidad real de ítems (antes decía "4 situaciones" fijo). --}}
+        @php
+            $fc = $invite->cuestionarioCognitivo;
+            $fd = $invite->cuestionarioDisc;
+            $fs = $invite->cuestionarioSituacional;
+        @endphp
         @foreach([
-            [$invite->tiene_cognitivo,   'Fase 1', 'Prueba Cognitiva', '12 preguntas · 6 min'],
-            [$invite->tiene_disc,        'Fase 2', 'Perfil DISC', '8 bloques de comportamiento'],
-            [$invite->tiene_situacional, 'Fase 3', 'Prueba Situacional', '4 situaciones de personalidad'],
+            [$invite->tiene_cognitivo,   'Fase 1', 'Prueba de conocimiento', $fc ? "{$fc->nombre} · {$fc->itemsCount()} preguntas · 6 min" : 'Preguntas · 6 min'],
+            [$invite->tiene_disc,        'Fase 2', 'Perfil DISC', $fd ? "{$fd->nombre} · {$fd->itemsCount()} bloques" : 'Bloques de comportamiento'],
+            [$invite->tiene_situacional, 'Fase 3', 'Situaciones', $fs ? "{$fs->nombre} · {$fs->itemsCount()} situaciones" : 'Situaciones'],
         ] as [$activo, $fase, $nombre, $desc])
         <div style="display:flex; align-items:center; gap:0.75rem; padding:0.6rem 0; border-bottom:1px solid var(--gris-borde);">
             <div style="width:18px; height:18px; border-radius:50%; flex-shrink:0;

@@ -19,6 +19,9 @@ use Illuminate\Support\Facades\DB;
 
 class EvaluacionController extends Controller
 {
+    /** Duración de la prueba de conocimiento (fase 1), en segundos. */
+    public const TIEMPO_FASE1 = 360;
+
     public function inicio()
     {
         $evaluado = auth()->user()->evaluado;
@@ -87,7 +90,12 @@ class EvaluacionController extends Controller
         $preguntas = CognitivoPregunta::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))
             ->orderBy('orden')->get();
 
-        return view('evaluacion.fase1', compact('sesion', 'cognitivoSesion', 'preguntas'));
+        // El reloj corre en el SERVIDOR: si el candidato recarga, sigue donde iba.
+        // (Antes volvía a 6:00 en cada recarga y se podía ganar tiempo.)
+        $transcurridos = (int) abs(now()->diffInSeconds($cognitivoSesion->iniciada_at ?? now()));
+        $segundosRestantes = max(0, self::TIEMPO_FASE1 - $transcurridos);
+
+        return view('evaluacion.fase1', compact('sesion', 'cognitivoSesion', 'preguntas', 'segundosRestantes'));
     }
 
     public function submitFase1(Request $request)
@@ -106,7 +114,7 @@ class EvaluacionController extends Controller
             ->get()->keyBy('id');
         $respuestas     = $request->input('respuestas', []);
         $tiempoAgotado  = $request->boolean('tiempo_agotado');
-        $segundosUsados = (int) $request->input('segundos_usados', 360);
+        $segundosUsados = min(self::TIEMPO_FASE1, (int) $request->input('segundos_usados', self::TIEMPO_FASE1));
 
         $correctas = 0;
         foreach ($preguntas as $pregunta) {

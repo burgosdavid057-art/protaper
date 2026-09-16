@@ -174,8 +174,10 @@
     irA(0);
 
     /* ---------- Temporizador con estados de color ---------- */
-    const TOTAL = 360;
-    let segundos = TOTAL;
+    // El tiempo restante lo calcula el servidor desde que empezó la prueba:
+    // recargar la página no lo reinicia.
+    const TOTAL = {{ \App\Http\Controllers\EvaluacionController::TIEMPO_FASE1 }};
+    let segundos = {{ (int) ($segundosRestantes ?? \App\Http\Controllers\EvaluacionController::TIEMPO_FASE1) }};
     let agotado = false;
     const display = document.getElementById('timer-display');
     const pill    = document.getElementById('timer-pill');
@@ -213,6 +215,7 @@
     });
 
     pintarTimer();
+    if (segundos <= 0) agotar();
 })();
 </script>
 @endpush

@@ -244,6 +244,8 @@ html.pp-dark select.form-input option{ background:var(--pp-card); color:var(--pp
 .form-input::placeholder{ color:var(--pp-soft); }
 html.pp-dark .btn-secondary:hover{ border-color:rgba(255,255,255,.30); background:var(--gris-bg-2); }
 .badge-amarillo{ background:var(--a-10); color:var(--pp-red-txt); border-color:var(--a-16); }
+/* Ámbar = "a medias" (mejorable, alerta media). No confundir con el acento rojo. */
+.badge-ambar{ background:var(--ambar-bg); color:var(--ambar-dark); border-color:color-mix(in srgb,var(--pp-warn) 45%,transparent); }
 html.pp-dark .badge-gris{ background:rgba(255,255,255,.06); color:var(--pp-soft); border-color:var(--pp-border); }
 html.pp-dark .badge-verde{ border-color:rgba(34,197,94,.35); }
 html.pp-dark .badge-rojo{ border-color:rgba(239,68,68,.35); }
@@ -254,7 +256,8 @@ html.pp-dark .timer-pill.is-urgent{ border-color:rgba(239,68,68,.40); }
 html.pp-dark .file-upload-label{ background:rgba(255,255,255,.03); border-color:rgba(255,255,255,.22); }
 .section-title::before{ background:var(--pp-red); border-radius:1px; }
 .progress-bar-fill{ background:var(--pp-red); }
-.progress-bar-fill.is-low{ background:var(--pp-warn); }
+.progress-bar-fill.is-low{ background:var(--rojo); }
+.progress-bar-fill.is-mid{ background:var(--pp-warn); }
 ::selection{ background:var(--pp-red-solido); color:#fff; }
 
 a:focus-visible, button:focus-visible, input:focus-visible,

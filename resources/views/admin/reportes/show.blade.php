@@ -220,7 +220,7 @@
         </div>
         <div style="flex:1; min-width:180px;">
             <div class="progress-bar" style="margin-bottom:0.5rem;">
-                <span class="progress-bar-fill {{ $comp < 50 ? 'is-low' : ($comp >= 75 ? 'is-high' : '') }}" style="width:{{ $comp }}%;"></span>
+                <span class="progress-bar-fill {{ $comp < 50 ? 'is-low' : ($comp >= 75 ? 'is-high' : 'is-mid') }}" style="width:{{ $comp }}%;"></span>
             </div>
             <div style="font-size:0.8rem; color:var(--texto-2);">
                 Combina aptitud cognitiva vs. el umbral del cargo, experiencia del CV
