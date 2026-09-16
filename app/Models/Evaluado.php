@@ -14,6 +14,7 @@ class Evaluado extends Model
         'ciudad', 'telefono', 'direccion', 'cargo', 'area', 'ruta',
         'ip_registro', 'acepta_terminos', 'terminos_aceptados_at',
         'cv_path', 'cedula_path', 'foto_path', 'otros_docs', 'desempeno_kpi',
+        'disponibilidad',
     ];
 
     protected $casts = [
@@ -21,6 +22,7 @@ class Evaluado extends Model
         'terminos_aceptados_at' => 'datetime',
         'acepta_terminos'       => 'boolean',
         'otros_docs'            => 'array',
+        'disponibilidad'        => 'array',
     ];
 
     public function user(): BelongsTo

@@ -305,6 +305,67 @@ informe completo en ~12 s, 8 diagnósticos, mapa deportivo, "Se recomienda con r
 
 ---
 
+## 5-quater. Más formularios, asignación a grupos del Club y análisis más fino (2026-09-16)
+
+### Formularios (`database/seeders/Entrenadores/Bancos.php`)
+El contenido vive en `Bancos`; `EntrenadorBaloncestoSeeder` solo decide el orden.
+
+| Tipo | Cuestionarios |
+|---|---|
+| Conocimiento (12 c/u) | General · Minibaloncesto (pedagogía y juego) · Competencia (táctica y dirección de partido) · Preparación física y salud |
+| DISC (8 c/u) | De cancha · Liderazgo en la cancha |
+| Situaciones (8 c/u) | De cancha · Minibaloncesto (niños y familias) · Competencia (partido y vestuario) · **Protección de menores y ética** · Cuerpo técnico (trabajo en equipo) |
+
+Seis procesos: Minibaloncesto, Formación, Competencia, **Convocatoria general**, Asistentes técnicos, Preparador físico.
+El seeder **re-apunta** un proceso a sus cuestionarios solo si `uses = 0`.
+
+- Conocimiento: la correcta se reparte 3/3/3/3 con un barajado fijo por cuestionario (`letrasCorrectas()`).
+- Situaciones: la mejor rota entre C, A, D y B (antes siempre era la A). `EntrenadorBaloncestoSeeder::mejores()` dice cuál es.
+- Hay una prueba que falla si una opción MALA usa una palabra clave del mapa, o si una de riesgo no empieza por "Riesgo crítico" / "Falta ética".
+
+### Grupos del Club (`EquiposClubService`, `config/equipos.php`)
+- Fuente: `GET https://clubapi.srv1491684.hstgr.cloud/cp-grupos` (pública), en caché 6 h. Si no responde, `equipos.respaldo`.
+- **No se guardan correos ni nombres** en el repo (es público): el respaldo solo trae `coach_id`. Los nombres se ven en vivo en el tablero.
+- `php artisan equipos:respaldo` refresca la copia. En pruebas `CLUB_GRUPOS_URL=""` (phpunit.xml).
+- **Necesidad** de cada grupo: sin entrenador, entrenador con más de `carga_maxima` grupos, grupo grande sin asistente, cupo casi lleno, grupo en arranque.
+- **Encaje** candidato↔grupo = 45 % etapa + 25 % horario + 10 % sede + 5 % rama + 15 % necesidad. Si el horario no calza, el encaje se topa en 35. Si hay alerta de protección, la etapa se topa en 30.
+- `seCruzan()`: una persona no puede estar en dos canchas a la vez.
+
+### Registro
+Los procesos deportivos piden **disponibilidad** (días, franjas, sedes, ramas y etapas con experiencia), todo opcional. Se guarda en `evaluados.disponibilidad`.
+
+### IA (`ReporteIAService`)
+- La IA recibe:
+  - aciertos por tema de la prueba y el tiempo usado;
+  - la situación, **lo que eligió** y la lectura;
+  - las elecciones "menos" del DISC;
+  - edad, ciudad y disponibilidad (**sin nombre ni documento**);
+  - el mapa, el encaje por etapa y el arquetipo ya calculados.
+- En cargos deportivos el JSON trae además `etapa_recomendada`, `lectura_arquetipo`, `interpretacion_mapa`, `preguntas_entrevista`, `plan_induccion` y `alertas`. Se guarda en `reportes.extras_ia`.
+- Asignación (`asignacion_equipos`): el cálculo arma un ranking y la IA elige hasta 3 de los 6 mejores. Guardas:
+  - la IA mueve el encaje como mucho ±10;
+  - los códigos inventados se descartan;
+  - si omite la mejor calculada, esta entra marcada;
+  - si la IA falla, quedan las 3 mejores calculadas;
+  - si la recomendación es "No se recomienda" o hay alerta de protección, todo queda en "Observación".
+- **Límite de Groq: 8000 tokens/min.**
+  - `enviarConEspera()` espera lo que pide el 429 y reintenta, hasta ~2,5 min en total.
+  - El margen de razonamiento se bajó a +1500 y las llamadas secundarias usan `reasoning_effort=low`.
+  - En cargos deportivos la interpretación del mapa va dentro del informe principal (una llamada menos).
+  - Un informe de entrenador tarda entre 20 y 70 s.
+- Los campos que la IA devuelve como lista se unen en texto antes de guardar (antes rompía el guardado).
+
+### Pantallas
+- Informe (`admin/reportes/_entrenador.blade.php`): arquetipo, encaje por etapa, alertas, grupos sugeridos (con cruces y rol), preguntas para la entrevista y plan de inducción.
+- **Tablero** `admin/equipos` (pestaña "Equipos"): necesidad por grupo y candidatos propuestos. Filtra por etapa y tiene un botón para refrescar la API.
+- La cabecera baja las pestañas a una segunda fila por debajo de 1180 px.
+
+Verificado con Groq real sobre dos candidatos ficticios:
+- **Competencia:** "Se recomienda con reservas" y principal en C2011.
+- **Minibaloncesto, entra solo al baño con un niño:** "No se recomienda", las etapas topadas en 30 y ningún grupo asignado.
+
+---
+
 ## 6. Bugs arreglados en esta sesión (con causa raíz)
 
 | Bug | Causa raíz | Fix | ¿Verificado? |

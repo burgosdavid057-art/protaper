@@ -89,6 +89,10 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/evaluados/{evaluado}/otros/{index}',[AdminController::class, 'descargarOtroDoc'])->name('evaluados.otros');
 
     // Compatibilidad (ranking de candidatos por cargo)
+    // Tablero de grupos del Club (asignación de entrenadores)
+    Route::get('/equipos',                           [\App\Http\Controllers\Admin\EquiposController::class, 'index'])->name('equipos');
+    Route::post('/equipos/refrescar',                [\App\Http\Controllers\Admin\EquiposController::class, 'refrescar'])->name('equipos.refrescar');
+
     Route::get('/compatibilidad',                    [AdminController::class, 'compatibilidad'])->name('compatibilidad');
 
     // Reportes

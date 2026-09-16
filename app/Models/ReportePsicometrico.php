@@ -15,6 +15,7 @@ class ReportePsicometrico extends Model
         'estado', 'ajuste_competencias', 'diagnosticos_situacionales',
         'mapa_talento', 'interpretacion_mapa',
         'perfil_general', 'colores_perfil', 'movilidad_interna', 'compatibilidad_interna',
+        'asignacion_equipos', 'extras_ia',
         'analisis_cv', 'puntaje_experiencia', 'compatibilidad',
         'aptitud_cargo', 'fortalezas', 'areas_desarrollo', 'estilo_trabajo',
         'manejo_presion', 'relaciones_interpersonales',
@@ -27,6 +28,8 @@ class ReportePsicometrico extends Model
         'diagnosticos_situacionales' => 'array',
         'mapa_talento'               => 'array',
         'colores_perfil'             => 'array',
+        'asignacion_equipos'         => 'array',
+        'extras_ia'                  => 'array',
     ];
 
     public function sesion(): BelongsTo

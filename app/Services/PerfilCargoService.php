@@ -79,6 +79,23 @@ class PerfilCargoService
             'cognitivo_min' => 65,
             'riesgos'       => 'Ganar a cualquier costo (atajos éticos, hacer jugar a un lesionado), descontrol emocional, autoritarismo, cualquier conducta de riesgo con menores (excluyente).',
         ],
+        'entrenador de baloncesto - convocatoria general' => [
+            'nombre'        => 'Entrenador de baloncesto (convocatoria general)',
+            'ambito'        => 'deportivo',
+            'resumen'       => 'Convocatoria abierta del Club Promesas: todavía no se sabe en qué etapa (Minibaloncesto, Formación o Competencia) ni en qué grupo va a entrenar. Evalúa al candidato para TODAS y di en cuál encaja mejor.',
+            'competencias'  => [
+                'Conocimiento técnico-táctico del baloncesto y del reglamento FIBA',
+                'Pedagogía adaptada a la edad (niños, adolescentes, juveniles)',
+                'Planificación de sesiones y de la temporada',
+                'Liderazgo de grupo y disciplina con respeto',
+                'Autocontrol emocional en competencia',
+                'Comunicación con jugadores, familias y el club',
+                'Protección de menores y ética deportiva',
+            ],
+            'disc_ideal'    => 'Depende de la etapa: Minibaloncesto pide S e I altas; Formación, S e I con D media; Competencia, D alta con C media-alta.',
+            'cognitivo_min' => 55,
+            'riesgos'       => 'Descontrol emocional, priorizar el resultado sobre la formación en etapas de base, desorden, cualquier conducta de riesgo con menores (excluyente).',
+        ],
         'asistente tecnico de baloncesto' => [
             'nombre'        => 'Asistente técnico de baloncesto',
             'ambito'        => 'deportivo',

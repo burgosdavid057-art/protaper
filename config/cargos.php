@@ -20,6 +20,7 @@ return [
             'Entrenador de baloncesto — Minibaloncesto',
             'Entrenador de baloncesto — Formación',
             'Entrenador de baloncesto — Competencia',
+            'Entrenador de baloncesto — Convocatoria general',
             'Asistente técnico de baloncesto',
             'Preparador físico',
             'Coordinador deportivo de baloncesto',

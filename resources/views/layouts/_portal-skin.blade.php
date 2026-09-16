@@ -222,7 +222,9 @@ h1.page-title{ font-weight:800; }
 .btn-primary:hover, .btn-accent:hover{ background:var(--amarillo-hover); border-color:var(--amarillo-hover); }
 .btn-secondary{ background:var(--pp-card); color:var(--pp-text); border-color:var(--ctl-border); }
 .wizard-dot.is-done{ color:#fff; }
-.badge{ border-radius:var(--pp-r-sm); }
+/* Las competencias del perfil van en etiquetas y algunas son frases largas:
+   deben poder partirse o desbordan la pantalla del celular. */
+.badge{ border-radius:var(--pp-r-sm); white-space:normal; max-width:100%; }
 .form-input:focus{ border-color:var(--pp-foco); }
 
 /* Trampa (a): los 7 fondos que usaban --blanco */
@@ -285,7 +287,7 @@ select:focus-visible, textarea:focus-visible, [tabindex]:focus-visible{
 .tabs{ display:flex; align-self:stretch; }
 .tab{
   display:inline-flex; align-items:center; gap:.4rem;
-  padding:0 14px; font-size:13px; font-weight:600; color:var(--pp-chrome-soft);
+  padding:0 12px; font-size:13px; font-weight:600; color:var(--pp-chrome-soft);
   cursor:pointer; text-decoration:none; white-space:nowrap;
   border-bottom:3px solid transparent; margin-bottom:-3px; transition:color .15s, border-color .15s;
 }
@@ -324,8 +326,24 @@ html.pp-dark #ppToggle .pp-moon{ display:none; }
 }
 .pp-by img{ width:52px; height:auto; display:block; }
 
+/* Siete pestañas + el lado derecho no caben en una laptop: primero se va el
+   nombre del usuario y luego el nombre largo del módulo. */
+@media (max-width:1440px){ .hdr-user{ display:none; } }
+@media (max-width:1180px){
+  .app-logo .logo-full{ display:none; }
+  .app-logo .logo-short{ display:inline; }
+  /* Las pestañas bajan a su propia fila (con scroll si hace falta). */
+  .app-header{ flex-wrap:wrap; overflow-x:visible; }
+  .app-logo{ border-right:0; }
+  .tabs{ order:3; flex:0 0 100%; overflow-x:auto; scrollbar-width:none;
+    border-top:1px solid rgba(255,255,255,.08); margin:0 -18px; padding:0 8px; }
+  .tabs::-webkit-scrollbar{ display:none; }
+  .tab{ padding:12px 10px; }
+}
+
 @media (max-width:640px){
   .app-header{ padding:0 10px; }
+  .tabs{ margin:0 -10px; padding:0 4px; }
   .app-logo{ font-size:13px; padding:10px 10px 10px 0; gap:8px; }
   .app-escudo{ width:28px; height:28px; }
   .logo-full{ display:none; }

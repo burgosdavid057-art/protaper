@@ -5,6 +5,21 @@
     .reg-chips{ display:flex; flex-direction:column; gap:0.4rem; margin-top:0.5rem; }
     .file-upload-label .fu-icon{ width:34px; height:34px; background:var(--amarillo); border:2px solid var(--negro); border-radius:var(--radio-sm); flex:0 0 auto; }
     .reg-doc.has-files .file-upload-label{ border-style:solid; border-color:var(--verde); background:var(--verde-bg); }
+
+    /* Casillas de disponibilidad como "chips" que se pueden tocar en el celular. */
+    .chips-set{ border:0; padding:0; margin:0 0 1rem; }
+    .chips-set:last-child{ margin-bottom:0; }
+    .chips{ display:flex; flex-wrap:wrap; gap:.45rem; }
+    .chip-check{ position:relative; cursor:pointer; }
+    .chip-check input{ position:absolute; opacity:0; width:1px; height:1px; }
+    .chip-check span{
+        display:inline-flex; align-items:center; min-height:38px; padding:0 .85rem;
+        border:1px solid var(--borde-fuerte); border-radius:var(--pp-r); background:var(--pt-superficie);
+        color:var(--texto); font-size:.85rem; font-weight:600; transition:background .15s, border-color .15s, color .15s;
+    }
+    .chip-check:hover span{ border-color:var(--pp-red); }
+    .chip-check input:checked + span{ background:var(--pp-red-solido); border-color:var(--pp-red-solido); color:#fff; }
+    .chip-check input:focus-visible + span{ outline:3px solid var(--pp-foco); outline-offset:2px; }
 </style>
 @endpush
 @section('content')
@@ -86,6 +101,44 @@
                 </div>
             </div>
         </div>
+
+        {{-- ── Disponibilidad (solo procesos deportivos) ──
+             Con esto la IA propone grupos reales del Club con horario que le calce. --}}
+        @if (app(\App\Services\PerfilCargoService::class)->esDeportivo($invite->area, $invite->cargo))
+        @php
+            $grupoChips = [
+                'dias'    => ['¿Qué días puedes entrenar?', collect(\App\Services\EquiposClubService::DIAS)->except(7)->all()],
+                'franjas' => ['¿En qué franjas?', [
+                    'manana' => 'Mañana (antes de 12 m)',
+                    'tarde'  => 'Tarde (12 m – 6 p. m.)',
+                    'noche'  => 'Noche (después de 6 p. m.)',
+                ]],
+                'sedes'   => ['¿En qué sedes podrías estar?', collect(config('equipos.sedes', []))->mapWithKeys(fn ($dir, $sede) => [$sede => $sede])->all()],
+                'ramas'   => ['¿Con qué ramas te gustaría trabajar?', array_combine(\App\Services\EquiposClubService::RAMAS, \App\Services\EquiposClubService::RAMAS)],
+                'etapas'  => ['¿Con qué etapas ya has trabajado?', array_combine(\App\Services\EquiposClubService::ETAPAS, \App\Services\EquiposClubService::ETAPAS)],
+            ];
+        @endphp
+        <div class="card">
+            <p class="section-title">Disponibilidad y experiencia</p>
+            <p style="font-size:0.85rem; color:var(--texto-2); margin:0 0 1rem;">
+                Marca todo lo que aplique. Nos ayuda a proponerte el grupo del Club que mejor te calza.
+            </p>
+            @foreach ($grupoChips as $clave => [$pregunta, $opciones])
+            <fieldset class="chips-set">
+                <legend class="form-label">{{ $pregunta }}</legend>
+                <div class="chips">
+                    @foreach ($opciones as $valor => $etiqueta)
+                    <label class="chip-check">
+                        <input type="checkbox" name="disponibilidad[{{ $clave }}][]" value="{{ $valor }}"
+                               @checked(in_array((string) $valor, array_map('strval', (array) old("disponibilidad.$clave", [])), true))>
+                        <span>{{ $etiqueta }}</span>
+                    </label>
+                    @endforeach
+                </div>
+            </fieldset>
+            @endforeach
+        </div>
+        @endif
 
         {{-- ── Documentos ── --}}
         <div class="card">

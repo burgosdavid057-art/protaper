@@ -31,7 +31,7 @@ class ReporteIAService
      * del mismo cupo de tokens: con el tope de antes cortaban el JSON a la
      * mitad. Por eso se suma un margen y se sube el timeout.
      */
-    private function chat(string $system, string $user, float $temperatura, int $maxTokens): \Illuminate\Http\Client\Response
+    private function chat(string $system, string $user, float $temperatura, int $maxTokens, bool $json = false, ?string $esfuerzo = null): \Illuminate\Http\Client\Response
     {
         $razona = str_starts_with($this->model, 'openai/gpt-oss');
 
@@ -42,16 +42,346 @@ class ReporteIAService
                 ['role' => 'user',   'content' => $user],
             ],
             'temperature' => $temperatura,
-            'max_tokens'  => $razona ? $maxTokens + 4000 : $maxTokens,
+            // Groq descuenta `max_tokens` del cupo por minuto ANTES de responder:
+            // un margen grande hace chocar el límite (8000 TPM en el plan actual).
+            'max_tokens'  => $razona ? $maxTokens + 1500 : $maxTokens,
         ];
         if ($razona) {
-            $cuerpo['reasoning_effort'] = (string) config('services.groq.reasoning_effort', 'medium');
+            $cuerpo['reasoning_effort'] = $esfuerzo ?? (string) config('services.groq.reasoning_effort', 'medium');
+        }
+        if ($json) {
+            // Modo JSON de Groq: obliga a devolver un objeto válido.
+            $cuerpo['response_format'] = ['type' => 'json_object'];
         }
 
-        return Http::withToken($this->apiKey)
-            ->timeout($razona ? 120 : 60)
-            ->retry(3, 2500, throw: false)
-            ->post($this->baseUrl, $cuerpo);
+        $enviar = fn (array $c) => $this->enviarConEspera($c, $razona ? 120 : 60);
+
+        $respuesta = $enviar($cuerpo);
+
+        // Si el modelo no acepta el modo JSON, o lo rechaza por un JSON mal
+        // formado, se repite sin él: el parseo tolerante de abajo sigue sirviendo.
+        if ($json && $respuesta->status() === 400) {
+            unset($cuerpo['response_format']);
+            $respuesta = $enviar($cuerpo);
+        }
+
+        return $respuesta;
+    }
+
+    /**
+     * POST a Groq respetando el límite por minuto: ante un 429 espera lo que
+     * Groq indica ("try again in 24.5s" o la cabecera retry-after) y reintenta.
+     * Ante un 5xx, reintenta con una pausa corta. Espera como mucho ~2,5 min en
+     * total: la generación corre después de responder al candidato.
+     */
+    private function enviarConEspera(array $cuerpo, int $timeout): \Illuminate\Http\Client\Response
+    {
+        $esperado = 0.0;
+        for ($intento = 0; ; $intento++) {
+            $r = Http::withToken($this->apiKey)->timeout($timeout)->post($this->baseUrl, $cuerpo);
+
+            if ($r->status() === 429 && $intento < 5) {
+                $espera = self::segundosDeEspera($r);
+            } elseif ($r->serverError() && $intento < 2) {
+                $espera = 3.0;
+            } else {
+                return $r;
+            }
+
+            if ($esperado + $espera > 150) {
+                return $r;
+            }
+            $esperado += $espera;
+            \Illuminate\Support\Sleep::for((int) ceil($espera * 1000))->milliseconds();
+        }
+    }
+
+    /** Segundos que pide Groq antes de reintentar (entre 1 y 45). */
+    private static function segundosDeEspera(\Illuminate\Http\Client\Response $r): float
+    {
+        $cabecera = $r->header('retry-after');
+        if (is_numeric($cabecera)) {
+            return max(1.0, min(45.0, (float) $cabecera + 0.5));
+        }
+        if (preg_match('/try again in (?:(\d+)m)?([\d.]+)s/i', (string) $r->body(), $m)) {
+            return max(1.0, min(45.0, (int) ($m[1] ?? 0) * 60 + (float) $m[2] + 0.5));
+        }
+
+        return 10.0;
+    }
+
+    /**
+     * Pide un objeto JSON y lo decodifica. Si no llega un JSON legible, lo
+     * vuelve a pedir una vez.
+     *
+     * @return array{0: ?array, 1: string} [datos, texto crudo]
+     */
+    private function pedirJson(string $system, string $user, float $temperatura, int $maxTokens, ?string $esfuerzo = null): array
+    {
+        $crudo = '';
+        foreach ([0, 1] as $intento) {
+            $mensaje = $intento === 0
+                ? $user
+                : $user . "\n\nIMPORTANTE: tu respuesta anterior no era un JSON válido. Responde SOLO el objeto JSON, sin texto antes ni después.";
+
+            $r = $this->chat($system, $mensaje, $temperatura, $maxTokens, true, $esfuerzo);
+            if ($r->failed()) {
+                throw new \Exception('Groq API error: ' . $r->body());
+            }
+
+            $crudo = (string) $r->json('choices.0.message.content');
+            preg_match('/\{[\s\S]*\}/u', $crudo, $m);
+            $datos = json_decode($m[0] ?? $crudo, true);
+            if (is_array($datos) && $datos !== []) {
+                return [$datos, $crudo];
+            }
+        }
+
+        return [null, $crudo];
+    }
+
+    /** Texto limpio: une listas en líneas; null si queda vacío. */
+    private function texto(mixed $valor): ?string
+    {
+        if (is_array($valor)) {
+            $valor = collect($valor)->flatten()->map(fn ($v) => trim((string) $v))->filter()->join("\n");
+        }
+        $t = trim((string) $valor);
+
+        return $t === '' ? null : $t;
+    }
+
+    /** Lista de textos: acepta lista o texto con saltos de línea. */
+    private function lista(mixed $valor): ?array
+    {
+        if ($valor === null) {
+            return null;
+        }
+        $items = is_array($valor) ? collect($valor)->flatten() : collect(preg_split('/\r?\n/', (string) $valor));
+
+        return $items->map(fn ($v) => trim((string) $v, " \t-•"))->filter()->values()->all();
+    }
+
+    private const CATEGORIAS = [
+        'reglamento'        => 'Reglamento',
+        'tactica'           => 'Táctica',
+        'metodologia'       => 'Metodología',
+        'razonamiento'      => 'Cálculo y razonamiento',
+        'primeros_auxilios' => 'Primeros auxilios',
+        'fisiologia'        => 'Fisiología del ejercicio',
+        'salud'             => 'Salud del deportista',
+    ];
+
+    /** Aciertos por tema de la prueba, tiempo y preguntas sin responder. */
+    private function detalleCognitivo($sesion, $evaluado): string
+    {
+        $cs = $sesion->cognitivoSesion;
+        if (! $cs) {
+            return '   - No presentó esta prueba.';
+        }
+
+        $cid = $evaluado->inviteLink?->cuestionario_cognitivo_id;
+        $preguntas = \App\Models\CognitivoPregunta::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))->get();
+        $respuestas = $cs->respuestas->keyBy('cognitivo_pregunta_id');
+
+        $lineas = $preguntas->groupBy(fn ($p) => $p->categoria ?: 'general')->map(function ($grupo, $cat) use ($respuestas) {
+            $bien = $grupo->filter(fn ($p) => (bool) $respuestas->get($p->id)?->es_correcta)->count();
+            $nombre = self::CATEGORIAS[$cat] ?? ucfirst(str_replace('_', ' ', (string) $cat));
+
+            return "   - {$nombre}: {$bien} de {$grupo->count()} bien";
+        })->values();
+
+        $sinResponder = $preguntas->count() - $respuestas->count();
+        if ($sinResponder > 0) {
+            $lineas->push("   - Dejó {$sinResponder} pregunta(s) sin responder");
+        }
+        if ($cs->segundos_usados) {
+            $lineas->push("   - Tiempo usado: {$cs->segundos_usados} de 360 segundos" . ($cs->tiempo_agotado ? ' (se le acabó el tiempo)' : ''));
+        }
+
+        return $lineas->join("\n");
+    }
+
+    /** Datos útiles del candidato, sin nombre ni documento. */
+    private function datosCandidato($evaluado): string
+    {
+        $partes = [];
+        if ($evaluado->fecha_nacimiento) {
+            $partes[] = $evaluado->fecha_nacimiento->age . ' años';
+        }
+        if ($evaluado->ciudad) {
+            $partes[] = 'vive en ' . $evaluado->ciudad;
+        }
+
+        $d = (array) ($evaluado->disponibilidad ?? []);
+        if ($d !== []) {
+            $dias = collect($d['dias'] ?? [])->map(fn ($x) => EquiposClubService::DIAS[(int) $x] ?? null)->filter()->join(', ');
+            $franjas = collect($d['franjas'] ?? [])->map(fn ($x) => EquiposClubService::FRANJAS[$x] ?? null)->filter()->join(', ');
+            $partes[] = 'disponible ' . ($dias ?: 'sin días') . ' · ' . ($franjas ?: 'sin franjas');
+            if (! empty($d['sedes'])) {
+                $partes[] = 'sedes: ' . implode(', ', $d['sedes']);
+            }
+            if (! empty($d['ramas'])) {
+                $partes[] = 'ramas: ' . implode(', ', $d['ramas']);
+            }
+            if (! empty($d['etapas'])) {
+                $partes[] = 'dice haber entrenado: ' . implode(', ', $d['etapas']);
+            }
+        } else {
+            $partes[] = 'no declaró disponibilidad';
+        }
+
+        return implode(' · ', $partes);
+    }
+
+    private const ROLES = ['Entrenador principal', 'Entrenador principal o dupla', 'Asistente técnico', 'Observación (no asignar aún)'];
+
+    /**
+     * A qué grupos reales del Club podría ir el candidato.
+     *
+     * El ranking lo calcula EquiposClubService (sin IA). La IA elige hasta 3 de
+     * los 6 mejores, puede mover el encaje ±10 y explica por qué. Si la IA
+     * falla, quedan los 3 mejores del cálculo: la asignación nunca se pierde.
+     */
+    private function asignarEquipos($evaluado, ?string $cargo, array $ctx, array $porEtapa, array $informe, ?array $arquetipo): ?array
+    {
+        try {
+            $ranking = app(EquiposClubService::class)->ranking($porEtapa, $evaluado->disponibilidad);
+            if ($ranking === []) {
+                return null;
+            }
+            $top = array_slice(array_values(array_filter($ranking, fn ($r) => $r['detalle']['horario'] > 0)), 0, 6);
+            if ($top === []) {
+                $top = array_slice($ranking, 0, 3);
+            }
+            $porCodigo = collect($top)->keyBy('codigo');
+
+            $recomendacion = (string) $this->texto($informe['recomendacion_final'] ?? '');
+            $bloqueado = Str::startsWith(Str::lower(Str::ascii($recomendacion)), 'no se recomienda')
+                || collect($porEtapa)->contains(fn ($e) => in_array('Alerta de protección de menores', $e['motivos'], true));
+
+            $lista = collect($top)->map(fn ($r) => "- {$r['codigo']} | {$r['grupo']} | {$r['etapa']}, {$r['rama']}, {$r['edades']} | {$r['sede']}, {$r['horario']}"
+                . " | encaje calculado {$r['encaje']} (etapa {$r['detalle']['etapa']}, horario {$r['detalle']['horario']}, necesidad del grupo {$r['detalle']['necesidad']})"
+                . " | rol calculado: {$r['rol']} | " . implode('; ', $r['motivos']))->join("\n");
+
+            $roles = implode(' | ', self::ROLES);
+            $system = <<<PROMPT
+{$ctx['evaluador']} {$ctx['organizacion']}
+Ahora eres quien asigna entrenadores a los grupos del Club. Recibes el resultado de un candidato y los grupos reales con un encaje ya calculado.
+
+REGLAS:
+1. Elige como máximo 3 grupos, SOLO de la lista y por su código, del mejor al peor. La lista viene ordenada por encaje calculado: si dejas por fuera el primero, explica por qué en el resumen.
+2. Puedes mover el encaje calculado como mucho 10 puntos arriba o abajo; si lo mueves, dilo en "por_que".
+3. "rol" es uno de: {$roles}.
+4. Si la recomendación es "No se recomienda" o hay una alerta de protección de menores, todos los roles son "Observación (no asignar aún)" y el resumen lo explica.
+5. No propongas un grupo cuyo horario no calce con su disponibilidad.
+6. "por_que": 2 oraciones con evidencia concreta (etapa, situaciones, horario, lo que necesita el grupo). "primer_objetivo": qué debería lograr con ese grupo en su primer mes.
+7. "no_asignar": hasta 2 grupos de la lista donde NO conviene ponerlo, con la razón.
+8. "resumen": 2 oraciones para Dirección Deportiva con la jugada recomendada (ej. "principal en X y dupla en Y").
+9. Una persona no puede estar en dos canchas a la vez: si dos grupos entrenan el mismo día a horas que se cruzan, NO los propongas como si pudiera tomar ambos. Propón uno y, si mencionas el otro, dilo como alternativa.
+
+Responde SOLO este JSON:
+{"resumen": "…", "equipos": [{"codigo": "…", "rol": "…", "encaje": 0, "por_que": "…", "primer_objetivo": "…"}], "no_asignar": [{"codigo": "…", "razon": "…"}]}
+PROMPT;
+
+            $etapaTxt = collect($porEtapa)->map(fn ($e, $n) => "{$n} {$e['puntaje']}")->join(' · ');
+            $user = "Cargo al que se postuló: {$cargo}\n"
+                . "Candidato: {$this->datosCandidato($evaluado)}\n"
+                . 'Arquetipo: ' . ($arquetipo['nombre'] ?? 'sin definir') . "\n"
+                . "Encaje por etapa: {$etapaTxt}\n"
+                . 'Etapa que recomienda el informe: ' . ($this->texto($informe['etapa_recomendada'] ?? null) ?? 'sin dato') . "\n"
+                . "Recomendación final del informe: {$recomendacion}\n"
+                . 'Alertas: ' . (implode('; ', $this->lista($informe['alertas'] ?? null) ?? []) ?: 'ninguna') . "\n\n"
+                . "GRUPOS CANDIDATOS:\n{$lista}\n\nGenera la asignación en JSON.";
+
+            $ia = null;
+            try {
+                [$ia] = $this->pedirJson($system, $user, 0.3, 1500, 'low');
+            } catch (\Throwable $e) {
+                Log::warning('Asignación de equipos: Groq falló — ' . $e->getMessage());
+            }
+
+            $equipos = [];
+            foreach (array_slice((array) ($ia['equipos'] ?? []), 0, 3) as $e) {
+                $calc = $porCodigo->get((string) ($e['codigo'] ?? ''));
+                if (! $calc || collect($equipos)->contains('codigo', $calc['codigo'])) {
+                    continue; // código inventado o repetido
+                }
+                $encaje = is_numeric($e['encaje'] ?? null) ? (int) $e['encaje'] : $calc['encaje'];
+                $equipos[] = $calc + [
+                    'encaje_calculado' => $calc['encaje'],
+                    'por_que'          => $this->texto($e['por_que'] ?? null),
+                    'primer_objetivo'  => $this->texto($e['primer_objetivo'] ?? null),
+                    'rol_ia'           => in_array($e['rol'] ?? null, self::ROLES, true) ? $e['rol'] : null,
+                ];
+                $idx = array_key_last($equipos);
+                $equipos[$idx]['encaje'] = max($calc['encaje'] - 10, min($calc['encaje'] + 10, $encaje));
+                $equipos[$idx]['rol'] = $equipos[$idx]['rol_ia'] ?? $calc['rol'];
+                unset($equipos[$idx]['rol_ia']);
+            }
+
+            $usoIa = $equipos !== [];
+            if (! $usoIa) {
+                foreach (array_slice($top, 0, 3) as $calc) {
+                    $equipos[] = $calc + [
+                        'encaje_calculado' => $calc['encaje'],
+                        'por_que'          => implode('. ', array_slice($calc['motivos'], 0, 2)) ?: null,
+                        'primer_objetivo'  => null,
+                    ];
+                }
+            }
+
+            // La IA puede reordenar y explicar, pero no esconder la mejor opción
+            // calculada: si la omitió, entra marcada y todo se ordena por encaje.
+            $mejorCalculado = $top[0];
+            if ($usoIa && ! $bloqueado && ! collect($equipos)->contains('codigo', $mejorCalculado['codigo'])) {
+                $equipos[] = $mejorCalculado + [
+                    'encaje_calculado'     => $mejorCalculado['encaje'],
+                    'por_que'              => 'El cálculo lo ubica primero (' . implode('; ', array_slice($mejorCalculado['motivos'], 0, 2)) . '), aunque la IA no lo eligió.',
+                    'primer_objetivo'      => null,
+                    'agregado_por_calculo' => true,
+                ];
+                usort($equipos, fn ($a, $b) => $b['encaje'] <=> $a['encaje']);
+                $equipos = array_slice($equipos, 0, 3);
+            }
+
+            // Cruces de horario entre los propuestos: el segundo queda como alternativa.
+            foreach ($equipos as $i => $e) {
+                $equipos[$i]['cruce_con'] = collect(array_slice($equipos, 0, $i))
+                    ->filter(fn ($previo) => EquiposClubService::seCruzan($previo, $e))
+                    ->pluck('codigo')->values()->all();
+            }
+
+            if ($bloqueado) {
+                foreach ($equipos as &$e) {
+                    $e['rol'] = 'Observación (no asignar aún)';
+                }
+                unset($e);
+            }
+
+            $noAsignar = collect((array) ($ia['no_asignar'] ?? []))
+                ->filter(fn ($n) => $porCodigo->has((string) ($n['codigo'] ?? '')))
+                ->take(2)
+                ->map(fn ($n) => [
+                    'codigo' => (string) $n['codigo'],
+                    'grupo'  => $porCodigo[(string) $n['codigo']]['grupo'],
+                    'razon'  => $this->texto($n['razon'] ?? null),
+                ])->values()->all();
+
+            return [
+                'resumen'    => $this->texto($ia['resumen'] ?? null)
+                    ?? ($bloqueado ? 'No se sugiere asignarlo a ningún grupo por ahora.' : 'Asignación calculada sin la IA (no respondió).'),
+                'bloqueado'  => $bloqueado,
+                'equipos'    => $equipos,
+                'no_asignar' => $noAsignar,
+                'ia'         => $usoIa,
+                'fuente'     => app(EquiposClubService::class)->fuente(),
+                'calculado'  => now()->toIso8601String(),
+            ];
+        } catch (\Throwable $e) {
+            Log::warning('Asignación de equipos error: ' . $e->getMessage());
+            return null;
+        }
     }
 
     public function generar(ReportePsicometrico $reporte): void
@@ -67,6 +397,10 @@ class ReporteIAService
         }
 
         $reporte->refresh();
+
+        // Con el límite por minuto de Groq, un informe puede tardar un par de
+        // minutos (espera y reintenta). Que PHP no lo corte a la mitad.
+        @set_time_limit(300);
 
         try {
             $sesion   = $reporte->sesion()->with([
@@ -88,9 +422,20 @@ class ReporteIAService
             $discS      = $reporte->disc_s;
             $discC      = $reporte->disc_c;
 
-            $rasgos = $sesion->situacionalRespuestas->map(
-                fn($r) => "- Situación {$r->situacion->orden}: {$r->rasgo_personalidad_snapshot}"
-            )->join("\n");
+            // Situación, lo que eligió y la lectura de esa opción. Antes la IA solo
+            // veía la lectura, sin saber qué había pasado ni qué respondió.
+            $rasgos = $sesion->situacionalRespuestas
+                ->sortBy(fn ($r) => $r->situacion->orden)
+                ->map(fn ($r) => "- Situación {$r->situacion->orden}: " . Str::limit((string) $r->situacion->enunciado, 170)
+                    . "\n  Eligió: " . Str::limit((string) ($r->opcion?->texto ?? '—'), 200)
+                    . "\n  Lectura: {$r->rasgo_personalidad_snapshot}")
+                ->join("\n");
+
+            $cognitivoDetalle = $this->detalleCognitivo($sesion, $evaluado);
+            $discMenos = $sesion->discScore
+                ? "D {$sesion->discScore->d_menos} · I {$sesion->discScore->i_menos} · S {$sesion->discScore->s_menos} · C {$sesion->discScore->c_menos}"
+                : 'sin dato';
+            $candidato = $this->datosCandidato($evaluado);
 
             // Perfil de competencias requeridas del cargo (fijo en código, por cargo/área).
             $perfilCargo  = app(PerfilCargoService::class);
@@ -103,6 +448,31 @@ class ReporteIAService
                 ->values()
                 ->map(fn ($p, $i) => ($i + 10) . '. ' . $p)
                 ->join("\n");
+            $deportivo = $perfilCargo->esDeportivo($area, $cargo);
+
+            // Mapa de talento (determinístico) ANTES de la IA: así el informe
+            // principal ya conoce el arquetipo y el encaje por etapa.
+            $discVec = ['D' => (int) $discD, 'I' => (int) $discI, 'S' => (int) $discS, 'C' => (int) $discC];
+            $mapa = app(MapaTalentoService::class)->calcular(
+                $cogScore !== null ? (int) round($cogScore) : null,
+                $discVec,
+                $area,
+                $sesion->situacionalRespuestas->pluck('rasgo_personalidad_snapshot')->filter()->values()->all(),
+                $cargo
+            );
+            $arquetipo = $deportivo ? EquiposClubService::arquetipo($mapa) : null;
+            $porEtapa = $deportivo
+                ? app(EquiposClubService::class)->encajePorEtapa($mapa, $cogScore !== null ? (float) $cogScore : null, $discVec, (array) ($evaluado->disponibilidad['etapas'] ?? []))
+                : [];
+            $bloqueDeportivo = '';
+            if ($deportivo) {
+                $etapasTxt = collect($porEtapa)->map(fn ($e, $n) => "{$n} {$e['puntaje']}/100")->join(' · ');
+                $mapaTxt = collect($mapa)->map(fn ($v, $k) => (MapaTalentoService::COLORES_DEPORTIVO[$k][0] ?? $k) . " {$v}")->join(' · ');
+                $bloqueDeportivo = "\n5. LECTURA DETERMINÍSTICA (calculada, no inventada)\n"
+                    . "   - Competencias de cancha (0-100): {$mapaTxt}\n"
+                    . "   - Encaje por etapa: {$etapasTxt}\n"
+                    . '   - Arquetipo: ' . ($arquetipo ? "{$arquetipo['nombre']} — {$arquetipo['lema']}" : 'sin definir') . "\n";
+            }
 
             // Texto del CV (si se puede extraer) para que la IA valore la experiencia.
             $cvTexto = app(CvTextoService::class)->extraer($evaluado->cv_path);
@@ -123,6 +493,18 @@ class ReporteIAService
                 'rasgos_situacionales' => $rasgos,
                 'perfil_cargo'         => $perfilDatos,
             ];
+
+            // Campos extra para cargos deportivos: lo que Dirección Deportiva necesita
+            // para decidir y para la entrevista, no solo el diagnóstico.
+            $camposExtra = $deportivo ? <<<'EXTRA'
+,
+  "interpretacion_mapa": "Máximo 4 líneas sobre las competencias de cancha: las 2 más altas y si coinciden con el cargo, un talento oculto si lo hay, y a qué otros roles podría proyectarse (Entrenador de Minibaloncesto, de Formación o de Competencia, Asistente técnico, Preparador físico, Coordinador deportivo, Estadística y scouting).",
+  "lectura_arquetipo": "2-3 oraciones: cómo se ve el arquetipo calculado en ESTE candidato, con evidencia de sus respuestas. Si los datos lo contradicen, dilo.",
+  "etapa_recomendada": "Minibaloncesto, Formación o Competencia (la que mejor le sirve al Club según TODOS los datos), seguida de una oración que lo justifique.",
+  "preguntas_entrevista": ["LISTA de 5 preguntas para la entrevista presencial, concretas y dirigidas a verificar sus brechas y alertas (no genéricas). Puedes pedir que describa un ejercicio o cómo manejaría un caso."],
+  "plan_induccion": ["LISTA de 4 pasos, uno por semana del primer mes si se contrata (ej. 'Semana 1: ...'), centrados en sus brechas."],
+  "alertas": ["LISTA de alertas concretas para Dirección Deportiva (protección de menores, autocontrol, ética, conocimiento). Lista vacía si no hay ninguna."]
+EXTRA : '';
 
             $systemPrompt = <<<PROMPT
 {$ctx['evaluador']} {$ctx['organizacion']}
@@ -153,8 +535,10 @@ Estructura requerida:
   "manejo_presion": "Cómo responde ante urgencias, errores y presión. Si los rasgos situacionales muestran evasión o pasividad, señalarlo directamente.",
   "relaciones_interpersonales": "Relación con pares, superiores, clientes internos. Patrones de comunicación y colaboración.",
   "liderazgo_y_toma_decisiones": "Nivel de autonomía en decisiones, iniciativa, potencial de liderazgo. Honesto sobre limitaciones.",
-  "recomendacion_final": "Recomendación clara: 'Se recomienda', 'Se recomienda con reservas [especificar cuáles]' o 'No se recomienda [razón]'. Incluir 1-2 acciones concretas para {$ctx['destinatario']} si aplica."
+  "recomendacion_final": "Recomendación clara: 'Se recomienda', 'Se recomienda con reservas [especificar cuáles]' o 'No se recomienda [razón]'. Incluir 1-2 acciones concretas para {$ctx['destinatario']} si aplica."{$camposExtra}
 }
+
+Todos los valores son TEXTO en español (cadenas), salvo "puntaje_experiencia" (número o null) y las listas que se piden explícitamente como lista.
 PROMPT;
 
             // El DISC es de elección forzada: los cuatro ejes se reparten los bloques.
@@ -165,43 +549,36 @@ PROMPT;
 Cargo evaluado: {$cargo}
 Área: {$area}
 Propósito de la evaluación: {$ruta}
+Candidato: {$candidato}
 
 {$perfilBloque}
 
 RESULTADOS:
 
-1. COGNITIVO
-   - Score: {$cogScore}/100
+1. PRUEBA DE CONOCIMIENTO / COGNITIVA
+   - Puntaje: {$cogScore}/100
+{$cognitivoDetalle}
 
 2. DISC (perfil de comportamiento)
    - Perfil dominante: {$discPerfil}
    - Reparto de las {$discTotal} elecciones "me describe MÁS" entre los cuatro ejes:
      D (Dominancia) {$discD} · I (Influencia) {$discI} · S (Estabilidad) {$discS} · C (Conciencia) {$discC}
-   - Cómo leerlo: en cada bloque se elige UNA palabra, así que los ejes COMPITEN y suman {$discTotal}. Lo esperable al azar es {$discEsperado} por eje: por encima es un eje ALTO y por debajo, BAJO. Un eje con 3 de 8 ya es alto; no lo leas como "3 sobre 8 = bajo".
+   - Elecciones "me describe MENOS": {$discMenos}
+   - Cómo leerlo: en cada bloque se elige UNA palabra, así que los ejes COMPITEN y suman {$discTotal}. Lo esperable al azar es {$discEsperado} por eje: por encima es un eje ALTO y por debajo, BAJO. Un eje con 3 de 8 ya es alto; no lo leas como "3 sobre 8 = bajo". Un eje muy elegido como MENOS confirma que es bajo.
 
-3. PRUEBA SITUACIONAL (rasgos identificados por cada situación):
+3. PRUEBA SITUACIONAL (situación, respuesta elegida y su lectura):
 {$rasgos}
 
 {$cvBloque}
-
-Recuerda: evalúa estos resultados CONTRA el perfil requerido del cargo y considera la experiencia del CV.
-Genera el informe psicométrico en JSON.
+{$bloqueDeportivo}
+Recuerda: evalúa estos resultados CONTRA el perfil requerido del cargo y considera la experiencia del CV. Cita evidencia concreta (número de situación, tema de la prueba, eje DISC).
+Genera el informe en JSON.
 MSG;
 
             $reporte->update(['payload_ia' => json_encode($payload)]);
 
-            $response = $this->chat($systemPrompt, $userMessage, 0.3, 2000);
-
-            if ($response->failed()) {
-                throw new \Exception('Groq API error: ' . $response->body());
-            }
-
-            $content = $response->json('choices.0.message.content');
+            [$data, $content] = $this->pedirJson($systemPrompt, $userMessage, 0.3, $deportivo ? 3200 : 2000);
             $reporte->update(['respuesta_ia_raw' => $content]);
-
-            // Extraer JSON de la respuesta (puede tener texto extra)
-            preg_match('/\{[\s\S]*\}/u', $content, $matches);
-            $data = json_decode($matches[0] ?? $content, true);
 
             if (! $data) {
                 throw new \Exception('No se pudo parsear JSON de la IA: ' . $content);
@@ -217,15 +594,28 @@ MSG;
             // Pilar 3: diagnóstico conductual por situación — solo tests de cargo. No es fatal.
             $diagnosticos = $esPruebaGeneral ? null : $this->diagnosticosSituacionales($sesion, $area, $cargo, $ctx);
 
-            // Pilar 4: mapa de talento cruzado (determinístico) + interpretación (IA, no-fatal, solo cargo).
-            $mapa = app(MapaTalentoService::class)->calcular(
-                $cogScore !== null ? (int) round($cogScore) : null,
-                ['D' => (int) $discD, 'I' => (int) $discI, 'S' => (int) $discS, 'C' => (int) $discC],
-                $area,
-                $sesion->situacionalRespuestas->pluck('rasgo_personalidad_snapshot')->filter()->values()->all(),
-                $cargo
-            );
-            $interpretacionMapa = $esPruebaGeneral ? null : $this->interpretarMapa($cargo, $mapa, $ctx);
+            // Pilar 4: el mapa ya se calculó arriba; aquí va su interpretación (IA, no-fatal, solo cargo).
+            // En cargos deportivos la interpretación ya viene en el informe principal
+            // (una llamada menos: el límite de Groq es por minuto).
+            $interpretacionMapa = match (true) {
+                $esPruebaGeneral => null,
+                $deportivo       => $this->texto($data['interpretacion_mapa'] ?? null),
+                default          => $this->interpretarMapa($cargo, $mapa, $ctx),
+            };
+
+            // Cargos deportivos: a qué grupos reales del Club podría ir (no-fatal).
+            $asignacion = $deportivo
+                ? $this->asignarEquipos($evaluado, $cargo, $ctx, $porEtapa, $data, $arquetipo)
+                : null;
+            $extras = $deportivo ? array_filter([
+                'arquetipo'            => $arquetipo,
+                'lectura_arquetipo'    => $this->texto($data['lectura_arquetipo'] ?? null),
+                'etapa_recomendada'    => $this->texto($data['etapa_recomendada'] ?? null),
+                'encaje_por_etapa'     => $porEtapa,
+                'preguntas_entrevista' => $this->lista($data['preguntas_entrevista'] ?? null),
+                'plan_induccion'       => $this->lista($data['plan_induccion'] ?? null),
+                'alertas'              => $this->lista($data['alertas'] ?? null),
+            ], fn ($v) => $v !== null) : null;
 
             // Experiencia del CV (0-100 o null): se usa en la compatibilidad y en el
             // cruce HV+Color de la Prueba General.
@@ -249,7 +639,17 @@ MSG;
             $sitComp = $regs->count() > 0 ? max(0, 100 - ($crit / $regs->count() * 100)) : 70;
             $compatibilidad = (int) round(0.40 * $cogComp + 0.35 * $expComp + 0.25 * $sitComp);
 
+            // La IA a veces devuelve listas donde se pidió texto: se normaliza todo
+            // a texto antes de guardar (una lista en una columna de texto rompía el guardado).
+            foreach (['ajuste_competencias', 'analisis_cv', 'aptitud_cargo', 'fortalezas', 'areas_desarrollo',
+                      'estilo_trabajo', 'manejo_presion', 'relaciones_interpersonales',
+                      'liderazgo_y_toma_decisiones', 'recomendacion_final'] as $campo) {
+                $data[$campo] = $this->texto($data[$campo] ?? null);
+            }
+
             $reporte->update([
+                'asignacion_equipos'           => $asignacion,
+                'extras_ia'                    => $extras,
                 'ajuste_competencias'          => $data['ajuste_competencias'] ?? null,
                 'analisis_cv'                  => $data['analisis_cv'] ?? null,
                 'puntaje_experiencia'          => $experiencia,
@@ -331,7 +731,7 @@ PROMPT;
 
             $user = "Cargo: {$cargo}\nÁrea evaluada: {$area}\n\nSITUACIONES RESPONDIDAS:\n\n{$lista}\n\nGenera el arreglo de diagnósticos en JSON.";
 
-            $response = $this->chat($system, $user, 0.3, 2000);
+            $response = $this->chat($system, $user, 0.3, 1800, true, 'low');
 
             if ($response->failed()) {
                 Log::warning('Diagnóstico situacional: Groq falló — ' . $response->status());

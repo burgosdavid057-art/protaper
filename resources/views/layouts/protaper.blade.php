@@ -296,6 +296,7 @@
                     ['admin.cuestionarios',  'admin.cuestionarios*','Cuestionarios'],
                     ['admin.evaluados',      'admin.evaluados*',   'Evaluados'],
                     ['admin.compatibilidad', 'admin.compatibilidad','Compatibilidad'],
+                    ['admin.equipos',        'admin.equipos*',     'Equipos'],
                     ['admin.reportes',       'admin.reportes*',    'Informes'],
                 ];
             @endphp

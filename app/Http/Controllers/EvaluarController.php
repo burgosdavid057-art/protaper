@@ -68,6 +68,19 @@ class EvaluarController extends Controller
             'otros'            => 'nullable|array|max:6',
             'otros.*'          => ['file', 'mimes:pdf,jpg,jpeg,png,docx', 'max:10240'],
             'acepta_terminos'  => 'required|accepted',
+            // Disponibilidad (solo la piden los procesos deportivos). Opcional:
+            // sin ella la IA igual asigna grupos, pero sin saber si le calza el horario.
+            'disponibilidad'          => 'nullable|array',
+            'disponibilidad.dias'     => 'nullable|array',
+            'disponibilidad.dias.*'   => 'integer|between:1,7',
+            'disponibilidad.franjas'  => 'nullable|array',
+            'disponibilidad.franjas.*'=> 'in:' . implode(',', array_keys(\App\Services\EquiposClubService::FRANJAS)),
+            'disponibilidad.sedes'    => 'nullable|array',
+            'disponibilidad.sedes.*'  => 'in:' . implode(',', array_keys(config('equipos.sedes', []))),
+            'disponibilidad.ramas'    => 'nullable|array',
+            'disponibilidad.ramas.*'  => 'in:' . implode(',', \App\Services\EquiposClubService::RAMAS),
+            'disponibilidad.etapas'   => 'nullable|array',
+            'disponibilidad.etapas.*' => 'in:' . implode(',', \App\Services\EquiposClubService::ETAPAS),
         ], [
             'name.required'            => 'El nombre completo es obligatorio.',
             'name.regex'               => 'El nombre solo puede contener letras y espacios.',
@@ -191,6 +204,7 @@ class EvaluarController extends Controller
                     'cedula_path'           => $cedulaPath,
                     'foto_path'             => $fotoPath,
                     'otros_docs'            => $otrosDocs,
+                    'disponibilidad'        => self::disponibilidad($data['disponibilidad'] ?? null),
                 ]);
 
                 $invite->increment('uses');
@@ -218,5 +232,19 @@ class EvaluarController extends Controller
         }
 
         return redirect()->route('evaluacion.inicio');
+    }
+
+    /** Solo las listas con algo marcado; null si no declaró nada. */
+    private static function disponibilidad(?array $d): ?array
+    {
+        $limpia = [];
+        foreach (['dias', 'franjas', 'sedes', 'ramas', 'etapas'] as $k) {
+            $valores = array_values(array_unique(array_filter((array) ($d[$k] ?? []), fn ($v) => $v !== null && $v !== '')));
+            if ($valores !== []) {
+                $limpia[$k] = $k === 'dias' ? array_map('intval', $valores) : $valores;
+            }
+        }
+
+        return $limpia === [] ? null : $limpia;
     }
 }

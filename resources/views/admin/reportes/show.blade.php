@@ -227,6 +227,9 @@
 </div>
 @endif
 
+{{-- Entrenadores: arquetipo, etapa, grupos del Club, entrevista e inducción --}}
+@include('admin.reportes._entrenador')
+
 {{-- Métricas cuantitativas --}}
 <div class="grid-2 mb-2" style="align-items:start;">
     <div class="card">
