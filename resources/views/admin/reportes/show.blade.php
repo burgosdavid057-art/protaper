@@ -229,7 +229,7 @@
             </div>
             @if (!empty($reporte->extras_ia['compat_topada']))
             <div style="font-size:0.8rem; color:var(--rojo); font-weight:600; margin-top:.35rem;">
-                Topada en 35: {{ $reporte->extras_ia['compat_topada'] }} respuesta(s) de riesgo crítico o falta ética, que en cargos con menores son excluyentes.
+                Topada en 35: {{ $reporte->extras_ia['compat_topada'] }} respuesta(s) de riesgo crítico o falta ética (del banco o marcadas así en el diagnóstico), que en cargos con menores son excluyentes.
                 <a href="#ev-situaciones" style="text-decoration:underline;">Ver cuáles</a>
             </div>
             @endif

@@ -411,6 +411,49 @@ class EntrenadorBaloncestoTest extends TestCase
         $this->assertGreaterThanOrEqual($equipos[1]['encaje'], $equipos[0]['encaje']);
     }
 
+    /** Groq simulado cuyo diagnóstico marca con $nivel la situación $orden. */
+    private function fakeDiagnostico(int $orden, string $nivel): void
+    {
+        Http::fake(function ($request) use ($orden, $nivel) {
+            $texto = collect($request->data()['messages'] ?? [])->pluck('content')->join("\n");
+            $contenido = match (true) {
+                str_contains($texto, 'GRUPOS CANDIDATOS') => ['resumen' => 'x', 'equipos' => []],
+                str_contains($texto, 'diagnosticos')      => ['diagnosticos' => [['orden' => $orden, 'nivel_de_alerta' => $nivel]]],
+                default                                   => ['recomendacion_final' => 'x', 'puntaje_experiencia' => 90],
+            };
+
+            return Http::response(['choices' => [['message' => ['content' => json_encode($contenido)]]]], 200);
+        });
+    }
+
+    public function test_la_palabra_criticos_en_una_respuesta_regular_no_topa_la_compatibilidad(): void
+    {
+        $this->sembrar();
+        $this->fakeDiagnostico(1, 'Bajo');
+        $reporte = $this->candidatoCompetencia();
+        $reporte->sesion->situacionalRespuestas()->first()
+            ->update(['rasgo_personalidad_snapshot' => 'Traslada la decisión; le falta mando en los momentos críticos.']);
+
+        app(ReporteIAService::class)->generar($reporte);
+        $reporte->refresh();
+
+        $this->assertGreaterThan(35, $reporte->compatibilidad);
+        $this->assertArrayNotHasKey('compat_topada', $reporte->extras_ia ?? []);
+    }
+
+    public function test_una_alerta_critica_del_diagnostico_topa_la_compatibilidad(): void
+    {
+        $this->sembrar();
+        $this->fakeDiagnostico(3, 'Crítico');
+        $reporte = $this->candidatoCompetencia();
+
+        app(ReporteIAService::class)->generar($reporte);
+        $reporte->refresh();
+
+        $this->assertSame(35, $reporte->compatibilidad);
+        $this->assertSame(1, $reporte->extras_ia['compat_topada']);
+    }
+
     public function test_la_evidencia_marca_la_respuesta_de_riesgo_y_enlaza_la_alerta(): void
     {
         $this->sembrar();

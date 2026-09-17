@@ -658,9 +658,21 @@ MSG;
             $umbral  = max(1, (int) ($perfilDatos['cognitivo_min'] ?? 50));
             $cogComp = $cogScore !== null ? min(100, $cogScore / $umbral * 100) : 50;
             $expComp = $experiencia ?? 50;
-            $regs    = $sesion->situacionalRespuestas->pluck('rasgo_personalidad_snapshot');
-            $crit    = $regs->filter(fn ($r) => Str::contains(Str::lower(Str::ascii((string) $r)), ['critico', 'falta etica', 'grave', 'riesgo critico']))->count();
-            $sitComp = $regs->count() > 0 ? max(0, 100 - ($crit / $regs->count() * 100)) : 70;
+            // Frases completas: con solo "critico" contaba "le falta mando en los
+            // momentos críticos" como una falta grave.
+            $respuestas = $sesion->situacionalRespuestas;
+            $graves  = $respuestas->filter(fn ($r) => preg_match('/\b(riesgo critico|falta etica|grave)\b/', Str::lower(Str::ascii((string) $r->rasgo_personalidad_snapshot))));
+            $ordenes = $graves->toBase()->map(fn ($r) => $r->situacion?->orden)->filter();
+            // En cargos con menores también cuenta lo que el diagnóstico marcó como
+            // crítico (p. ej. minimizar una molestia de un menor): si no, el informe
+            // decía "No se recomienda" con una compatibilidad de 95.
+            if ($deportivo) {
+                $ordenes = $ordenes->merge(collect($diagnosticos ?? [])
+                    ->filter(fn ($d) => Str::lower(Str::ascii((string) ($d['nivel_de_alerta'] ?? ''))) === 'critico')
+                    ->pluck('orden'));
+            }
+            $crit    = max($graves->count(), $ordenes->unique()->count());
+            $sitComp = $respuestas->count() > 0 ? max(0, 100 - ($crit / $respuestas->count() * 100)) : 70;
             $compatibilidad = (int) round(0.40 * $cogComp + 0.35 * $expComp + 0.25 * $sitComp);
             // En cargos con menores, una sola respuesta de riesgo crítico o falta
             // ética es excluyente: la compatibilidad no puede verse alta (antes
