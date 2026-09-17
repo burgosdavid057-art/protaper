@@ -19,7 +19,7 @@ Fecha del traspaso: 2026-06-14
   1. Diseño: primero "muy suave", luego se hizo **neo-brutalista** y lo rechazó, ahora está
      en **moderno-empresarial** (Linear/Stripe/Vercel). **No volver a brutalismo.**
   2. Bugs que llegaron a producción (registro no enviaba, BD bloqueada).
-- El usuario prueba **directamente en su dominio** (`https://davidburgos.dev/protaper`), no en local.
+- El usuario prueba **directamente en su dominio** (`https://davidburgos.dev/rrhhpromesas`), no en local.
 - **Recomendación fuerte para el siguiente turno:** hacer una **corrida manual completa real**
   en el dominio (registrarse de verdad con archivos, hacer las 3 fases, enviar, y abrir el
   informe como admin) ANTES de prometer que algo funciona. Yo NO hice esa corrida completa
@@ -57,10 +57,10 @@ Fecha del traspaso: 2026-06-14
 
 - **SSH:** alias `davidburgos` (`ssh davidburgos`). Hay un warning de post-quantum, es inofensivo.
 - **Ruta de la app en server:** `~/apps/protaper`
-- **Webroot:** symlink `~/httpdocs/protaper` → `~/apps/protaper/public`
-- **URL pública:** `https://davidburgos.dev/protaper`
+- **Webroot:** symlink `~/httpdocs/rrhhpromesas` → `~/apps/protaper/public` (la carpeta de la app sigue llamándose `protaper`)
+- **URL pública:** `https://davidburgos.dev/rrhhpromesas` (desde el 17-sep-2026; `/protaper` redirige con 301 vía `~/httpdocs/protaper/.htaccess`)
 - **PHP CLI server:** `/opt/plesk/php/8.3/bin/php` (el web usa 8.4 FPM)
-- **`APP_URL=https://davidburgos.dev/protaper`, `APP_ENV=production`**
+- **`APP_URL=https://davidburgos.dev/rrhhpromesas`, `SESSION_PATH=/rrhhpromesas`, `APP_ENV=production`**. Admin: `talento@clubpromesas.com` (antes admin@protaper.co; la contraseña no cambió)
 - **NO existe `rsync`** en la máquina local; **no hay deploy por git remoto.** Se despliega
   empaquetando con `tar`, subiendo con `scp` y extrayendo por `ssh`.
 
