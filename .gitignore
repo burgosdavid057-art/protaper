@@ -39,3 +39,6 @@ Thumbs.db
 
 # Manual de uso: se entrega como archivo local (incluye respuestas esperadas; el repo es público).
 /manual/
+
+# Material de trabajo local (demos, capturas, respaldos)
+/scratchpad/
