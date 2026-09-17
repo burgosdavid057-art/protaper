@@ -27,8 +27,8 @@ return [
     'responsable_datos' => env('PORTAL_RESPONSABLE_DATOS', 'Club Deportivo Promesas de Antioquia'),
 
     /*
-    | Vuelta al portal. Vacío = no se pinta el enlace y ProTaper funciona como
-    | app independiente (que es como está hoy en davidburgos.dev/protaper).
+    | Vuelta al portal. Vacío = no se pinta el enlace y la app funciona como
+    | app independiente (hoy vive en davidburgos.dev/rrhhpromesas).
     */
     'url' => env('PORTAL_URL', 'https://clubpromesas.com/club/portal.html'),
 
