@@ -144,6 +144,248 @@ class PerfilCargoService
             'cognitivo_min' => 65,
             'riesgos'       => 'Evitar los conflictos que exigen decisión, tapar las faltas de un entrenador, desorden, cualquier conducta de riesgo con menores (excluyente).',
         ],
+
+        // ── Áreas de apoyo del Club (ámbito `club`) ─────────────────────────
+        'auxiliar administrativo del club' => [
+            'nombre'        => 'Auxiliar administrativo del Club',
+            'ambito'        => 'club',
+            'resumen'       => 'Apoya la operación administrativa del Club Promesas: recaudo de mensualidades, soportes, archivo, inscripciones y atención a familias en la sede.',
+            'competencias'  => [
+                'Orden y precisión con dinero, soportes y registros (bajo margen de error)',
+                'Hojas de cálculo (sumas, filtros, búsquedas) y herramientas ofimáticas',
+                'Atención a familias presencial y por WhatsApp, con calma y claridad',
+                'Manejo confidencial de datos de familias y menores (habeas data)',
+                'Seguimiento de procedimientos y priorización de tareas simultáneas',
+                'Redacción clara de avisos y respuestas',
+            ],
+            'disc_ideal'    => 'Alta C (orden, precisión) y S (constancia, servicio); I media para el trato; D baja-media.',
+            'cognitivo_min' => 55,
+            'riesgos'       => 'Descuido con dinero o soportes, saltarse controles por presión, entregar datos de familias o menores, trato frío o defensivo con los acudientes. Una falta ética con el dinero o con menores es excluyente.',
+        ],
+        'asistente contable y de cartera' => [
+            'nombre'        => 'Asistente contable y de cartera',
+            'ambito'        => 'club',
+            'resumen'       => 'Lleva la cartera de mensualidades, las conciliaciones bancarias, la caja menor y los soportes contables, y apoya a la contadora del Club Promesas (facturación electrónica, pagos a proveedores).',
+            'competencias'  => [
+                'Conciliación bancaria y control de cartera',
+                'Razonamiento numérico (porcentajes, comisiones, recaudo)',
+                'Facturación electrónica y soportes según la DIAN',
+                'Integridad absoluta con el dinero y los registros',
+                'Detección de inconsistencias y reporte oportuno',
+                'Cobro respetuoso a las familias',
+            ],
+            'disc_ideal'    => 'Muy alta C (precisión, normas); S media-alta; D media para cobrar y decidir; I baja-media.',
+            'cognitivo_min' => 65,
+            'riesgos'       => 'Maquillar cifras para cuadrar, encubrir un desvío de dinero, rudeza al cobrar, cognitivo bajo el umbral (riesgo alto en este cargo). Una falta ética con el dinero es excluyente.',
+        ],
+        'recepcion y atencion a familias' => [
+            'nombre'        => 'Recepción y atención a familias',
+            'ambito'        => 'club',
+            'resumen'       => 'Primera cara del Club Promesas en la sede y en los canales de mensajería: informa, recibe inscripciones y pagos, canaliza quejas y controla quién entra y quién recoge a los niños.',
+            'competencias'  => [
+                'Servicio y empatía con familias, incluso molestas',
+                'Comunicación clara, cálida y respetuosa',
+                'Control de acceso y de salida de menores según el protocolo',
+                'Confidencialidad de los datos de familias y menores',
+                'Orden en registros y en el manejo de efectivo',
+                'Saber cuándo escalar un caso a la coordinación',
+            ],
+            'disc_ideal'    => 'Alta S e I (servicio, calidez); C media para el orden; D baja-media.',
+            'cognitivo_min' => 50,
+            'riesgos'       => 'Trato defensivo, entregar información o a un niño a quien no corresponde, comentar datos de familias, desorden con el efectivo. Cualquier conducta de riesgo con menores es excluyente.',
+        ],
+        'coordinador administrativo del club' => [
+            'nombre'        => 'Coordinador administrativo del Club',
+            'ambito'        => 'club',
+            'resumen'       => 'Dirige el área administrativa del Club Promesas: recaudo, pagos, procesos, personal administrativo, proveedores e informes a la Dirección.',
+            'competencias'  => [
+                'Liderazgo de un equipo administrativo',
+                'Planificación, control de procesos y de indicadores (recaudo, cartera)',
+                'Criterio financiero y lectura de cifras',
+                'Integridad y control interno',
+                'Resolución de conflictos con familias y proveedores',
+                'Protección de datos personales (Ley 1581) y de menores',
+            ],
+            'disc_ideal'    => 'D y C altas (decisión con control); S media; I media para negociar.',
+            'cognitivo_min' => 65,
+            'riesgos'       => 'Tapar errores o desvíos del equipo, decidir sin datos, autoritarismo, poca rendición de cuentas. Una falta ética con el dinero o con datos de menores es excluyente.',
+        ],
+        'community manager' => [
+            'nombre'        => 'Community manager',
+            'ambito'        => 'club',
+            'resumen'       => 'Gestiona las redes del Club Promesas y de la Copa Internacional Promesas: contenido diario, comunidad, mensajes y crisis, cuidando siempre la imagen de los menores.',
+            'competencias'  => [
+                'Creación de contenido (Reels, historias, copys) con el estilo de la marca',
+                'Gestión de comunidad y de crisis con serenidad',
+                'Protección de la imagen de menores (autorización de los padres)',
+                'Lectura de métricas de redes (alcance, interacción, crecimiento)',
+                'Redacción y ortografía impecables',
+                'Planificación de un calendario de contenidos',
+            ],
+            'disc_ideal'    => 'Alta I (comunicación, creatividad); S media para sostener la comunidad; C media para el método; D media.',
+            'cognitivo_min' => 55,
+            'riesgos'       => 'Publicar menores sin permiso de los padres, discutir en público, borrar quejas, usar contenido ajeno sin derechos, improvisar sin métricas. Exponer a un menor es excluyente.',
+        ],
+        'disenador grafico y audiovisual' => [
+            'nombre'        => 'Diseñador gráfico y audiovisual',
+            'ambito'        => 'club',
+            'resumen'       => 'Diseña piezas, edita videos y cubre eventos del Club Promesas y de la Copa, respetando el manual de marca y los derechos de imagen.',
+            'competencias'  => [
+                'Diseño gráfico y edición de video para redes',
+                'Respeto del manual de marca (logo, colores, tipografías)',
+                'Creatividad con recursos limitados',
+                'Uso legal de imágenes, música y fuentes (licencias)',
+                'Protección de la imagen de menores',
+                'Cumplimiento de entregas y trabajo con marketing',
+            ],
+            'disc_ideal'    => 'I y C altas (creatividad con detalle); S media; D baja-media.',
+            'cognitivo_min' => 50,
+            'riesgos'       => 'Usar material sin licencia, deformar la marca, publicar o compartir imágenes de menores sin permiso, incumplir entregas. Exponer a un menor es excluyente.',
+        ],
+        'analista de pauta digital' => [
+            'nombre'        => 'Analista de pauta digital',
+            'ambito'        => 'club',
+            'resumen'       => 'Planea, ejecuta y optimiza la pauta del Club Promesas (Meta Ads, Google) para inscripciones, campamentos y la Copa, midiendo de punta a punta.',
+            'competencias'  => [
+                'Métricas de pauta: CTR, CPC, CPA, ROAS, conversión del embudo',
+                'Segmentación, públicos y píxel de conversión',
+                'Análisis de datos y pruebas A/B',
+                'Razonamiento numérico y manejo del presupuesto',
+                'Veracidad publicitaria (Estatuto del Consumidor) y datos personales',
+                'Comunicación de resultados a la Dirección',
+            ],
+            'disc_ideal'    => 'Alta C (análisis) y D (resultados); I media; S media.',
+            'cognitivo_min' => 65,
+            'riesgos'       => 'Gastar sin medir, decidir sin datos, inflar cifras, prometer en anuncios lo que no se cumple, usar bases de datos sin autorización.',
+        ],
+        'coordinador de marketing' => [
+            'nombre'        => 'Coordinador de marketing',
+            'ambito'        => 'club',
+            'resumen'       => 'Lidera la marca, el contenido, la pauta y las alianzas del Club Promesas y de la Copa Internacional Promesas.',
+            'competencias'  => [
+                'Estrategia de marca y de comunicación',
+                'Liderazgo del equipo creativo',
+                'Gestión de la pauta por métricas y presupuesto',
+                'Manejo de crisis y reputación',
+                'Relación con patrocinadores con criterio ético',
+                'Protección de la imagen y los datos de menores',
+            ],
+            'disc_ideal'    => 'I y D altas (convocar y decidir); C media-alta para medir; S media.',
+            'cognitivo_min' => 65,
+            'riesgos'       => 'Aceptar contenido inadecuado para menores por presión de un patrocinador, decidir sin datos, manejo impulsivo de crisis. Exponer a un menor es excluyente.',
+        ],
+        'asesor de experiencias' => [
+            'nombre'        => 'Asesor de experiencias (ventas)',
+            'ambito'        => 'club',
+            'resumen'       => 'Vende los programas del Club Promesas (escuela, campamentos, vacaciones recreativas) a las familias: atiende prospectos, cierra inscripciones y hace seguimiento posventa.',
+            'competencias'  => [
+                'Orientación a la meta y al cierre',
+                'Indagación de necesidades y manejo de objeciones',
+                'Comunicación clara y honesta del valor (sin prometer de más)',
+                'Seguimiento disciplinado en el CRM',
+                'Servicio y posventa con las familias',
+                'Respeto de los datos personales y de la autorización de contacto',
+            ],
+            'disc_ideal'    => 'Alta I (influencia) y D (resultados); S media para el servicio; C media para el seguimiento.',
+            'cognitivo_min' => 50,
+            'riesgos'       => 'Vender con promesas falsas, inflar inscripciones, desprestigiar a la competencia, presionar a las familias, contactar a quien no autorizó. Las faltas éticas son excluyentes.',
+        ],
+        'ejecutivo de eventos y torneos' => [
+            'nombre'        => 'Ejecutivo de eventos y torneos',
+            'ambito'        => 'club',
+            'resumen'       => 'Vende y atiende la Copa Internacional Promesas y los eventos del Club: clubes y delegaciones, hoteles, patrocinadores y logística el día del evento.',
+            'competencias'  => [
+                'Venta consultiva a clubes, delegaciones y patrocinadores',
+                'Servicio y resolución de imprevistos en el evento',
+                'Coordinación con logística, hoteles y el comité del torneo',
+                'Negociación con criterio y cuidado del margen',
+                'Manejo confidencial de datos de delegaciones y menores',
+                'Seguimiento y trazabilidad de compromisos',
+            ],
+            'disc_ideal'    => 'D e I altas (vender y resolver); S media; C media-alta para la logística.',
+            'cognitivo_min' => 55,
+            'riesgos'       => 'Prometer lo que el torneo no incluye, dejar solas a las delegaciones ante un problema, compartir datos de deportistas con terceros. Exponer a un menor es excluyente.',
+        ],
+        'coordinador de experiencias' => [
+            'nombre'        => 'Coordinador de experiencias',
+            'ambito'        => 'club',
+            'resumen'       => 'Dirige el área de experiencias (ventas) del Club Promesas: metas, equipo de asesores, campañas comerciales y servicio posventa.',
+            'competencias'  => [
+                'Liderazgo y seguimiento de un equipo comercial',
+                'Planificación de metas y lectura de indicadores',
+                'Ética comercial: vender sin engañar',
+                'Diseño de ofertas y campañas',
+                'Servicio y retención de familias',
+                'Coordinación con marketing y administración',
+            ],
+            'disc_ideal'    => 'D e I altas; C media para medir; S media.',
+            'cognitivo_min' => 60,
+            'riesgos'       => 'Tolerar promesas falsas por la meta, presión excesiva al equipo, decidir sin datos. Las faltas éticas son excluyentes.',
+        ],
+        'desarrollador de software' => [
+            'nombre'        => 'Desarrollador de software',
+            'ambito'        => 'club',
+            'resumen'       => 'Construye y mantiene los sistemas propios del Club Promesas (CRM, portal de familias y deportistas, ERP de la Copa, pagos en línea, automatizaciones) en PHP/Laravel, JavaScript y SQL.',
+            'competencias'  => [
+                'Programación web (PHP/Laravel, JavaScript) y APIs',
+                'Bases de datos SQL (consultas, joins, índices)',
+                'Seguridad: inyección SQL, XSS, contraseñas, secretos fuera del código',
+                'Git, ramas, revisión de código y pruebas antes de producción',
+                'Protección de datos de menores y familias (Ley 1581)',
+                'Entender la necesidad del usuario antes de construir',
+            ],
+            'disc_ideal'    => 'Alta C (rigor, calidad); S media-alta (constancia); D media para decidir; I media para entender al usuario.',
+            'cognitivo_min' => 65,
+            'riesgos'       => 'Subir a producción sin probar, dejar claves en el repositorio, exponer datos de menores, ocultar errores, construir sin entender la necesidad. Exponer datos de menores es excluyente.',
+        ],
+        'ingeniero de soporte e infraestructura' => [
+            'nombre'        => 'Ingeniero de soporte e infraestructura',
+            'ambito'        => 'club',
+            'resumen'       => 'Mantiene servidores, dominios, correos, respaldos y equipos del Club Promesas, y da soporte a los usuarios de las sedes.',
+            'competencias'  => [
+                'Servidores Linux, DNS, certificados SSL y hosting',
+                'Respaldos (regla 3-2-1) y recuperación ante fallos',
+                'Seguridad: accesos SSH, 2FA, phishing, manejo de credenciales',
+                'Soporte a usuarios con paciencia y método',
+                'Diagnóstico con logs y métricas',
+                'Documentación de procedimientos',
+            ],
+            'disc_ideal'    => 'Alta C (método) y S (servicio, constancia); D media; I media.',
+            'cognitivo_min' => 60,
+            'riesgos'       => 'Parches sin diagnóstico, compartir credenciales, ocultar incidentes, trato impaciente con los usuarios, respaldos sin probar.',
+        ],
+        'analista de datos' => [
+            'nombre'        => 'Analista de datos',
+            'ambito'        => 'club',
+            'resumen'       => 'Convierte los datos del Club Promesas (asistencia, recaudo, inscripciones, rendimiento, pauta) en indicadores y tableros para decidir, sin exponer datos de menores.',
+            'competencias'  => [
+                'SQL y hojas de cálculo avanzadas',
+                'Estadística básica (promedio, mediana, correlación frente a causalidad)',
+                'Visualización y comunicación de hallazgos',
+                'Anonimización y protección de datos de menores',
+                'Rigor y verificación de la calidad del dato',
+                'Entender la pregunta del negocio',
+            ],
+            'disc_ideal'    => 'Muy alta C (análisis); S media; D media; I media para comunicar.',
+            'cognitivo_min' => 65,
+            'riesgos'       => 'Confundir correlación con causa, concluir sin verificar, compartir datos personales de menores con terceros.',
+        ],
+        'lider tecnico de software' => [
+            'nombre'        => 'Líder técnico de software',
+            'ambito'        => 'club',
+            'resumen'       => 'Lidera el equipo de ingeniería del Club Promesas: arquitectura, prioridades, calidad, seguridad y relación con la Dirección.',
+            'competencias'  => [
+                'Arquitectura y decisiones técnicas con criterio',
+                'Liderazgo y desarrollo del equipo',
+                'Seguridad y continuidad del servicio',
+                'Traducir necesidades de la Dirección en entregas',
+                'Gestión de incidentes con transparencia',
+                'Protección de datos de menores y familias',
+            ],
+            'disc_ideal'    => 'D y C altas; I media para negociar con la Dirección; S media.',
+            'cognitivo_min' => 70,
+            'riesgos'       => 'Ceder ante la presión sin advertir los riesgos, ocultar incidentes, culpar al equipo en público, decidir sin datos.',
+        ],
     ];
 
     /**
@@ -165,6 +407,20 @@ class PerfilCargoService
             'ejemplos_roles' => 'Entrenador de Minibaloncesto, Entrenador de Formación, Entrenador de Competencia, Asistente técnico, Preparador físico, Coordinador deportivo, Estadística y scouting',
             'destinatario'   => 'la Dirección Deportiva del Club',
         ],
+        'club' => [
+            'evaluador'      => 'Eres un psicólogo organizacional con 20 años de experiencia en selección de personal para organizaciones deportivas, educativas y de servicios en Colombia.',
+            'organizacion'   => 'Evalúas candidatos para las áreas de apoyo del Club Deportivo Promesas de Antioquia (Medellín): un club formativo de baloncesto con cientos de deportistas —la mayoría MENORES DE EDAD—, campamentos y vacaciones recreativas, y organizador de la Copa Internacional Promesas. Sus áreas de apoyo son Administrativa, Marketing, Experiencias (ventas de programas y eventos) e Ingeniería (sistemas propios: CRM, portal de familias y deportistas, ERP de la Copa, pagos en línea).',
+            'principios'     => [
+                'El Club trabaja con menores de edad: cualquier conducta de riesgo con menores (exponer sus datos o su imagen sin permiso de los padres, facilitar que un adulto esté a solas con un niño, ocultar una señal de riesgo) lleva a "No se recomienda", sea cual sea el cargo. Nómbrala textualmente.',
+                'El Club maneja datos personales de familias y menores (Ley 1581 de 2012, habeas data) y dinero de las familias. La integridad, la confidencialidad y el respeto de los procedimientos son competencias centrales en TODAS las áreas, no un detalle.',
+                'Lee las respuestas en clave del área del cargo: en Administrativa pesa el rigor con el dinero y los soportes; en Marketing, la imagen de los menores, la veracidad y las métricas; en Experiencias (ventas), vender sin engañar y el servicio a las familias; en Ingeniería, la seguridad, probar antes de producción y proteger los datos.',
+                'En el CV valora la formación y la experiencia afines al cargo, las herramientas que nombra (hojas de cálculo, software contable, Meta Ads, CRM, lenguajes y frameworks) y la experiencia en organizaciones de servicio, educativas o deportivas. No infieras habilidades que no aparezcan.',
+                'La prueba de conocimiento mide saberes del área del cargo y razonamiento aplicado. Un puntaje bajo en un tema concreto es una brecha formable; dilo por tema.',
+                'Lee los campos del informe en clave del Club: "estilo_trabajo" = organización y ritmo; "manejo_presion" = cierres de mes, picos de inscripciones, crisis en redes o caídas del sistema; "relaciones_interpersonales" = trato con familias, compañeros, entrenadores, aliados y patrocinadores; "liderazgo_y_toma_decisiones" = autonomía y criterio para decidir.',
+            ],
+            'ejemplos_roles' => 'Auxiliar administrativo, Asistente contable y de cartera, Recepción y atención a familias, Community manager, Diseñador gráfico y audiovisual, Analista de pauta digital, Asesor de experiencias, Ejecutivo de eventos y torneos, Desarrollador de software, Ingeniero de soporte e infraestructura, Analista de datos',
+            'destinatario'   => 'la Dirección del Club',
+        ],
         'empresarial' => [
             'evaluador'      => 'Eres un psicólogo organizacional senior con 20 años de experiencia evaluando talento humano en empresas manufactureras colombianas.',
             'organizacion'   => 'Trabajas para una empresa fabricante de accesorios y lujos para motocicletas, con operación en producción, logística, administrativo, financiero y comercial.',
@@ -176,6 +432,68 @@ class PerfilCargoService
 
     /** Perfiles por área. `deportiv` cubre "Deportiva — Baloncesto" y similares. */
     private static array $porArea = [
+        // Áreas de apoyo del Club. Van primero: "Administrativa (Club)" no debe
+        // caer en el perfil "administrativo" del cliente anterior.
+        'administrativa (club)' => [
+            'nombre'        => 'Administrativa (Club)',
+            'ambito'        => 'club',
+            'resumen'       => 'Cargos administrativos del Club Promesas: recaudo, cartera, soportes, archivo y atención a familias.',
+            'competencias'  => [
+                'Orden y precisión con dinero y soportes',
+                'Herramientas ofimáticas y razonamiento numérico',
+                'Atención a familias con calma y claridad',
+                'Confidencialidad de los datos de familias y menores',
+                'Integridad y respeto de los procedimientos',
+            ],
+            'disc_ideal'    => 'Alta C y S; I media para el trato; D baja-media.',
+            'cognitivo_min' => 55,
+            'riesgos'       => 'Descuido con el dinero, saltarse controles, entregar datos de familias o menores. Una falta ética es excluyente.',
+        ],
+        'marketing' => [
+            'nombre'        => 'Marketing (Club)',
+            'ambito'        => 'club',
+            'resumen'       => 'Cargos de marca, contenido, redes y pauta del Club Promesas y de la Copa Internacional Promesas.',
+            'competencias'  => [
+                'Contenido y comunicación de marca',
+                'Lectura de métricas de redes y de pauta',
+                'Protección de la imagen de menores',
+                'Creatividad con recursos limitados',
+                'Veracidad publicitaria y uso legal de contenido',
+            ],
+            'disc_ideal'    => 'I alta; C media-alta para medir; D media; S media.',
+            'cognitivo_min' => 55,
+            'riesgos'       => 'Publicar menores sin permiso, discutir en público, contenido ajeno sin derechos, decidir sin métricas. Exponer a un menor es excluyente.',
+        ],
+        'experiencias' => [
+            'nombre'        => 'Experiencias / ventas (Club)',
+            'ambito'        => 'club',
+            'resumen'       => 'Cargos de venta y atención de los programas y eventos del Club Promesas: escuela, campamentos, vacaciones y la Copa.',
+            'competencias'  => [
+                'Orientación a la meta y al cierre',
+                'Manejo de objeciones y comunicación honesta del valor',
+                'Servicio y posventa con las familias',
+                'Seguimiento disciplinado en el CRM',
+                'Respeto de los datos personales y del protocolo con menores',
+            ],
+            'disc_ideal'    => 'I y D altas; S media; C media.',
+            'cognitivo_min' => 50,
+            'riesgos'       => 'Promesas falsas, inflar cifras, presionar a las familias. Las faltas éticas son excluyentes.',
+        ],
+        'ingenieria' => [
+            'nombre'        => 'Ingeniería (Club)',
+            'ambito'        => 'club',
+            'resumen'       => 'Cargos de software, infraestructura y datos de los sistemas propios del Club Promesas.',
+            'competencias'  => [
+                'Programación, bases de datos o infraestructura según el cargo',
+                'Seguridad de la información y manejo de credenciales',
+                'Pruebas antes de producción y control de versiones',
+                'Protección de datos de menores y familias',
+                'Diagnóstico con evidencia y comunicación de incidentes',
+            ],
+            'disc_ideal'    => 'C alta; S media-alta; D media; I media.',
+            'cognitivo_min' => 65,
+            'riesgos'       => 'Producción sin pruebas, claves expuestas, ocultar incidentes, exponer datos de menores (excluyente).',
+        ],
         'deportiv' => [
             'nombre'        => 'Deportiva (baloncesto)',
             'ambito'        => 'deportivo',
@@ -307,14 +625,32 @@ class PerfilCargoService
      */
     public function contexto(?string $area, ?string $cargo = null): array
     {
-        $ambito = $this->resolver($area, $cargo)['ambito'] ?? 'empresarial';
+        return self::$ambitos[$this->ambito($area, $cargo)] ?? self::$ambitos['empresarial'];
+    }
 
-        return self::$ambitos[$ambito] ?? self::$ambitos['empresarial'];
+    public function ambito(?string $area, ?string $cargo = null): string
+    {
+        return $this->resolver($area, $cargo)['ambito'] ?? 'empresarial';
     }
 
     public function esDeportivo(?string $area, ?string $cargo = null): bool
     {
-        return ($this->resolver($area, $cargo)['ambito'] ?? null) === 'deportivo';
+        return $this->ambito($area, $cargo) === 'deportivo';
+    }
+
+    /** Áreas de apoyo del Club (administrativa, marketing, experiencias, ingeniería). */
+    public function esClub(?string $area, ?string $cargo = null): bool
+    {
+        return $this->ambito($area, $cargo) === 'club';
+    }
+
+    /**
+     * Cargos donde el Club responde por menores: entrenadores y áreas de apoyo.
+     * Ahí una falta ética o de riesgo crítico es excluyente.
+     */
+    public function conMenores(?string $area, ?string $cargo = null): bool
+    {
+        return in_array($this->ambito($area, $cargo), ['deportivo', 'club'], true);
     }
 
     /** Bloque de texto listo para inyectar en el prompt de la IA. */

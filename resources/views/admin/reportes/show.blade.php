@@ -64,7 +64,7 @@
         <h1 style="font-size:1.4rem; font-weight:900; letter-spacing:-0.02em; margin:0.25rem 0 0;">Informe Psicométrico</h1>
         <p style="color:var(--gris-texto); font-size:0.85rem; margin-top:0.2rem;">
             {{ $user->name }} &mdash; {{ $evaluado->cargo }} / {{ $evaluado->area }}
-            &mdash; CC {{ $evaluado->cedula }}
+            &mdash; {{ $evaluado->tipo_documento ?? 'CC' }} {{ $evaluado->cedula }}
         </p>
     </div>
     <div style="display:flex; gap:0.5rem; flex-wrap:wrap; align-items:center;">
@@ -203,6 +203,9 @@
 </div>
 @endif
 
+{{-- Antecedentes (Policía, Procuraduría, Contraloría, REDAM, Ley 1918) --}}
+@include('admin.reportes._antecedentes')
+
 {{-- Compatibilidad con el cargo --}}
 @if(!is_null($reporte->compatibilidad))
 @php
@@ -238,8 +241,14 @@
 </div>
 @endif
 
-{{-- Entrenadores: arquetipo, etapa, grupos del Club, entrevista e inducción --}}
-@include('admin.reportes._entrenador')
+{{-- Entrenadores: arquetipo, etapa, grupos del Club, entrevista e inducción.
+     Áreas de apoyo del Club: alertas, entrevista e inducción. --}}
+@php $ambitoInforme = app(\App\Services\PerfilCargoService::class)->ambito($reporte->sesion?->evaluado?->area, $reporte->sesion?->evaluado?->cargo); @endphp
+@if ($ambitoInforme === 'club')
+    @include('admin.reportes._club')
+@else
+    @include('admin.reportes._entrenador')
+@endif
 
 {{-- Métricas cuantitativas --}}
 <div class="grid-2 mb-2" style="align-items:start;">

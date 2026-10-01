@@ -75,9 +75,23 @@
             <p class="section-title">Datos personales y de contacto</p>
             <div class="grid-3">
                 <div class="form-group">
-                    <label class="form-label">Número de cédula *</label>
-                    <input type="text" name="cedula" value="{{ old('cedula') }}" class="form-input" inputmode="numeric" maxlength="15" placeholder="Solo números" required>
+                    <label class="form-label">Tipo de documento *</label>
+                    <select name="tipo_documento" class="form-input" required>
+                        @foreach (\App\Models\Evaluado::TIPOS_DOCUMENTO as $valor => $etiqueta)
+                            <option value="{{ $valor }}" @selected(old('tipo_documento', 'CC') === $valor)>{{ $etiqueta }}</option>
+                        @endforeach
+                    </select>
+                    <span class="form-error" id="err-tipo_documento"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Número de documento *</label>
+                    <input type="text" name="cedula" value="{{ old('cedula') }}" class="form-input" maxlength="15" placeholder="Sin puntos ni espacios" required>
                     <span class="form-error" id="err-cedula"></span>
+                </div>
+                <div class="form-group">
+                    <label class="form-label">Fecha de expedición del documento *</label>
+                    <input type="date" name="fecha_expedicion" value="{{ old('fecha_expedicion') }}" class="form-input" required>
+                    <span class="form-error" id="err-fecha_expedicion"></span>
                 </div>
                 <div class="form-group">
                     <label class="form-label">Fecha de nacimiento *</label>
@@ -163,7 +177,7 @@
 
                 {{-- Cédula --}}
                 <div class="form-group reg-doc" id="doc-cedula_doc">
-                    <label class="form-label">Cédula de ciudadanía *</label>
+                    <label class="form-label">Documento de identidad (foto o PDF) *</label>
                     <label class="file-upload-label" id="drop-cedula_doc">
                         <span class="fu-icon"></span>
                         <span>Seleccionar PDF o imagen</span>
@@ -223,6 +237,19 @@
                 </label>
             </div>
             <span class="form-error" id="err-acepta_terminos"></span>
+
+            <div class="form-group" style="display:flex; align-items:flex-start; gap:0.75rem; margin:1rem 0 0;">
+                <input type="checkbox" name="autoriza_antecedentes" id="autoriza_antecedentes" value="1"
+                    style="margin-top:3px; accent-color:var(--texto); width:18px; height:18px; flex-shrink:0;" required>
+                <label for="autoriza_antecedentes" style="font-size:0.9rem; cursor:pointer; line-height:1.5;">
+                    Autorizo a <strong>{{ config('portal.responsable_datos') }}</strong> a consultar mis antecedentes judiciales
+                    (Policía Nacional), disciplinarios (Procuraduría), fiscales (Contraloría), el Registro de Deudores
+                    Alimentarios Morosos (REDAM) y el registro de inhabilidades por delitos sexuales contra menores
+                    (Ley 1918 de 2018), únicamente para este proceso de selección. El Club trabaja con menores de edad
+                    y esta verificación es obligatoria.
+                </label>
+            </div>
+            <span class="form-error" id="err-autoriza_antecedentes"></span>
         </div>
 
         <button type="submit" class="btn-primary btn-block" id="btn-registro" style="padding:0.9rem; font-size:1rem;">

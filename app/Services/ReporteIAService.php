@@ -192,7 +192,7 @@ class ReporteIAService
         'primeros_auxilios' => 'Primeros auxilios',
         'fisiologia'        => 'Fisiología del ejercicio',
         'salud'             => 'Salud del deportista',
-    ];
+    ] + EvidenciaReporteService::TEMAS_CLUB;
 
     /** Aciertos por tema de la prueba, tiempo y preguntas sin responder. */
     private function detalleCognitivo($sesion, $evaluado): string
@@ -471,6 +471,10 @@ PROMPT;
                 ->map(fn ($p, $i) => ($i + 10) . '. ' . $p)
                 ->join("\n");
             $deportivo = $perfilCargo->esDeportivo($area, $cargo);
+            // Áreas de apoyo del Club: mismo informe ampliado que entrenadores,
+            // sin etapas ni grupos.
+            $club = $perfilCargo->esClub($area, $cargo);
+            $ampliado = $deportivo || $club;
 
             // Mapa de talento (determinístico) ANTES de la IA: así el informe
             // principal ya conoce el arquetipo y el encaje por etapa.
@@ -494,6 +498,10 @@ PROMPT;
                     . "   - Competencias de cancha (0-100): {$mapaTxt}\n"
                     . "   - Encaje por etapa: {$etapasTxt}\n"
                     . '   - Arquetipo: ' . ($arquetipo ? "{$arquetipo['nombre']} — {$arquetipo['lema']}" : 'sin definir') . "\n";
+            } elseif ($club) {
+                $mapaTxt = collect($mapa)->map(fn ($v, $k) => (MapaTalentoService::COLORES_CLUB[$k][0] ?? $k) . " {$v}")->join(' · ');
+                $bloqueDeportivo = "\n5. LECTURA DETERMINÍSTICA (calculada, no inventada)\n"
+                    . "   - Competencias del Club (0-100): {$mapaTxt}\n";
             }
 
             // Texto del CV (si se puede extraer) para que la IA valore la experiencia.
@@ -529,6 +537,16 @@ PROMPT;
   "plan_induccion": ["LISTA de 4 pasos, uno por semana del primer mes si se contrata (ej. 'Semana 1: ...'), centrados en sus brechas."],
   "alertas": ["LISTA de alertas concretas para Dirección Deportiva (protección de menores, autocontrol, ética, conocimiento). Lista vacía si no hay ninguna."]
 EXTRA : '';
+            if ($club) {
+                $roles = $ctx['ejemplos_roles'];
+                $camposExtra = <<<EXTRA
+,
+  "interpretacion_mapa": "Máximo 4 líneas sobre las competencias del Club: las 2 más altas y si coinciden con el cargo, un talento oculto si lo hay, y a qué otros roles del Club podría proyectarse ({$roles}).",
+  "preguntas_entrevista": ["LISTA de 5 preguntas para la entrevista presencial, concretas y dirigidas a verificar sus brechas y alertas (no genéricas). Pide casos reales: qué hizo, cómo y con qué resultado, o una prueba práctica corta del cargo."],
+  "plan_induccion": ["LISTA de 4 pasos, uno por semana del primer mes si se contrata (ej. 'Semana 1: ...'), centrados en sus brechas y en los procedimientos del Club (datos personales, protocolo con menores, manejo del dinero o de los sistemas según el cargo)."],
+  "alertas": ["LISTA de alertas concretas para la Dirección del Club (protección de menores y de datos, integridad, manejo del dinero, seguridad de la información, conocimiento del cargo). Lista vacía si no hay ninguna."]
+EXTRA;
+            }
 
             $systemPrompt = <<<PROMPT
 {$ctx['evaluador']} {$ctx['organizacion']}
@@ -601,7 +619,7 @@ MSG;
 
             $reporte->update(['payload_ia' => json_encode($payload)]);
 
-            [$data, $content] = $this->pedirJson($systemPrompt, $userMessage, 0.3, $deportivo ? 3200 : 2000);
+            [$data, $content] = $this->pedirJson($systemPrompt, $userMessage, 0.3, $ampliado ? 3200 : 2000);
             $reporte->update(['respuesta_ia_raw' => $content]);
 
             if (! $data) {
@@ -619,11 +637,11 @@ MSG;
             $diagnosticos = $esPruebaGeneral ? null : $this->diagnosticosSituacionales($sesion, $area, $cargo, $ctx);
 
             // Pilar 4: el mapa ya se calculó arriba; aquí va su interpretación (IA, no-fatal, solo cargo).
-            // En cargos deportivos la interpretación ya viene en el informe principal
-            // (una llamada menos: el límite de Groq es por minuto).
+            // En cargos deportivos y del Club la interpretación ya viene en el informe
+            // principal (una llamada menos: el límite de Groq es por minuto).
             $interpretacionMapa = match (true) {
                 $esPruebaGeneral => null,
-                $deportivo       => $this->texto($data['interpretacion_mapa'] ?? null),
+                $ampliado        => $this->texto($data['interpretacion_mapa'] ?? null),
                 default          => $this->interpretarMapa($cargo, $mapa, $ctx),
             };
 
@@ -640,6 +658,13 @@ MSG;
                 'plan_induccion'       => $this->lista($data['plan_induccion'] ?? null),
                 'alertas'              => $this->lista($data['alertas'] ?? null),
             ], fn ($v) => $v !== null) : null;
+            if ($club) {
+                $extras = array_filter([
+                    'preguntas_entrevista' => $this->lista($data['preguntas_entrevista'] ?? null),
+                    'plan_induccion'       => $this->lista($data['plan_induccion'] ?? null),
+                    'alertas'              => $this->lista($data['alertas'] ?? null),
+                ], fn ($v) => $v !== null);
+            }
 
             // Experiencia del CV (0-100 o null): se usa en la compatibilidad y en el
             // cruce HV+Color de la Prueba General.
@@ -666,7 +691,7 @@ MSG;
             // En cargos con menores también cuenta lo que el diagnóstico marcó como
             // crítico (p. ej. minimizar una molestia de un menor): si no, el informe
             // decía "No se recomienda" con una compatibilidad de 95.
-            if ($deportivo) {
+            if ($ampliado) {
                 $ordenes = $ordenes->merge(collect($diagnosticos ?? [])
                     ->filter(fn ($d) => Str::lower(Str::ascii((string) ($d['nivel_de_alerta'] ?? ''))) === 'critico')
                     ->pluck('orden'));
@@ -677,7 +702,7 @@ MSG;
             // En cargos con menores, una sola respuesta de riesgo crítico o falta
             // ética es excluyente: la compatibilidad no puede verse alta (antes
             // un "No se recomienda" podía salir con 79).
-            if ($deportivo && $crit > 0 && $compatibilidad > 35) {
+            if ($ampliado && $crit > 0 && $compatibilidad > 35) {
                 $compatibilidad = 35;
                 $extras['compat_topada'] = $crit;
             }

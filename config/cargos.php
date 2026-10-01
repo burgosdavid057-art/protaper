@@ -10,8 +10,9 @@
 |
 | Nota: la IA evalúa por CARGO y, si no lo reconoce, por ÁREA (ver
 | PerfilCargoService). Los cargos de "Deportiva — Baloncesto" tienen perfil
-| propio y deben escribirse igual que aquí para que la IA los reconozca.
-| Las demás áreas vienen del cliente anterior (planta de manufactura).
+| propio y deben escribirse igual que aquí para que la IA los reconozca; lo
+| mismo los de las áreas de apoyo del Club (Administrativa, Marketing,
+| Experiencias e Ingeniería). Las demás áreas vienen del cliente anterior.
 */
 
 return [
@@ -25,6 +26,31 @@ return [
             'Preparador físico',
             'Coordinador deportivo de baloncesto',
         ],
+        // Áreas de apoyo del Club (ámbito `club` en PerfilCargoService).
+        'Administrativa (Club)' => [
+            'Auxiliar administrativo del Club',
+            'Asistente contable y de cartera',
+            'Recepción y atención a familias',
+            'Coordinador administrativo del Club',
+        ],
+        'Marketing' => [
+            'Community manager',
+            'Diseñador gráfico y audiovisual',
+            'Analista de pauta digital',
+            'Coordinador de marketing',
+        ],
+        'Experiencias (ventas)' => [
+            'Asesor de experiencias',
+            'Ejecutivo de eventos y torneos',
+            'Coordinador de experiencias',
+        ],
+        'Ingeniería' => [
+            'Desarrollador de software',
+            'Ingeniero de soporte e infraestructura',
+            'Analista de datos',
+            'Líder técnico de software',
+        ],
+        // Áreas del cliente anterior (planta de accesorios para moto).
         'Logística' => [
             'Auxiliar de bodega',
             'Auxiliar de logística',

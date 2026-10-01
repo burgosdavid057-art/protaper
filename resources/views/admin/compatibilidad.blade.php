@@ -59,7 +59,7 @@
                         <span style="font-weight:700; font-size:1rem;">{{ $u->name ?? 'Candidato' }}</span>
                         @if($esTop && $rank === 1)<span class="badge badge-verde">Mejor candidato</span>@elseif($esTop)<span class="badge badge-amarillo">Top {{ $rank }}</span>@endif
                     </div>
-                    <div style="font-size:0.8rem; color:var(--texto-3); margin:0.1rem 0 0.6rem;">{{ $e->cargo }} · {{ $e->area }} @if($e->cedula)· CC {{ $e->cedula }}@endif</div>
+                    <div style="font-size:0.8rem; color:var(--texto-3); margin:0.1rem 0 0.6rem;">{{ $e->cargo }} · {{ $e->area }} @if($e->cedula)· {{ $e->tipo_documento ?? 'CC' }} {{ $e->cedula }}@endif</div>
 
                     @if($r && $r->estado === 'completed')
                         <div style="display:flex; gap:0.5rem; flex-wrap:wrap; margin-bottom:0.6rem;">

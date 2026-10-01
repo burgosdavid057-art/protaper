@@ -44,6 +44,21 @@ class MapaTalentoService
     ];
 
     /**
+     * Las 8 competencias de las ÁREAS DE APOYO del Club (administrativa,
+     * marketing, experiencias e ingeniería).
+     */
+    public const COLORES_CLUB = [
+        'Servicio_Familias'   => ['Servicio a familias y clientes', '#067647'],
+        'Comunicacion'        => ['Comunicación', '#DC6803'],
+        'Organizacion_Metodo' => ['Organización y método', '#CA8A04'],
+        'Analisis_Criterio'   => ['Análisis y criterio', '#175CD3'],
+        'Creatividad_Mejora'  => ['Creatividad y mejora', '#0E9384'],
+        'Resultados'          => ['Orientación a resultados', '#D92D20'],
+        'Trabajo_Equipo'      => ['Trabajo en equipo', '#7A35B5'],
+        'Etica_Datos'         => ['Ética, datos y protección de menores', '#475467'],
+    ];
+
+    /**
      * Definiciones [etiqueta, color] de un mapa ya guardado. Se deducen por las
      * claves, así un informe viejo se sigue mostrando con las suyas.
      *
@@ -52,9 +67,21 @@ class MapaTalentoService
      */
     public static function definiciones(array $mapa): array
     {
-        return array_intersect_key(self::COLORES_DEPORTIVO, $mapa) !== []
-            ? self::COLORES_DEPORTIVO
-            : self::COLORES;
+        return match (true) {
+            array_intersect_key(self::COLORES_DEPORTIVO, $mapa) !== [] => self::COLORES_DEPORTIVO,
+            array_intersect_key(self::COLORES_CLUB, $mapa) !== []      => self::COLORES_CLUB,
+            default                                                     => self::COLORES,
+        };
+    }
+
+    /** Reglas del mapa según el ámbito del cargo (null = mapa de empresa, sin desglose). */
+    public static function reglasDe(string $ambito): ?array
+    {
+        return match ($ambito) {
+            'deportivo' => self::REGLAS_DEPORTIVO,
+            'club'      => self::REGLAS_CLUB,
+            default     => null,
+        };
     }
 
     /**
@@ -64,8 +91,9 @@ class MapaTalentoService
      */
     public function calcular(?int $cognitivo, array $disc, ?string $area, array $registros, ?string $cargo = null): array
     {
-        if (app(PerfilCargoService::class)->esDeportivo($area, $cargo)) {
-            return $this->calcularDeportivo($cognitivo, $disc, $registros);
+        $reglas = self::reglasDe(app(PerfilCargoService::class)->ambito($area, $cargo));
+        if ($reglas !== null) {
+            return array_map(fn ($e) => $e['total'], self::explicar($reglas, $cognitivo, $disc, $registros));
         }
 
         $cog = max(0, min(100, (int) ($cognitivo ?? 0)));
@@ -102,23 +130,13 @@ class MapaTalentoService
     /**
      * Mapa de un entrenador. Misma idea que el de empresa —mezclar las señales
      * que sí hay—, con palabras clave de cancha. Los registros situacionales
-     * los escribe EntrenadorBaloncestoSeeder usando a propósito estas palabras:
-     * si cambias unas, revisa las otras.
+     * los escribe Entrenadores\Bancos usando a propósito estas palabras: si
+     * cambias unas, revisa las otras.
      *
      * `Proteccion_Etica` descuenta DOS veces el % de respuestas de riesgo
      * crítico: en esta competencia una sola respuesta así pesa mucho.
      *
-     * @param array{D:int,I:int,S:int,C:int} $disc
-     * @param string[] $registros
-     * @return array<string,int>
-     */
-    private function calcularDeportivo(?int $cognitivo, array $disc, array $registros): array
-    {
-        return array_map(fn ($e) => $e['total'], self::explicarDeportivo($cognitivo, $disc, $registros));
-    }
-
-    /**
-     * Reglas del mapa deportivo. Cada competencia suma partes:
+     * Cada competencia suma partes:
      *   ['disc', eje, peso]       → peso × eje DISC (escalado ×2, tope 100)
      *   ['cog', peso]             → peso × prueba de conocimiento
      *   ['resp', claves, peso]    → peso × % de respuestas con esas palabras
@@ -137,6 +155,23 @@ class MapaTalentoService
         'Proteccion_Etica'      => [['disc', 'C', 0.4], ['base', 60], ['riesgo', ['riesgo critico', 'falta etica'], -2.0]],
     ];
 
+    /**
+     * Reglas del mapa de las áreas de apoyo del Club. Las palabras clave las
+     * usan a propósito las opciones buenas de Club\Bancos (y las evitan las
+     * malas): si cambias unas, revisa las otras.
+     */
+    public const REGLAS_CLUB = [
+        'Servicio_Familias'   => [['disc', 'S', 0.3], ['resp', ['servicio', 'familia', 'cliente', 'empat'], 0.7]],
+        'Comunicacion'        => [['disc', 'I', 0.4], ['resp', ['comunica', 'claridad', 'transparen', 'escucha'], 0.6]],
+        'Organizacion_Metodo' => [['disc', 'C', 0.4], ['cog', 0.2], ['resp', ['organiza', 'planific', 'metodo', 'procedimiento', 'trazab'], 0.4]],
+        'Analisis_Criterio'   => [['cog', 0.6], ['resp', ['analiza', 'metrica', 'evidencia', 'criterio'], 0.4]],
+        'Creatividad_Mejora'  => [['disc', 'I', 0.3], ['resp', ['creativ', 'innova', 'propuesta', 'mejora'], 0.7]],
+        'Resultados'          => [['disc', 'D', 0.4], ['resp', ['resultado', 'cierre', 'iniciativa', 'proactiv'], 0.6]],
+        'Trabajo_Equipo'      => [['disc', 'S', 0.3], ['resp', ['colabora', 'coordina', 'trabajo en equipo'], 0.7]],
+        // Igual que en entrenadores: una respuesta de riesgo en 8 descuenta 50.
+        'Etica_Datos'         => [['disc', 'C', 0.3], ['base', 50], ['resp', ['confidencial', 'habeas data', 'autorizaci', 'proteccion de datos', 'integridad'], 0.3], ['riesgo', ['riesgo critico', 'falta etica'], -2.0]],
+    ];
+
     private const EJES = ['D' => 'Dominancia', 'I' => 'Influencia', 'S' => 'Estabilidad', 'C' => 'Conciencia'];
 
     /**
@@ -148,6 +183,18 @@ class MapaTalentoService
      * @return array<string, array{total:int, partes:array<int,array{texto:string, puntos:float, situaciones?:array}>}>
      */
     public static function explicarDeportivo(?int $cognitivo, array $disc, array $registros): array
+    {
+        return self::explicar(self::REGLAS_DEPORTIVO, $cognitivo, $disc, $registros);
+    }
+
+    /**
+     * Desglose de un mapa con reglas (REGLAS_DEPORTIVO o REGLAS_CLUB).
+     *
+     * @param array{D:int,I:int,S:int,C:int} $disc
+     * @param array<int|string,string> $registros
+     * @return array<string, array{total:int, partes:array<int,array{texto:string, puntos:float, situaciones?:array}>}>
+     */
+    public static function explicar(array $reglasMapa, ?int $cognitivo, array $disc, array $registros): array
     {
         $cog = max(0, min(100, (int) ($cognitivo ?? 0)));
         $discTotal = array_sum([$disc['D'] ?? 0, $disc['I'] ?? 0, $disc['S'] ?? 0, $disc['C'] ?? 0]);
@@ -166,7 +213,7 @@ class MapaTalentoService
         };
 
         $salida = [];
-        foreach (self::REGLAS_DEPORTIVO as $clave => $reglas) {
+        foreach ($reglasMapa as $clave => $reglas) {
             $partes = [];
             foreach ($reglas as $regla) {
                 switch ($regla[0]) {

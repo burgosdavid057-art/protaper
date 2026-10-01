@@ -6,6 +6,7 @@ use App\Models\CognitivoPregunta;
 use App\Models\DiscBloque;
 use App\Models\ReportePsicometrico;
 use App\Models\SituacionalSituacion;
+use Database\Seeders\ClubAreasSeeder;
 use Database\Seeders\EntrenadorBaloncestoSeeder;
 use Illuminate\Support\Str;
 
@@ -29,6 +30,26 @@ class EvidenciaReporteService
         'razonamiento_verbal'   => 'Razonamiento verbal',
     ];
 
+    /** Temas de las pruebas de conocimiento de las áreas del Club (Club\Bancos). */
+    public const TEMAS_CLUB = [
+        'contabilidad'      => 'Contabilidad y cartera',
+        'ofimatica'         => 'Hojas de cálculo',
+        'normativa'         => 'Normativa (datos, consumidor, DIAN)',
+        'servicio'          => 'Servicio a familias',
+        'redaccion'         => 'Redacción',
+        'metricas'          => 'Métricas de pauta',
+        'marketing_digital' => 'Marketing digital',
+        'contenido'         => 'Contenido y marca',
+        'ventas'            => 'Ventas',
+        'negociacion'       => 'Negociación',
+        'seguridad'         => 'Seguridad de la información',
+        'programacion'      => 'Programación',
+        'bases_datos'       => 'Bases de datos',
+        'infraestructura'   => 'Infraestructura',
+        'datos'             => 'Análisis de datos',
+        'soporte'           => 'Soporte a usuarios',
+    ];
+
     public const TIEMPO_FASE1 = 360;
 
     public function construir(ReportePsicometrico $reporte): array
@@ -41,15 +62,17 @@ class EvidenciaReporteService
         ])->first();
         $invite = $sesion?->evaluado?->inviteLink;
 
-        $situaciones = $this->situaciones($reporte, $sesion, $invite);
-        $deportivo = app(PerfilCargoService::class)->esDeportivo($sesion?->evaluado?->area, $sesion?->evaluado?->cargo);
+        $ambito = app(PerfilCargoService::class)->ambito($sesion?->evaluado?->area, $sesion?->evaluado?->cargo);
+        $situaciones = $this->situaciones($reporte, $sesion, $invite, $ambito);
+        $reglas = MapaTalentoService::reglasDe($ambito);
 
         return [
             'cognitivo'   => $this->cognitivo($sesion, $invite),
             'disc'        => $this->disc($sesion, $invite),
             'situaciones' => $situaciones,
-            'mapa'        => $deportivo && $reporte->score_cognitivo !== null
-                ? MapaTalentoService::explicarDeportivo(
+            'mapa'        => $reglas !== null && $reporte->score_cognitivo !== null
+                ? MapaTalentoService::explicar(
+                    $reglas,
                     (int) round($reporte->score_cognitivo),
                     ['D' => (int) $reporte->disc_d, 'I' => (int) $reporte->disc_i, 'S' => (int) $reporte->disc_s, 'C' => (int) $reporte->disc_c],
                     collect($situaciones['items'] ?? [])->mapWithKeys(fn ($s) => [$s['orden'] => $s['lectura']])->all()
@@ -75,7 +98,7 @@ class EvidenciaReporteService
 
             return [
                 'orden'          => $p->orden,
-                'tema'           => self::TEMAS[$p->categoria] ?? ucfirst(str_replace('_', ' ', (string) ($p->categoria ?: 'general'))),
+                'tema'           => (self::TEMAS + self::TEMAS_CLUB)[$p->categoria] ?? ucfirst(str_replace('_', ' ', (string) ($p->categoria ?: 'general'))),
                 'enunciado'      => $p->enunciado,
                 'dada'           => $dada,
                 'dada_texto'     => $dada ? $p->{'opcion_' . strtolower($dada)} : null,
@@ -167,7 +190,7 @@ class EvidenciaReporteService
         ];
     }
 
-    private function situaciones(ReportePsicometrico $reporte, $sesion, $invite): ?array
+    private function situaciones(ReportePsicometrico $reporte, $sesion, $invite, string $ambito = 'deportivo'): ?array
     {
         $respuestas = $sesion?->situacionalRespuestas ?? collect();
         if ($respuestas->isEmpty()) {
@@ -178,8 +201,9 @@ class EvidenciaReporteService
         $situaciones = SituacionalSituacion::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))
             ->with('opciones')->orderBy('orden')->get()->keyBy('id');
 
-        // Cuál era la mejor respuesta: solo se sabe en los cuestionarios del banco de entrenadores.
-        $mejores = EntrenadorBaloncestoSeeder::mejores()[$invite?->cuestionarioSituacional?->nombre ?? ''] ?? null;
+        // Cuál era la mejor respuesta: solo se sabe en los cuestionarios de los bancos
+        // (entrenadores y áreas del Club), no en los que se crean desde el panel.
+        $mejores = (EntrenadorBaloncestoSeeder::mejores() + ClubAreasSeeder::mejores())[$invite?->cuestionarioSituacional?->nombre ?? ''] ?? null;
         $diagnosticos = collect($reporte->diagnosticos_situacionales ?? [])->keyBy(fn ($d) => (int) ($d['orden'] ?? 0));
 
         $items = [];
@@ -207,7 +231,7 @@ class EvidenciaReporteService
                 'mejor'       => $mejor,
                 'clase'       => $clase,
                 'lectura'     => $lectura,
-                'suma_a'      => self::competenciasQueSuma($lectura),
+                'suma_a'      => self::competenciasQueSuma($lectura, $ambito),
                 'diagnostico' => $diagnosticos->get($s->orden),
                 'opciones'    => $s->opciones->sortBy('letra')->map(fn ($o) => [
                     'letra'   => $o->letra,
@@ -238,19 +262,24 @@ class EvidenciaReporteService
         return (bool) preg_match('/riesgo critico|falta etica/', Str::lower(Str::ascii($lectura)));
     }
 
-    /** Competencias del mapa deportivo a las que suma una lectura (por sus palabras clave). */
-    public static function competenciasQueSuma(string $lectura): array
+    /** Competencias del mapa (deportivo o del Club) a las que suma una lectura, por sus palabras clave. */
+    public static function competenciasQueSuma(string $lectura, string $ambito = 'deportivo'): array
     {
+        $reglasMapa = MapaTalentoService::reglasDe($ambito);
+        if ($reglasMapa === null) {
+            return [];
+        }
+        $etiquetas = $ambito === 'club' ? MapaTalentoService::COLORES_CLUB : MapaTalentoService::COLORES_DEPORTIVO;
         $r = Str::lower(Str::ascii($lectura));
         $nombres = [];
-        foreach (MapaTalentoService::REGLAS_DEPORTIVO as $clave => $reglas) {
+        foreach ($reglasMapa as $clave => $reglas) {
             foreach ($reglas as $regla) {
                 if ($regla[0] !== 'resp') {
                     continue;
                 }
                 foreach ($regla[1] as $palabra) {
                     if (str_contains($r, Str::lower(Str::ascii($palabra)))) {
-                        $nombres[] = MapaTalentoService::COLORES_DEPORTIVO[$clave][0];
+                        $nombres[] = $etiquetas[$clave][0];
                         continue 3;
                     }
                 }

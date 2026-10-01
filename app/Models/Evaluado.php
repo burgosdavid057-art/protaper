@@ -10,11 +10,20 @@ use Illuminate\Database\Eloquent\Relations\HasOne;
 class Evaluado extends Model
 {
     protected $fillable = [
-        'user_id', 'invite_link_id', 'cedula', 'fecha_nacimiento',
+        'user_id', 'invite_link_id', 'cedula', 'tipo_documento', 'fecha_expedicion', 'fecha_nacimiento',
         'ciudad', 'telefono', 'direccion', 'cargo', 'area', 'ruta',
         'ip_registro', 'acepta_terminos', 'terminos_aceptados_at',
         'cv_path', 'cedula_path', 'foto_path', 'otros_docs', 'desempeno_kpi',
         'disponibilidad',
+        'autoriza_antecedentes', 'antecedentes_autorizados_at', 'antecedentes_autorizacion_origen',
+    ];
+
+    /** Tipos de documento que acepta el registro (y que piden las consultas oficiales). */
+    public const TIPOS_DOCUMENTO = [
+        'CC'  => 'Cédula de ciudadanía',
+        'CE'  => 'Cédula de extranjería',
+        'PPT' => 'Permiso por protección temporal',
+        'PA'  => 'Pasaporte',
     ];
 
     protected $casts = [
@@ -23,6 +32,9 @@ class Evaluado extends Model
         'acepta_terminos'       => 'boolean',
         'otros_docs'            => 'array',
         'disponibilidad'        => 'array',
+        'fecha_expedicion'      => 'date',
+        'autoriza_antecedentes' => 'boolean',
+        'antecedentes_autorizados_at' => 'datetime',
     ];
 
     public function user(): BelongsTo
@@ -38,6 +50,11 @@ class Evaluado extends Model
     public function sesiones(): HasMany
     {
         return $this->hasMany(SesionEvaluacion::class);
+    }
+
+    public function antecedentes(): HasMany
+    {
+        return $this->hasMany(Antecedente::class);
     }
 
     public function sesionActiva(): HasOne

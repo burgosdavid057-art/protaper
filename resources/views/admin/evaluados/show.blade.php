@@ -15,7 +15,7 @@
             {{ $evaluado->user->name }}
         </h1>
         <p style="color:var(--gris-texto); font-size:0.85rem; margin-top:0.2rem;">
-            {{ $evaluado->cargo }} &mdash; {{ $evaluado->area }} &mdash; CC {{ $evaluado->cedula }}
+            {{ $evaluado->cargo }} &mdash; {{ $evaluado->area }} &mdash; {{ $evaluado->tipo_documento ?? 'CC' }} {{ $evaluado->cedula }}
         </p>
     </div>
     <span class="badge {{ $evaluado->ruta === 'A' ? 'badge-negro' : 'badge-amarillo' }}" style="align-self:flex-start;">
@@ -32,7 +32,8 @@
                 ['Nombre completo', $evaluado->user->name],
                 ['Correo', $evaluado->user->email],
                 ['Teléfono', $evaluado->telefono],
-                ['Cédula', $evaluado->cedula],
+                ['Documento', ($evaluado->tipo_documento ?? 'CC') . ' ' . $evaluado->cedula],
+                ['Fecha de expedición', $evaluado->fecha_expedicion?->format('d/m/Y')],
                 ['Fecha de nacimiento', $evaluado->fecha_nacimiento?->format('d/m/Y')],
                 ['Ciudad', $evaluado->ciudad],
                 ['Dirección', $evaluado->direccion],
@@ -54,7 +55,7 @@
         <div style="display:grid; gap:0.6rem;">
             @foreach([
                 ['CV / Hoja de vida', $evaluado->cv_path, 'cv'],
-                ['Cédula de ciudadanía', $evaluado->cedula_path, 'cedula'],
+                ['Documento de identidad', $evaluado->cedula_path, 'cedula'],
                 ['Fotografía', $evaluado->foto_path, 'foto'],
             ] as [$nombre, $path, $tipo])
             <div style="display:flex; justify-content:space-between; align-items:center; padding:0.65rem 0; border-bottom:1px solid var(--gris-borde);">
@@ -91,6 +92,9 @@
         </div>
     </div>
 </div>
+
+{{-- Antecedentes: Policía, Procuraduría, Contraloría, REDAM y Ley 1918 --}}
+@include('admin.evaluados._antecedentes')
 
 {{-- Estado de evaluación --}}
 @if($sesion)

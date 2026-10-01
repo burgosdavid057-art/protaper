@@ -315,7 +315,7 @@
     <div class="ev-mapa">
         @foreach ($mapaExp as $clave => $c)
         <div class="ev-comp">
-            <h4><span>{{ \App\Services\MapaTalentoService::COLORES_DEPORTIVO[$clave][0] ?? $clave }}</span><b>{{ $c['total'] }}</b></h4>
+            <h4><span>{{ (\App\Services\MapaTalentoService::COLORES_DEPORTIVO + \App\Services\MapaTalentoService::COLORES_CLUB)[$clave][0] ?? $clave }}</span><b>{{ $c['total'] }}</b></h4>
             <ul>
                 @foreach ($c['partes'] as $parte)
                 <li>

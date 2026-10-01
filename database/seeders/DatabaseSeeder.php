@@ -21,6 +21,7 @@ class DatabaseSeeder extends Seeder
             DiscSeeder::class,
             SituacionalSeeder::class,
             EntrenadorBaloncestoSeeder::class,
+            ClubAreasSeeder::class,
         ]);
     }
 }

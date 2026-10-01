@@ -384,6 +384,30 @@ Sección "Respuestas del candidato" al final del informe. Todo sale de la base, 
 
 ---
 
+## 5-quinquies. Áreas de apoyo del Club y antecedentes (2026-10-01)
+
+**Áreas nuevas** (ámbito `club` en `PerfilCargoService`): Administrativa (Club), Marketing, Experiencias (ventas) e Ingeniería.
+- **Cargos y perfiles:** 15 cargos en `config/cargos.php`, cada uno con perfil propio, más un perfil por área para cargos nuevos. El ámbito `club` evalúa como psicólogo organizacional del Club. Para todo el Club valen dos principios: la protección de menores es excluyente, y los datos personales y el dinero de las familias son centrales.
+- **Bancos:** `database/seeders/Club/Bancos.php` trae 5 pruebas de conocimiento, 4 DISC y 4 de situaciones. Ingeniería tiene dos pruebas de conocimiento: desarrollo, e infraestructura y datos.
+- **Seeder y procesos:** `ClubAreasSeeder` crea 11 procesos, uno por cargo principal. Los coordinadores y el líder técnico tienen perfil propio, pero su proceso se crea desde el panel.
+- **Lógica compartida:** el orden de las opciones y la idempotencia viven en `SembradorConvocatoria`, de donde ahora heredan los dos seeders.
+- **Mapa:** `MapaTalentoService::REGLAS_CLUB` define 8 competencias. Las opciones buenas usan sus palabras clave y las malas las evitan; `ClubAreasTest` lo verifica igual que en entrenadores. El desglose usa la misma función (`explicar`).
+- **Informe:** para ámbito `club` es ampliado, igual que el de entrenadores pero sin etapas ni grupos. Trae interpretación del mapa, preguntas de entrevista, plan de inducción y alertas (`_club.blade.php`). El tope de 35 por riesgo crítico aplica también aquí (`PerfilCargoService::conMenores`).
+- **Área del cliente anterior:** "Administrativo" sigue siendo el área de ese cliente. "Administrativa (Club)" no cae en ella porque los perfiles del Club se revisan primero.
+
+**Verificación de antecedentes** (`config/antecedentes.php`, `AntecedentesController`, `AntecedentesService`, tabla `antecedentes`):
+- **Fuentes:** delitos sexuales contra menores (Ley 1918, excluyente), Policía, Procuraduría, Contraloría y REDAM.
+- **No se automatiza:** todas tienen CAPTCHA o piden el usuario del titular (REDAM se descarga desde Carpeta Ciudadana). El panel de la ficha del candidato lleva a la página oficial, copia el documento y registra el resultado, la observación y el certificado (PDF o imagen, disco local privado).
+- **Ley 1918:** solo la puede consultar una entidad autorizada por el ICBF; el Club tiene que estar registrado. Mientras dure el vínculo hay que repetir la consulta cada 4 meses.
+- **Registro del candidato:** ahora pide tipo y fecha de expedición del documento (la Ley 1918 los exige) y la **autorización expresa** para consultar antecedentes (Ley 1581). Los candidatos anteriores aparecen sin autorización; el admin puede registrar una autorización firmada en papel.
+- **En el informe:** sale un resumen arriba, con estos casos:
+  - registro en delitos sexuales: "no contratable para cargos con menores", que prevalece sobre la recomendación;
+  - registros en otras fuentes: aviso para que decida la Dirección.
+- **IA:** los antecedentes **nunca** van a la IA.
+- **URLs:** las 5 se verificaron el 01-oct-2026 (responden 200). Si una entidad cambia su página, se ajusta solo `config/antecedentes.php`.
+
+---
+
 ## 6. Bugs arreglados en esta sesión (con causa raíz)
 
 | Bug | Causa raíz | Fix | ¿Verificado? |

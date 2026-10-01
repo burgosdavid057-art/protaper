@@ -139,7 +139,7 @@
             <tr>
                 <td>
                     <div style="font-weight:600; font-size:0.88rem;">{{ $evaluado->user->name }}</div>
-                    <div style="font-size:0.75rem; color:var(--texto-2);">CC {{ $evaluado->cedula }} &mdash; {{ $evaluado->ciudad }}</div>
+                    <div style="font-size:0.75rem; color:var(--texto-2);">{{ $evaluado->tipo_documento ?? 'CC' }} {{ $evaluado->cedula }} &mdash; {{ $evaluado->ciudad }}</div>
                     <div style="font-size:0.73rem; color:var(--texto-3);">{{ $evaluado->user->email }}</div>
                 </td>
                 <td style="text-align:center;">

@@ -88,6 +88,11 @@ Route::middleware(['auth', 'admin'])->prefix('admin')->name('admin.')->group(fun
     Route::get('/evaluados/{evaluado}/doc/{tipo}',   [AdminController::class, 'descargarDoc'])->name('evaluados.doc');
     Route::get('/evaluados/{evaluado}/otros/{index}',[AdminController::class, 'descargarOtroDoc'])->name('evaluados.otros');
 
+    // Verificación de antecedentes (Policía, Procuraduría, Contraloría, REDAM, Ley 1918)
+    Route::post('/evaluados/{evaluado}/antecedentes/autorizacion',   [\App\Http\Controllers\Admin\AntecedentesController::class, 'autorizar'])->name('antecedentes.autorizar');
+    Route::post('/evaluados/{evaluado}/antecedentes/{fuente}',       [\App\Http\Controllers\Admin\AntecedentesController::class, 'guardar'])->name('antecedentes.guardar');
+    Route::get('/evaluados/{evaluado}/antecedentes/{fuente}/soporte', [\App\Http\Controllers\Admin\AntecedentesController::class, 'soporte'])->name('antecedentes.soporte');
+
     // Compatibilidad (ranking de candidatos por cargo)
     // Tablero de grupos del Club (asignación de entrenadores)
     Route::get('/equipos',                           [\App\Http\Controllers\Admin\EquiposController::class, 'index'])->name('equipos');
