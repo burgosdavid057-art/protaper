@@ -351,7 +351,8 @@
     <p style="font-size:0.85rem; color:var(--texto-2); margin:0 0 1rem;">Afinidad del candidato en 8 macro-competencias, más allá del cargo al que postuló. Útil para detectar talento que se puede aprovechar en otros roles.</p>
     <div style="display:flex; gap:1.5rem; flex-wrap:wrap; align-items:center;">
         <div style="flex:1 1 340px; min-width:300px;">
-            <svg viewBox="0 0 420 360" style="width:100%; height:auto;">
+            {{-- Margen a los lados: las etiquetas largas ("Ética, datos y protección de menores") se cortaban. --}}
+            <svg viewBox="-70 0 560 360" style="width:100%; height:auto;">
                 @foreach($rings as $ring)
                     <polygon points="{{ $ring }}" fill="none" stroke="var(--borde)" stroke-width="1"></polygon>
                 @endforeach
@@ -362,7 +363,12 @@
                 @foreach($axes as $i => $key)
                     @php $info = $axisInfo[$key]; @endphp
                     <circle cx="{{ explode(',', $dataPts[$i])[0] }}" cy="{{ explode(',', $dataPts[$i])[1] }}" r="3" fill="{{ $colores[$key][1] }}"></circle>
-                    <text x="{{ $info['lx'] }}" y="{{ $info['ly'] }}" text-anchor="{{ $info['anchor'] }}" dominant-baseline="middle" font-size="9.5" font-weight="600" fill="var(--texto-2)">{{ $colores[$key][0] }}</text>
+                    @php $lineas = explode("
+", wordwrap($colores[$key][0], 20, "
+")); @endphp
+                    <text x="{{ $info['lx'] }}" y="{{ $info['ly'] }}" text-anchor="{{ $info['anchor'] }}" dominant-baseline="middle" font-size="9.5" font-weight="600" fill="var(--texto-2)">
+                        @foreach ($lineas as $j => $linea)<tspan x="{{ $info['lx'] }}" dy="{{ $j === 0 ? (-0.6 * (count($lineas) - 1)) . 'em' : '1.2em' }}">{{ $linea }}</tspan>@endforeach
+                    </text>
                 @endforeach
             </svg>
         </div>
