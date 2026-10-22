@@ -408,6 +408,111 @@ Sección "Respuestas del candidato" al final del informe. Todo sale de la base, 
 
 ---
 
+## 5-sexies. Varios clientes con el mismo código + Selección de hojas de vida (2026-10-14)
+
+**Cliente nuevo:** Coordinación de Prácticas de Psicología de la **U. Católica Luis Amigó**. Los estudiantes arman su hoja de vida con el «Instructivo hoja de vida 2026-2» y la coordinación tiene que escoger a quién mandar a cada **agencia de práctica**. La agencia pidió: *"las 3 mejores (las que más se acercan a los criterios), 3 más o menos y 3 que nada que ver"* para decidir a quién entrevistar.
+
+**Una instancia por cliente, mismo repo.** Cada cliente vive en su propia carpeta, con su propia URL, base de datos y `.env`. Nada de multi-tenant en una misma BD: las hojas de vida de los estudiantes no se mezclan con los candidatos del Club.
+- **Marca:** `config/portal.php` controla nombre, institución, logos (`logo_tipo`: `escudo` u `horizontal`), favicon, crédito del pie (vacío = sin «By CAPE»), color de acento (4 tonos medidos contra WCAG AA) y responsable de datos. Los valores por defecto son los del Club, así que esa instancia sigue igual. `App\Support\Portal` valida los colores antes de meterlos en el CSS: un `.env` mal escrito no rompe la hoja.
+- **Módulos:** `PORTAL_MODULOS` = `evaluacion` (procesos psicométricos), `equipos` (tablero del Club) y `hojas_vida`. El middleware `modulo:x` responde 404 a las rutas de un módulo apagado; las pestañas y el inicio del admin (`Portal::inicioAdmin()`) siguen a los módulos.
+- **Ejemplo de `.env`** de la universidad: `docs/instancias/universidad-luis-amigo.env.example`. Logo recortado del encabezado de la guía Word: `public/img/luisamigo/`.
+
+**Módulo `hojas_vida`** (`config/hojas_vida.php`, `app/Services/HojasVida/`, tablas `convocatorias` y `hojas_vida`):
+- **Convocatoria:** lo que busca la agencia. Tiene requisitos principales (peso 1), **deseables** (peso 0,5) y **excluyentes** (si no cumple uno, «No se ajusta» sin importar el puntaje); semestre mínimo y nivel también funcionan como excluyentes. Sin requisitos propios, se usan las competencias COLPSIC del ámbito según la guía (organizacional, educativo, social-comunitario, clínico): ese es el **perfil provisional** mientras la agencia manda su formulario.
+- **Entrada:** carga en lote por la coordinación (AJAX, un archivo por petición para no chocar con los límites de PHP) y link público `/hv/{token}` para estudiantes, con consentimiento Ley 1581. Se aceptan PDF y DOCX validados por **contenido** (firma `%PDF-` y ZIP con `word/document.xml`); los duplicados se detectan por sha256.
+- **Análisis (`AnalizadorHojaVida`):** una hoja de vida = 1 llamada de texto + 1 de foto.
+  1. `ExtractorHojaVida` saca texto, foto y una imagen con forma de firma. En PDF, smalot entrega las imágenes **sin decodificar** (ASCII85/Flate): se decodifican aquí, con predictor PNG.
+  2. `ReglasHojaVida` detecta hechos sin IA: correo institucional, documento con o sin puntos, celular, semestre en arábigo, nivel en romano, nombre de archivo y **líneas reales del perfil**.
+  3. `PrivacidadTexto` enmascara correos, documentos y teléfonos antes de mandar el texto a Groq.
+  4. La foto la juzga `qwen/qwen3.8-27b` (visión; gpt-oss no acepta imágenes) y el texto, `gpt-oss-120b` con evidencia por criterio.
+  5. Los puntajes salen de `CalificadorHojaVida`, que es determinista: guía × peso + perfil × (100 − peso).
+- **Terna (`ClasificadorHojasVida`):** relativa al grupo, con 3 más cercanas, 3 del centro y 3 lejanas (o por tercios si hay pocas). La banda absoluta (alta/media/baja) va al lado.
+- **Cola sin worker:** la cola es la tabla misma (`ProcesadorHojasVida`, que toma cada hoja de forma atómica). Avanza de tres maneras:
+  - el navegador de la convocatoria llama `procesar` en bucle y respeta las pausas que pide Groq (no espera del lado del servidor);
+  - el link público analiza después de responder;
+  - `php artisan hv:procesar [convocatoria] --max=N` sirve por consola o como tarea programada de Plesk.
+- **Ritmo:** con el plan gratuito de Groq (8000 TPM) van 1-2 hojas de vida por minuto. Para lotes grandes conviene el plan Developer, que cuesta centavos por lote.
+
+**Lo que destapó la corrida real (y no los tests con Groq simulado):**
+- Las fotos de los PDF no se encontraban, por la decodificación de smalot.
+- La IA daba requisitos por cumplidos "por suposición". Ahora hay una regla explícita en el prompt y `CalificadorHojaVida::coherente()` corrige un «cumple» cuya propia evidencia dice que no hay evidencia.
+- Contaba las líneas del perfil por saltos de línea: en un Word cada párrafo es una línea. Ahora el sistema estima las líneas reales y se las pasa como hecho.
+- Penalizaba la firma por ser imagen.
+- Todos los requisitos pesaban igual. Por eso existen los deseables.
+- Aun con los hechos a la vista, el modelo alucinaba en lo que se MIDE. Dijo que «MARIANA LÓPEZ VÉLEZ (nombre cambiado)» no estaba en mayúsculas y contó 3 líneas en un perfil de 7. **Regla de la casa:** lo que se puede medir lo decide una regla (`evalua: regla_o_ia`), y la IA solo responde si la regla no puede decidir. Aplica a nombre en mayúsculas, extensión del perfil y nombre del archivo.
+
+**En producción (desde el 15-oct-2026):**
+- **Carpeta:** `~/apps/hojasdevida`, con su propio `.env` (chmod 600), su `database/database.sqlite` y su `storage`. Se armó copiando el código de `~/apps/protaper` **sin** `.env`, BD, archivos subidos, logs ni `bootstrap/cache/config.php`.
+- **Web:** symlink `~/httpdocs/hojasdevida` → `~/apps/hojasdevida/public`. URL: `https://davidburgos.dev/hojasdevida`. La cookie de sesión es `hojasdevida_session` con path `/hojasdevida`, así que no se cruza con el Club.
+- **Groq:** usa la misma clave que el Club, por ahora. Comparten el cupo por minuto: si los dos analizan a la vez, se esperan.
+- **Desplegar un cambio:** hay que extraer el tar en **las dos** carpetas (`for APP in protaper hojasdevida; do …; done`) y correr `config:cache` y `view:clear` en cada una.
+- **Respaldo:** antes de la migración se respaldó la BD del Club en `~/apps/_respaldos-protaper/`.
+
+**GroqClient:** el cliente de Groq salió de `ReporteIAService` a `App\Services\GroqClient`, compartido, con el mismo comportamiento. Suma `vision()` y un tope de espera ante 429 configurable: 150 s después de responder, 0 desde el navegador.
+
+---
+
+## 5-septies. Módulo del CRM del Club, Claude Haiku 5.5 y una sola hoja de estilos (2026-10-22)
+
+**EN PRODUCCIÓN desde el 22-oct en `https://clubpromesas.com/club/talento`, dentro del CRM del Club (SISPRO).** Verificado con una sesión real del Portal: entra sin segundo login, las pestañas manejan el panel, no hay errores en consola y Claude responde desde el servidor. La copia de `davidburgos.dev/rrhhpromesas` sigue viva con su base y sus candidatos, sin tocar.
+
+### Una sola hoja de estilos
+- Todo el CSS vive en **`resources/css/app.css`**, en este orden: Tailwind → 1. base → 2. tema del portal → 3. acceso → 4. vistas → 5. dentro del CRM. Compila a un solo archivo (`npm run build`). Ya no hay bloques `<style>` sueltos en las vistas.
+- Los bloques de cada vista van bajo `:where([data-vista="<nombre de la ruta>"])`. El `<body>` lleva `data-vista="{{ Route::currentRouteName() }}"`. `:where` tiene especificidad 0, así que la cascada quedó igual que antes y ningún bloque se filtra a otra pantalla.
+- Solo quedan inline los 5 colores de la instancia (`config/portal.php`, `<style id="temaPortal">` en `_portal-skin`).
+- **Trampa:** la base define sus propios `.mt-1/2/3` y `.mb-1/2/3`, más grandes que los de Tailwind. En `.auth-card` se devuelven a la medida de Tailwind, porque los formularios de Breeze cuentan con ella.
+- Regresión visual: `scratchpad/css/capturas.py antes|despues` (42 pantallas, claro/oscuro/móvil). Dieron iguales pixel a pixel.
+
+### IA: Claude Haiku 5.5 o Groq
+- La interfaz es `App\Services\ClienteIA`, con dos implementaciones: **`ClaudeClient`** (SDK oficial `anthropic-ai/sdk`) y **`GroqClient`**. Se elige con **`IA_PROVEEDOR=claude|groq`** en `AppServiceProvider`. Por defecto es `groq`, para que una instancia sin clave de Anthropic siga igual.
+- `ClaudeClient` responde con la forma de Groq (`choices.0.message.content`) y el mismo código HTTP. Por eso `ReporteIAService` y `AnalizadorHojaVida` no cambiaron.
+  - No manda `temperature`: Haiku 5.5 lo rechaza.
+  - Suma 6000 tokens para el pensamiento.
+  - Pide el JSON en el `system` y extrae el `{…}` de la respuesta.
+  - Reintenta los 429 y 5xx él mismo (SDK con `maxRetries: 0`), respetando `$esperaMaxima`.
+  - Una negativa del modelo (`refusal`) vuelve como fallo, no como respuesta vacía.
+- **`ANTHROPIC_WORKSPACE_ID`**: la clave del Club es de la **organización** (CAPE) y no está atada a un workspace, así que la API exige `anthropic-workspace-id`. Se creó el workspace «Talento Club Promesas»; su ID está en el `.env` del servidor. Con una clave de workspace (`sk-ant-api03-…`) esa línea sobra.
+- Variables: `ANTHROPIC_API_KEY`, `ANTHROPIC_MODEL` (por defecto `claude-haiku-5-5`), `ANTHROPIC_EFFORT` (`low|medium|high`) y `ANTHROPIC_WORKSPACE_ID`.
+
+### Módulo dentro del CRM, sin segundo login
+- **Lado CRM** (archivos del gestor, vivos en producción):
+  - `direccion.html`: sección **`secTalento`** con cabecera, 7 pestañas e iframe; ítem `navTalento` en el grupo Operaciones; `secTalento` en `A_PEDIDO`; y `<script id="talentoNavJs">`, que muestra el ítem porque `MOD_NAV` (dentro del bundle `sispro-app.<hash>.js`) no lo trae.
+  - `modulos.js`: llave **`talento`** en `SP_MODULOS` (área oper), su descripción y `SP_NUNCA_COACH`.
+  - `talento.js`: pestañas → `src` del iframe, alto según lo que avisa el panel y pestaña activa según la ruta.
+  - Todo se aplica con **`crm/parche_crm.py`**, que es idempotente y SIEMPRE se corre sobre el vivo recién bajado. Si alguien sube su copia de esos archivos sin el parche, el módulo desaparece del CRM.
+- **Lado Talento:**
+  - `/crm/entrar` es una página mínima: lee `localStorage.cp_user` (mismo dominio) y manda solo el **token**.
+  - El servidor lo valida con **`GET {PORTAL_CRM_API}/cp-quien-soy`** (club-api), que devuelve `id`, `rol`, `modulos` y `coach_id`.
+  - Quién entra:
+    - siteadmin siempre;
+    - los demás, solo con la casilla `talento` (aquí `modulos` vacío **no** es «acceso total»);
+    - un coach nunca.
+  - La cuenta local se enlaza por `users.crm_usuario_id`.
+  - `VerificarSesionCrm` vuelve a preguntar cada `PORTAL_CRM_REVALIDAR_MIN` (10): si cerró sesión en el CRM o le quitaron el módulo, sale.
+  - Con **`PORTAL_SOLO_CRM=true`**, una cuenta admin no entra con contraseña: el login queda solo para candidatos.
+- **Modo módulo** (`html.en-modulo`, cuando la página va en un iframe):
+  - Sin cabecera ni pie propios.
+  - Toma el fondo de la sección del CRM.
+  - Sin preferencia guardada sigue el tema claro del CRM; con preferencia, sigue `pp_theme`.
+  - Avisa su alto y su ruta por `postMessage` (`layouts/_modulo.blade.php`).
+  - Un invitado dentro del iframe (`Sec-Fetch-Dest: iframe`) vuelve a `/crm/entrar`, no al login.
+- Contrato nuevo con el club-api: si `cp-quien-soy` cambia de nombre o de forma, el equipo no entra a Talento. El CRM no avisa nada.
+
+### Hosting del Club (Banahosting, cPanel, solo FTP)
+- **Rutas:**
+  - App en **`~/talento-app`**, fuera del docroot, con `.env` y `database/database.sqlite` en chmod 600.
+  - Lo público en **`~/clubpromesas.com/club/talento`**, con su propio `index.php`, que apunta a `~/talento-app` y llama a `usePublicPath()`, y su `.htaccess`.
+  - Todo en `despliegue/club/`; el paso a paso está en `despliegue/club/LEEME.md`.
+- **Sin SSH no hay composer ni artisan.** `empaquetar.sh` arma todo en local: dependencias `--no-dev` y base migrada y sembrada en la primera instalación.
+- **No subir 11 000 archivos uno por uno** (a unos 0,7 archivos/s, son horas). El camino rápido:
+  - un zip del paquete (17 MB, sube en segundos);
+  - un PHP extractor de un solo uso con clave aleatoria, que se borra solo.
+- **Trampa de Git Bash:** una ruta FTP que empieza por `/` se convierte en `C:/Program Files/Git/…`. Pasarla sin la barra inicial.
+- `humo.sh` es la prueba de solo lectura (8 chequeos, incluye que el hosting alcance al club-api).
+- El aviso del deploy está en el repo promesas-infra: `docs/avisos/2026-10-22-david-talento-entra-al-crm-direccion-y-modulos-tocados.md`.
+
+---
+
 ## 6. Bugs arreglados en esta sesión (con causa raíz)
 
 | Bug | Causa raíz | Fix | ¿Verificado? |
