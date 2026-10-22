@@ -15,29 +15,6 @@
     $tipoDoc = \App\Models\Evaluado::TIPOS_DOCUMENTO[$evaluado->tipo_documento ?? 'CC'] ?? ($evaluado->tipo_documento ?? 'CC');
 @endphp
 
-@push('styles')
-<style>
-    .ant-cab{ display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; }
-    .ant-doc{ display:flex; flex-wrap:wrap; gap:.4rem 1.2rem; font-size:.84rem; color:var(--texto-2); }
-    .ant-doc b{ color:var(--texto); font-variant-numeric:tabular-nums; }
-    .ant-copiar{ font:inherit; font-size:.72rem; font-weight:700; padding:.12rem .5rem; margin-left:.3rem; cursor:pointer;
-        border:1px solid var(--borde-fuerte); border-radius:var(--radio-sm); background:var(--gris-superficie); color:var(--texto); }
-    .ant-progreso{ min-width:180px; }
-    .ant-progreso .barra{ height:8px; border-radius:999px; background:var(--gris-bg-2); overflow:hidden; margin-top:.35rem; }
-    .ant-progreso .barra i{ display:block; height:100%; background:var(--verde); border-radius:999px; }
-    .ant-fila{ display:grid; grid-template-columns:minmax(0,1.05fr) minmax(0,1fr); gap:1.2rem; padding:1rem 0; border-top:1px solid var(--borde); scroll-margin-top:110px; }
-    .ant-fila h3{ font-size:.95rem; font-weight:800; margin:0 0 .15rem; display:flex; align-items:center; gap:.45rem; flex-wrap:wrap; }
-    .ant-fila .ent{ font-size:.78rem; color:var(--texto-3); margin:0 0 .45rem; }
-    .ant-fila p.que{ font-size:.84rem; line-height:1.5; margin:0 0 .4rem; }
-    .ant-fila p.como{ font-size:.78rem; line-height:1.5; color:var(--texto-2); margin:0 0 .6rem; }
-    .ant-fila form{ display:grid; gap:.55rem; }
-    .ant-fila .meta{ font-size:.75rem; color:var(--texto-3); }
-    .ant-fila .acciones{ display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; }
-    .ant-fila textarea.form-input{ min-height:64px; }
-    .ant-fila.is-hallazgo{ background:linear-gradient(90deg, var(--rojo-bg), transparent 70%); margin:0 -1.25rem; padding-left:1.25rem; padding-right:1.25rem; }
-    @media (max-width:800px){ .ant-fila{ grid-template-columns:1fr; } }
-</style>
-@endpush
 
 <div class="card mb-2" id="antecedentes" style="scroll-margin-top:110px;">
     <div class="ant-cab">

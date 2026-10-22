@@ -12,124 +12,21 @@ use Illuminate\Support\Str;
 
 class ReporteIAService
 {
-    private string $apiKey;
-    private string $model;
-    private string $baseUrl = 'https://api.groq.com/openai/v1/chat/completions';
-
-    public function __construct()
-    {
-        $this->apiKey = (string) config('services.groq.key');
-        // Groq retiró `llama-3.3-70b-versatile` (sep-2026): el modelo va en .env
-        // para que el próximo retiro no exija tocar código.
-        $this->model  = (string) config('services.groq.model', 'openai/gpt-oss-120b');
-    }
-
     /**
-     * Una llamada a Groq. Reintenta ante rate-limit (429) o errores transitorios.
-     *
-     * Los modelos gpt-oss RAZONAN antes de responder y ese razonamiento gasta
-     * del mismo cupo de tokens: con el tope de antes cortaban el JSON a la
-     * mitad. Por eso se suma un margen y se sube el timeout.
+     * Una llamada al modelo de la instancia (ClienteIA: Claude o Groq, con
+     * reintentos ante 429/5xx y margen para el razonamiento). La
+     * generación corre después de responder al candidato, así que puede
+     * esperar hasta ~2,5 min un cupo libre.
      */
     private function chat(string $system, string $user, float $temperatura, int $maxTokens, bool $json = false, ?string $esfuerzo = null): \Illuminate\Http\Client\Response
     {
-        $razona = str_starts_with($this->model, 'openai/gpt-oss');
-
-        $cuerpo = [
-            'model'       => $this->model,
-            'messages'    => [
-                ['role' => 'system', 'content' => $system],
-                ['role' => 'user',   'content' => $user],
-            ],
-            'temperature' => $temperatura,
-            // Groq descuenta `max_tokens` del cupo por minuto ANTES de responder:
-            // un margen grande hace chocar el límite (8000 TPM en el plan actual).
-            'max_tokens'  => self::topeRespuesta($system . $user, $razona ? $maxTokens + 1500 : $maxTokens),
-        ];
-        if ($razona) {
-            // Si el tope quedó corto, razonar poco: si no, el razonamiento se
-            // come la respuesta y el JSON llega cortado.
-            $cuerpo['reasoning_effort'] = $cuerpo['max_tokens'] < $maxTokens + 1500
-                ? 'low'
-                : ($esfuerzo ?? (string) config('services.groq.reasoning_effort', 'medium'));
-        }
-        if ($json) {
-            // Modo JSON de Groq: obliga a devolver un objeto válido.
-            $cuerpo['response_format'] = ['type' => 'json_object'];
-        }
-
-        $enviar = fn (array $c) => $this->enviarConEspera($c, $razona ? 120 : 60);
-
-        $respuesta = $enviar($cuerpo);
-
-        // Si el modelo no acepta el modo JSON, o lo rechaza por un JSON mal
-        // formado, se repite sin él: el parseo tolerante de abajo sigue sirviendo.
-        if ($json && $respuesta->status() === 400) {
-            unset($cuerpo['response_format']);
-            $respuesta = $enviar($cuerpo);
-        }
-
-        return $respuesta;
+        return app(ClienteIA::class)->chat($system, $user, $temperatura, $maxTokens, $json, $esfuerzo);
     }
 
-    /**
-     * POST a Groq respetando el límite por minuto: ante un 429 espera lo que
-     * Groq indica ("try again in 24.5s" o la cabecera retry-after) y reintenta.
-     * Ante un 5xx, reintenta con una pausa corta. Espera como mucho ~2,5 min en
-     * total: la generación corre después de responder al candidato.
-     */
-    private function enviarConEspera(array $cuerpo, int $timeout): \Illuminate\Http\Client\Response
-    {
-        $esperado = 0.0;
-        for ($intento = 0; ; $intento++) {
-            $r = Http::withToken($this->apiKey)->timeout($timeout)->post($this->baseUrl, $cuerpo);
-
-            if ($r->status() === 429 && $intento < 5) {
-                $espera = self::segundosDeEspera($r);
-            } elseif ($r->serverError() && $intento < 2) {
-                $espera = 3.0;
-            } else {
-                return $r;
-            }
-
-            if ($esperado + $espera > 150) {
-                return $r;
-            }
-            $esperado += $espera;
-            \Illuminate\Support\Sleep::for((int) ceil($espera * 1000))->milliseconds();
-        }
-    }
-
-    /**
-     * Tope de respuesta que cabe en UNA petición. Groq suma el texto enviado +
-     * `max_tokens` y rechaza ("Request too large") lo que pase del límite por
-     * minuto del plan, aunque la respuesta real fuera corta. En producción un
-     * informe pidió 8457 con límite 8000.
-     *
-     * El texto se estima en 1 token cada 3,3 caracteres (en estos prompts se
-     * midió ~3,9; se estima a la baja para no quedarse corto) y se deja un
-     * margen de 300.
-     */
+    /** Alias histórico: el cálculo vive en GroqClient. */
     public static function topeRespuesta(string $texto, int $deseado): int
     {
-        $limite = (int) config('services.groq.tpm', 8000) - 300;
-        $entrada = (int) ceil(mb_strlen($texto) / 3.3);
-
-        return max(1200, min($deseado, $limite - $entrada));
-    }
-
-    /** Segundos que pide Groq antes de reintentar (entre 1 y 45). */
-    private static function segundosDeEspera(\Illuminate\Http\Client\Response $r): float
-    {
-        $cabecera = $r->header('retry-after');
-        if (is_numeric($cabecera)) {
-            return max(1.0, min(45.0, (float) $cabecera + 0.5));
-        }
-        if (preg_match('/try again in (?:(\d+)m)?([\d.]+)s/i', (string) $r->body(), $m)) {
-            return max(1.0, min(45.0, (int) ($m[1] ?? 0) * 60 + (float) $m[2] + 0.5));
-        }
-
-        return 10.0;
+        return GroqClient::topeRespuesta($texto, $deseado);
     }
 
     /**
@@ -148,7 +45,7 @@ class ReporteIAService
 
             $r = $this->chat($system, $mensaje, $temperatura, $maxTokens, true, $esfuerzo);
             if ($r->failed()) {
-                throw new \Exception('Groq API error: ' . $r->body());
+                throw new \Exception('Error de la IA: ' . $r->body());
             }
 
             $crudo = (string) $r->json('choices.0.message.content');

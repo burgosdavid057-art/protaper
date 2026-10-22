@@ -8,6 +8,49 @@ Artisan::command('inspire', function () {
 })->purpose('Display an inspiring quote');
 
 /*
+| Analiza las hojas de vida en cola (módulo hojas_vida). Sirve por consola o
+| como tarea programada de Plesk cada pocos minutos, para que la cola avance
+| aunque nadie tenga abierta la convocatoria. Respeta las esperas de Groq.
+|
+|   php artisan hv:procesar              (todas las convocatorias)
+|   php artisan hv:procesar 3 --max=10   (solo la 3, hasta 10 hojas)
+*/
+Artisan::command('hv:procesar {convocatoria? : id de la convocatoria} {--max=50 : máximo de hojas de vida por corrida}', function () {
+    $procesador = app(\App\Services\HojasVida\ProcesadorHojasVida::class);
+    $id = $this->argument('convocatoria');
+    $convocatorias = \App\Models\Convocatoria::query()
+        ->when($id, fn ($q) => $q->whereKey($id))
+        ->whereHas('hojasVida', fn ($q) => $q->whereIn('estado', ['pendiente', 'procesando']))
+        ->get();
+
+    $max = max(1, (int) $this->option('max'));
+    $hechas = 0;
+    foreach ($convocatorias as $c) {
+        $esperasSeguidas = 0;
+        while ($hechas < $max) {
+            $r = $procesador->siguiente($c, 60);
+            if (! $r['hoja']) {
+                break;
+            }
+            if ($r['esperar'] !== null) {
+                if (++$esperasSeguidas > 10) {
+                    $this->warn('Groq sigue sin cupo; se deja para la próxima corrida.');
+                    break 2;
+                }
+                $this->line("  Groq pidió esperar {$r['esperar']} s…");
+                \Illuminate\Support\Sleep::for((int) ceil($r['esperar'] * 1000))->milliseconds();
+                continue;
+            }
+            $esperasSeguidas = 0;
+            $hechas++;
+            $h = $r['hoja'];
+            $this->line("  [{$c->agencia}] {$h->nombreVisible()}: {$h->estado}" . ($h->puntaje_total !== null ? " ({$h->puntaje_total}/100)" : '') . ($h->error ? " — {$h->error}" : ''));
+        }
+    }
+    $this->info("{$hechas} hojas de vida procesadas.");
+})->purpose('Analiza las hojas de vida que están en cola');
+
+/*
 | Refresca la copia de respaldo de los grupos del Club (config/equipos.php →
 | 'respaldo') desde la API. Sin correos ni nombres: solo lo que la asignación
 | necesita. Reescribe SOLO el bloque `respaldo`.

@@ -11,14 +11,6 @@
 @endphp
 
 @if (!empty($alertas) || !empty($extras['preguntas_entrevista']) || !empty($extras['plan_induccion']))
-@push('styles')
-<style>
-    .club-lista{ margin:0; padding-left:1.2rem; list-style:disc; }
-    ol.club-lista{ list-style:decimal; }
-    .club-lista a{ text-decoration:underline; font-weight:700; }
-    .club-lista li{ margin:.35rem 0; line-height:1.55; font-size:.9rem; }
-</style>
-@endpush
 
 @if (!empty($alertas))
 <div class="alert alert-error mb-2">

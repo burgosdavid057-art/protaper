@@ -1,54 +1,5 @@
 @extends('layouts.protaper')
 @section('title', 'Reporte — ' . $reporte->sesion->evaluado->user->name)
-@push('styles')
-<style>
-    .indicador-card {
-        border: 1px solid var(--gris-borde);
-        border-radius: 4px;
-        margin-bottom: 0.75rem;
-        overflow: hidden;
-    }
-    .indicador-header {
-        background: var(--gris-superficie);
-        border-bottom: 1px solid var(--gris-borde);
-        padding: 0.6rem 1rem;
-        font-size: 0.72rem;
-        font-weight: 700;
-        letter-spacing: 0.08em;
-        text-transform: uppercase;
-        color: var(--texto-2);
-    }
-    .indicador-body {
-        padding: 0.9rem 1rem;
-        font-size: 0.88rem;
-        line-height: 1.65;
-        color: var(--texto);
-    }
-    .indicador-card.recomendacion .indicador-header {
-        background: var(--negro);
-        color: #fff;
-        border-color:var(--texto);
-    }
-    .score-pill {
-        display: inline-block;
-        padding: 0.3rem 0.85rem;
-        border-radius: 3px;
-        font-size: 1.4rem;
-        font-weight: 900;
-        line-height: 1;
-    }
-    .disc-bar-wrap { margin-bottom: 0.6rem; }
-    .disc-bar-label {
-        display: flex;
-        justify-content: space-between;
-        font-size: 0.78rem;
-        margin-bottom: 0.25rem;
-        font-weight: 600;
-    }
-    .disc-bar-track { height: 10px; background: var(--gris-bg-2); border-radius: 2px; overflow: hidden; }
-    .disc-bar-fill  { height: 100%; border-radius: 2px; }
-</style>
-@endpush
 @section('content')
 
 @php

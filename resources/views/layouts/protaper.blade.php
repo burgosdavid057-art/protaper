@@ -6,269 +6,8 @@
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>@yield('title', config('portal.marca', 'Promesas') . ' · ' . config('portal.modulo', 'Evaluación de Talento'))</title>
+    <title>@yield('title', config('portal.marca') . ' · ' . config('portal.modulo'))</title>
     @vite(['resources/css/app.css', 'resources/js/app.js'])
-    <style>
-    /* =================================================================
-       PROTAPER — Sistema de diseño moderno-empresarial
-       Estilo Linear / Stripe / Vercel. Negro #0D0D0D primario,
-       amarillo #FFE000 como acento preciso. Limpio, premium, alto contraste.
-       ================================================================= */
-    :root{
-      --negro:#0D0D0D; --negro-2:#1A1A1A; --negro-3:#2A2A2A;
-      --amarillo:#FFE000; --amarillo-hover:#F2D500; --amarillo-dark:#C9B200;
-
-      --blanco:#FFFFFF;
-      --gris-bg:#F5F6F8; --gris-bg-2:#EDEFF3; --gris-superficie:#F8F9FB;
-
-      --borde:#E5E7EB; --borde-fuerte:#D0D5DD; --borde-tabla:#EDEFF2;
-      --gris-borde:#E5E7EB; /* alias de compatibilidad */
-
-      --texto:#101828; --texto-2:#475467; --texto-3:#98A2B3; --texto-inv:#FFFFFF;
-      --gris-texto:#475467;
-
-      --verde:#067647; --verde-bg:#ECFDF3; --verde-dark:#085D3A;
-      --rojo:#D92D20;  --rojo-bg:#FEF3F2;  --rojo-dark:#912018;
-      --azul:#175CD3;  --azul-bg:#EFF8FF;  --azul-dark:#194185;
-      --naranja:#B54708; --ambar-bg:#FFFAEB; --ambar-dark:#93370D;
-
-      --sh-1:0 1px 2px rgba(16,24,40,.06), 0 1px 3px rgba(16,24,40,.05);
-      --sh-2:0 4px 12px rgba(16,24,40,.10), 0 2px 4px rgba(16,24,40,.06);
-      --sh-3:0 12px 28px rgba(16,24,40,.14);
-      --sh-hard:var(--sh-2); --sh-hard-amar:var(--sh-2);
-      --foco:0 0 0 3px rgba(255,224,0,.45);
-
-      --radio:10px; --radio-sm:8px; --radio-pill:999px;
-      --font:'Inter','Segoe UI',system-ui,-apple-system,BlinkMacSystemFont,Roboto,Arial,sans-serif;
-    }
-
-    *,*::before,*::after{ box-sizing:border-box; }
-    html{ -webkit-text-size-adjust:100%; }
-    body{
-      margin:0; font-family:var(--font); font-size:15px; line-height:1.5;
-      color:var(--texto); background:var(--gris-bg);
-      -webkit-font-smoothing:antialiased; text-rendering:optimizeLegibility;
-    }
-    a{ color:inherit; text-decoration:none; }
-    img,svg{ display:block; max-width:100%; }
-    button{ font-family:inherit; }
-    strong,b{ font-weight:700; }
-    ::selection{ background:var(--amarillo); color:var(--negro); }
-
-    /* ---- NAV ---- */
-    .nav{
-      display:flex; align-items:center; justify-content:space-between; gap:1.5rem;
-      background:var(--negro); padding:0 1.5rem; height:60px;
-      position:sticky; top:0; z-index:100;
-      box-shadow:inset 0 -2px 0 var(--amarillo), 0 1px 3px rgba(0,0,0,.2);
-    }
-    .nav-logo{ display:inline-flex; align-items:center; gap:.6rem; }
-    .nav-logo svg{ height:24px; width:auto; }
-    .nav-right{ display:flex; align-items:center; gap:1rem; }
-    .nav-user{ color:#D0D5DD; font-size:.85rem; font-weight:600; }
-    .nav-logout{
-      display:inline-flex; align-items:center; gap:.4rem;
-      background:rgba(255,255,255,.06); color:#F2F4F7;
-      border:1px solid rgba(255,255,255,.16); border-radius:var(--radio-sm);
-      padding:.42rem .85rem; font-weight:600; font-size:.82rem; cursor:pointer;
-      transition:background .15s, border-color .15s;
-    }
-    .nav-logout:hover{ background:rgba(255,255,255,.14); border-color:rgba(255,255,255,.3); }
-
-    /* ---- MAIN ---- */
-    .main{ max-width:1140px; margin:0 auto; padding:2rem 1.5rem 3.5rem; }
-
-    /* ---- TÍTULOS ---- */
-    h1.page-title{
-      font-size:1.6rem; font-weight:700; letter-spacing:-.02em; line-height:1.2;
-      color:var(--texto); margin:0 0 .35rem;
-    }
-    .page-subtitle{ font-size:.95rem; font-weight:400; color:var(--texto-2); margin:0 0 1.6rem; }
-    .section-title{
-      display:flex; align-items:center; gap:.5rem;
-      font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em;
-      color:var(--texto-3); margin:0 0 1rem; padding-bottom:.6rem;
-      border-bottom:1px solid var(--borde);
-    }
-    .section-title::before{ content:""; width:6px; height:6px; border-radius:50%; background:var(--amarillo); display:inline-block; flex:0 0 auto; }
-    .text-strong{ color:var(--texto); font-weight:600; }
-    .text-muted{ color:var(--texto-3); }
-
-    /* ---- CARDS ---- */
-    .card{
-      background:var(--blanco); border:1px solid var(--borde);
-      border-radius:var(--radio); padding:1.5rem; box-shadow:var(--sh-1); margin-bottom:1.25rem;
-    }
-    .card-tight{
-      background:var(--blanco); border:1px solid var(--borde);
-      border-radius:var(--radio); padding:1rem 1.1rem; box-shadow:var(--sh-1);
-    }
-    a.card, a.card-tight{ display:block; transition:transform .15s ease, box-shadow .15s ease, border-color .15s ease; }
-    a.card:hover, a.card-tight:hover{ transform:translateY(-2px); box-shadow:var(--sh-2); border-color:var(--borde-fuerte); }
-
-    /* ---- STAT / KPI ---- */
-    .stat-card{
-      background:var(--blanco); border:1px solid var(--borde);
-      border-radius:var(--radio); padding:1.3rem 1.4rem; box-shadow:var(--sh-1);
-    }
-    .stat-value{ display:block; font-size:1.9rem; font-weight:700; line-height:1.1; letter-spacing:-.02em; color:var(--texto); }
-    .stat-label{ display:block; font-size:.75rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em; color:var(--texto-3); margin-top:.3rem; }
-
-    /* ---- BOTONES ---- */
-    .btn-primary,.btn-secondary,.btn-ghost,.btn-accent{
-      display:inline-flex; align-items:center; justify-content:center; gap:.45rem;
-      font-family:inherit; font-size:.9rem; font-weight:600; line-height:1;
-      padding:.62rem 1.15rem; border-radius:var(--radio-sm); cursor:pointer; white-space:nowrap;
-      transition:transform .12s ease, box-shadow .15s ease, background .15s ease, color .15s ease, border-color .15s ease;
-    }
-    .btn-primary{ background:var(--negro); color:var(--blanco); border:1px solid var(--negro); box-shadow:var(--sh-1); }
-    .btn-primary:hover{ background:var(--negro-3); box-shadow:var(--sh-2); transform:translateY(-1px); }
-    .btn-primary:active{ transform:translateY(0); box-shadow:var(--sh-1); }
-    .btn-accent{ background:var(--amarillo); color:var(--negro); border:1px solid var(--amarillo); box-shadow:var(--sh-1); font-weight:700; }
-    .btn-accent:hover{ background:var(--amarillo-hover); box-shadow:var(--sh-2); transform:translateY(-1px); }
-    .btn-secondary{ background:var(--blanco); color:var(--texto); border:1px solid var(--borde-fuerte); box-shadow:var(--sh-1); }
-    .btn-secondary:hover{ background:var(--gris-superficie); border-color:#B6BCC6; }
-    .btn-ghost{ background:transparent; color:var(--texto-2); border:1px solid transparent; box-shadow:none; }
-    .btn-ghost:hover{ background:var(--gris-bg-2); color:var(--texto); }
-    .btn-primary:disabled,.btn-secondary:disabled,.btn-ghost:disabled,.btn-accent:disabled,
-    .btn-primary[disabled],.btn-secondary[disabled],.btn-ghost[disabled],.btn-accent[disabled]{ opacity:.5; cursor:not-allowed; transform:none; box-shadow:none; }
-    .btn-primary:focus-visible,.btn-secondary:focus-visible,.btn-ghost:focus-visible,.btn-accent:focus-visible{ outline:none; box-shadow:var(--foco); }
-    .btn-block{ width:100%; }
-
-    /* ---- FORMULARIOS ---- */
-    .form-group{ margin-bottom:1.15rem; }
-    .form-label{ display:block; font-size:.82rem; font-weight:600; color:#344054; margin-bottom:.4rem; }
-    .form-input{
-      width:100%; font-family:inherit; font-size:.93rem; color:var(--texto);
-      background:var(--blanco); border:1px solid var(--borde-fuerte); border-radius:var(--radio-sm);
-      padding:.6rem .8rem; transition:border-color .15s, box-shadow .15s;
-    }
-    .form-input::placeholder{ color:#98A2B3; }
-    .form-input:focus{ outline:none; border-color:var(--negro); box-shadow:var(--foco); }
-    textarea.form-input{ min-height:110px; resize:vertical; }
-    select.form-input{
-      appearance:none;
-      background-image:linear-gradient(45deg,transparent 50%,var(--texto-2) 50%),linear-gradient(135deg,var(--texto-2) 50%,transparent 50%);
-      background-position:calc(100% - 18px) 55%, calc(100% - 13px) 55%;
-      background-size:5px 5px, 5px 5px; background-repeat:no-repeat; padding-right:2.2rem;
-    }
-    .form-error{ display:block; margin-top:.35rem; font-size:.8rem; font-weight:500; color:var(--rojo); }
-    .form-input.has-error{ border-color:var(--rojo); box-shadow:0 0 0 3px rgba(217,45,32,.12); }
-    .file-upload-label{
-      display:flex; flex-direction:column; align-items:center; justify-content:center;
-      gap:.4rem; text-align:center; font-size:.85rem; font-weight:600; color:var(--texto-2);
-      background:var(--gris-superficie); border:1.5px dashed var(--borde-fuerte); border-radius:var(--radio);
-      padding:1.25rem 1rem; cursor:pointer; transition:background .15s, border-color .15s;
-    }
-    .file-upload-label:hover{ background:var(--ambar-bg); border-color:var(--amarillo-dark); color:var(--texto); }
-    .file-upload-label small{ color:var(--texto-3); font-weight:500; }
-
-    /* ---- TABLA ---- */
-    .table-wrap{ width:100%; overflow-x:auto; -webkit-overflow-scrolling:touch; border:1px solid var(--borde); border-radius:var(--radio); }
-    .tabla{ width:100%; border-collapse:separate; border-spacing:0; background:var(--blanco); font-size:.9rem; border-radius:var(--radio); overflow:hidden; }
-    .tabla thead th{
-      background:var(--gris-superficie); color:var(--texto-2);
-      font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.04em;
-      text-align:left; padding:.75rem 1rem; white-space:nowrap; border-bottom:1px solid var(--borde);
-    }
-    .tabla tbody td{ padding:.8rem 1rem; color:var(--texto); vertical-align:middle; border-bottom:1px solid var(--borde-tabla); }
-    .tabla tbody tr:last-child td{ border-bottom:none; }
-    .tabla tbody tr:hover td{ background:var(--gris-superficie); }
-
-    /* ---- BADGES (pills suaves) ---- */
-    .badge{
-      display:inline-flex; align-items:center; gap:.3rem; padding:.22rem .6rem;
-      border-radius:var(--radio-pill); font-size:.72rem; font-weight:600;
-      line-height:1.4; border:1px solid transparent; white-space:nowrap;
-    }
-    .badge-amarillo{ background:#FEF7C3; color:#854A0E; border-color:#FCE588; }
-    .badge-negro{ background:var(--negro); color:var(--blanco); }
-    .badge-verde{ background:var(--verde-bg); color:var(--verde-dark); border-color:#A6F4C5; }
-    .badge-rojo{ background:var(--rojo-bg); color:var(--rojo-dark); border-color:#FECDCA; }
-    .badge-gris{ background:#F2F4F7; color:#475467; border-color:#E4E7EC; }
-    .badge-azul{ background:var(--azul-bg); color:var(--azul-dark); border-color:#B2DDFF; }
-
-    /* ---- ALERTAS ---- */
-    .alert{ border:1px solid transparent; border-left:3px solid; border-radius:var(--radio-sm); padding:.85rem 1rem; font-size:.9rem; font-weight:500; margin-bottom:1.25rem; }
-    .alert strong{ font-weight:700; }
-    .alert-success{ background:var(--verde-bg); border-color:var(--verde); color:var(--verde-dark); }
-    .alert-error{ background:var(--rojo-bg); border-color:var(--rojo); color:var(--rojo-dark); }
-    .alert-warning{ background:var(--ambar-bg); border-color:var(--naranja); color:var(--ambar-dark); }
-    .alert-info{ background:var(--azul-bg); border-color:var(--azul); color:var(--azul-dark); }
-
-    /* ---- GRIDS ---- */
-    .grid-2,.grid-3,.grid-4{ display:grid; gap:1.25rem; margin-bottom:1.25rem; }
-    .grid-2{ grid-template-columns:repeat(2,minmax(0,1fr)); }
-    .grid-3{ grid-template-columns:repeat(3,minmax(0,1fr)); }
-    .grid-4{ grid-template-columns:repeat(4,minmax(0,1fr)); }
-    /* Evita que el contenido (nombres de archivo largos, etc.) ensanche las columnas y desborde */
-    .grid-2>*,.grid-3>*,.grid-4>*{ min-width:0; }
-
-    /* ---- SEPARADOR / MÁRGENES ---- */
-    .separator{ height:0; border:none; border-top:1px solid var(--borde); margin:1.5rem 0; }
-    .mt-1{ margin-top:.5rem; } .mt-2{ margin-top:1rem; } .mt-3{ margin-top:1.5rem; }
-    .mb-1{ margin-bottom:.5rem; } .mb-2{ margin-bottom:1rem; } .mb-3{ margin-bottom:1.5rem; }
-
-    /* ---- PROGRESO ---- */
-    .progress-bar{ position:relative; width:100%; height:8px; background:var(--gris-bg-2); border-radius:var(--radio-pill); overflow:hidden; }
-    .progress-bar-fill{ display:block; height:100%; background:var(--amarillo); border-radius:var(--radio-pill); transition:width .3s ease; }
-    .progress-bar-fill.is-low{ background:var(--rojo); }
-    .progress-bar-fill.is-high{ background:var(--verde); }
-
-    /* ---- TIMER ---- */
-    .timer-pill{
-      display:inline-flex; align-items:center; gap:.45rem;
-      background:var(--negro); color:var(--blanco);
-      border:1px solid var(--negro); border-radius:var(--radio-sm);
-      padding:.42rem .85rem; font-weight:700; font-size:1.05rem;
-      font-variant-numeric:tabular-nums; letter-spacing:.01em;
-    }
-    .timer-pill.is-warning{ background:var(--ambar-bg); color:var(--ambar-dark); border-color:#FEDF89; }
-    .timer-pill.is-urgent{ background:var(--rojo-bg); color:var(--rojo-dark); border-color:#FECDCA; animation:protaper-pulse 1.1s infinite; }
-    @keyframes protaper-pulse{ 50%{ opacity:.6; } }
-
-    /* ---- WIZARD ---- */
-    .wizard-nav{ display:flex; align-items:center; justify-content:space-between; gap:.75rem; margin-top:1.5rem; }
-    .wizard-dots{ display:flex; flex-wrap:wrap; gap:.4rem; }
-    .wizard-dot{
-      width:28px; height:28px; border-radius:50%; background:var(--blanco); color:var(--texto-2);
-      border:1px solid var(--borde-fuerte); font-weight:600; font-size:.78rem; flex:0 0 auto; cursor:pointer;
-      display:inline-flex; align-items:center; justify-content:center; transition:all .15s;
-    }
-    .wizard-dot:hover{ border-color:var(--negro); }
-    .wizard-dot.is-active{ background:var(--negro); color:var(--blanco); border-color:var(--negro); }
-    .wizard-dot.is-done{ background:var(--amarillo); color:var(--negro); border-color:var(--amarillo); }
-    .wizard-dot.is-skipped{ border-color:var(--rojo); color:var(--rojo); }
-
-    /* ---- DOC CHIP ---- */
-    .doc-chip{
-      display:flex; align-items:center; gap:.6rem; max-width:100%;
-      background:var(--gris-superficie); border:1px solid var(--borde); border-radius:var(--radio-sm);
-      padding:.45rem .65rem; font-size:.85rem; font-weight:500; color:var(--texto);
-    }
-    .doc-chip .doc-icon{ width:14px; height:18px; background:var(--amarillo); border:1px solid var(--amarillo-dark); border-radius:2px; flex:0 0 auto; }
-    .doc-chip .doc-name{ overflow:hidden; text-overflow:ellipsis; white-space:nowrap; flex:1 1 auto; min-width:0; }
-    .doc-chip .doc-remove{
-      flex:0 0 auto; background:var(--gris-bg-2); color:var(--texto-2); border:none; border-radius:6px;
-      width:22px; height:22px; cursor:pointer; font-weight:700; line-height:1; font-size:.95rem; transition:background .15s,color .15s;
-    }
-    .doc-chip .doc-remove:hover{ background:var(--rojo); color:var(--blanco); }
-
-    /* ---- RESPONSIVE ---- */
-    @media (max-width:640px){
-      body{ font-size:14px; }
-      .nav{ flex-wrap:wrap; height:auto; padding:.6rem 1rem; gap:.6rem; }
-      .nav-right{ width:100%; justify-content:space-between; gap:.6rem; }
-      .main{ padding:1.25rem 1rem 2rem; }
-      h1.page-title{ font-size:1.4rem; }
-      .grid-2,.grid-3,.grid-4{ grid-template-columns:1fr; gap:1rem; }
-      .card{ padding:1.1rem; }
-      .stat-card{ padding:1.1rem 1.2rem; }
-      .stat-value{ font-size:1.7rem; }
-    }
-    @media (prefers-reduced-motion:reduce){ *{ transition:none !important; animation:none !important; } }
-    </style>
-
     {{-- Capa de tema del Portal Promesas. Va DESPUÉS del sistema de diseño
          para poder remapear sus variables. Quitar este include devuelve
          ProTaper a su aspecto original sin tocar nada más. --}}
@@ -276,11 +15,11 @@
 
     @stack('styles')
 </head>
-<body>
+<body data-vista="{{ Route::currentRouteName() }}">
     {{-- Cabecera con la estructura de las apps del portal: wordmark + pestañas +
          borde inferior rojo. Referencia: portal/apps/camp-admin/index.html --}}
     <header class="app-header">
-        <a href="{{ auth()->check() ? (auth()->user()->isAdmin() ? route('admin.dashboard') : route('evaluacion.inicio')) : '/' }}"
+        <a href="{{ auth()->check() && auth()->user()->isAdmin() ? \App\Support\Portal::inicioAdmin() : '/' }}"
            style="text-decoration:none;">
             @include('layouts._logo')
         </a>
@@ -288,17 +27,34 @@
         @auth
         @if (auth()->user()->isAdmin())
             {{-- Las secciones del panel, que antes solo se alcanzaban por las
-                 tarjetas del dashboard. `request()->routeIs()` marca la activa. --}}
+                 tarjetas del dashboard. `request()->routeIs()` marca la activa.
+                 Solo las de los módulos activos en esta instancia. --}}
             @php
-                $secciones = [
-                    ['admin.dashboard',      'admin.dashboard',    'Resumen'],
-                    ['admin.invites',        'admin.invites*',     'Procesos'],
-                    ['admin.cuestionarios',  'admin.cuestionarios*','Cuestionarios'],
-                    ['admin.evaluados',      'admin.evaluados*',   'Evaluados'],
-                    ['admin.compatibilidad', 'admin.compatibilidad','Compatibilidad'],
-                    ['admin.equipos',        'admin.equipos*',     'Equipos'],
-                    ['admin.reportes',       'admin.reportes*',    'Informes'],
+                $porModulo = [
+                    'evaluacion' => [
+                        ['admin.dashboard',      'admin.dashboard',     'Resumen'],
+                        ['admin.invites',        'admin.invites*',      'Procesos'],
+                        ['admin.cuestionarios',  'admin.cuestionarios*','Cuestionarios'],
+                        ['admin.evaluados',      'admin.evaluados*',    'Evaluados'],
+                        ['admin.compatibilidad', 'admin.compatibilidad','Compatibilidad'],
+                    ],
+                    'equipos'    => [
+                        ['admin.equipos',        'admin.equipos*',      'Equipos'],
+                    ],
+                    'hojas_vida' => [
+                        ['admin.convocatorias.index', 'admin.convocatorias*', 'Convocatorias'],
+                    ],
                 ];
+                $secciones = [];
+                foreach ($porModulo as $modulo => $items) {
+                    if (\App\Support\Portal::tieneModulo($modulo)) {
+                        $secciones = array_merge($secciones, $items);
+                    }
+                }
+                // "Informes" del módulo de evaluación va al final, como siempre estuvo.
+                if (\App\Support\Portal::tieneModulo('evaluacion')) {
+                    $secciones[] = ['admin.reportes', 'admin.reportes*', 'Informes'];
+                }
             @endphp
             <nav class="tabs">
                 @foreach ($secciones as [$ruta, $patron, $etiqueta])
@@ -318,6 +74,9 @@
                     <a class="pub-link" href="{{ config('portal.url') }}">‹ Portal</a>
                 @endif
                 <span class="hdr-user">{{ auth()->user()->name }}</span>
+                @if (auth()->user()->isAdmin())
+                    <a class="pub-link" href="{{ route('profile.edit') }}">Mi cuenta</a>
+                @endif
                 <form method="POST" action="{{ route('logout') }}" style="display:inline;">
                     @csrf
                     <button type="submit" class="pub-link">Cerrar sesión</button>
@@ -347,12 +106,16 @@
         @yield('content')
     </main>
 
-    {{-- Crédito del equipo que lo construye, como el pie del portal. --}}
+    {{-- Crédito del equipo que lo construye, como el pie del portal. Solo si la
+         instancia lo configura: con otros clientes puede ir sin él. --}}
+    @if ($credito = \App\Support\Portal::imagen('credito'))
     <footer class="pp-by">
         <span>By</span>
-        <img src="{{ asset('img/promesas/cape.png') }}" alt="CAPE" width="52" height="17">
+        <img src="{{ $credito }}" alt="CAPE" width="52" height="17">
     </footer>
+    @endif
 
+    @include('layouts._modulo')
     @stack('scripts')
 </body>
 </html>

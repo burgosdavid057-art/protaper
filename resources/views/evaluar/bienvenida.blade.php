@@ -1,56 +1,5 @@
 @extends('layouts.protaper')
 @section('title', 'Información antes de iniciar — Promesas · Evaluación de Talento')
-@push('styles')
-<style>
-    .fase-info {
-        display: flex;
-        align-items: flex-start;
-        gap: 1rem;
-        padding: 1rem;
-        border: 1px solid var(--gris-borde);
-        border-radius: 4px;
-        margin-bottom: 0.75rem;
-    }
-    .fase-num {
-        background: var(--negro);
-        color: #fff;
-        font-weight: 900;
-        font-size: 0.85rem;
-        width: 32px;
-        height: 32px;
-        border-radius: 3px;
-        display: flex;
-        align-items: center;
-        justify-content: center;
-        flex-shrink: 0;
-    }
-    .fase-info h3 { font-size: 0.92rem; font-weight: 700; margin-bottom: 0.2rem; }
-    .fase-info p  { font-size: 0.82rem; color: var(--gris-texto); margin: 0; }
-    .regla { display: flex; gap: 0.75rem; align-items: flex-start; padding: 0.65rem 0; border-bottom: 1px solid #F0F0F0; font-size: 0.88rem; }
-    .regla:last-child { border-bottom: none; }
-    .regla-icono { width: 6px; height: 6px; background: var(--amarillo); border-radius: 1px; flex-shrink: 0; margin-top: 6px; }
-
-    .countdown-ring {
-        position: relative;
-        width: 100px;
-        height: 100px;
-        margin: 0 auto;
-    }
-    .countdown-ring svg { transform: rotate(-90deg); }
-    .countdown-ring .num {
-        position: absolute;
-        inset: 0;
-        display: flex;
-        align-items: center;
-        justify-content: flex-direction;
-        flex-direction: column;
-        justify-content: center;
-        text-align: center;
-    }
-    .countdown-ring .num span { font-size: 2rem; font-weight: 900; line-height: 1; }
-    .countdown-ring .num small { font-size: 0.65rem; color: var(--texto-2); letter-spacing: 0.05em; text-transform: uppercase; }
-</style>
-@endpush
 @section('content')
 <div style="max-width: 680px; margin: 0 auto;">
 

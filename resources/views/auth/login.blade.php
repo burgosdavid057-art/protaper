@@ -2,6 +2,15 @@
     <!-- Session Status -->
     <x-auth-session-status class="mb-4" :status="session('status')" />
 
+    @if (config('portal.solo_crm'))
+        {{-- En la instancia del Club este ingreso es solo para candidatos: el equipo
+             entra desde el Portal Promesas, con la sesión que ya tiene allá. --}}
+        <p class="mb-4 text-sm text-gray-600">
+            Ingreso de candidatos. Si eres del equipo del Club, entra desde el
+            <a href="{{ config('portal.url') }}">Portal Promesas</a> › Evaluación de Talento.
+        </p>
+    @endif
+
     <form method="POST" action="{{ route('login') }}">
         @csrf
 

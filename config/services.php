@@ -28,6 +28,22 @@ return [
         'region' => env('AWS_DEFAULT_REGION', 'us-east-1'),
     ],
 
+    // Qué modelo responde: 'claude' (Anthropic) o 'groq'. Por defecto Groq, para
+    // que una instancia sin ANTHROPIC_API_KEY siga como estaba.
+    'ia' => [
+        'proveedor' => env('IA_PROVEEDOR', 'groq'),
+    ],
+
+    'anthropic' => [
+        'key'    => env('ANTHROPIC_API_KEY'),
+        'model'  => env('ANTHROPIC_MODEL', 'claude-haiku-5-5'),
+        // low | medium | high. Haiku 5.5 piensa siempre; esto decide cuánto.
+        'effort' => env('ANTHROPIC_EFFORT', 'medium'),
+        // Solo para claves de la organización que no están atadas a un workspace
+        // (la API pide entonces `anthropic-workspace-id`). Vacío = no se manda.
+        'workspace' => env('ANTHROPIC_WORKSPACE_ID'),
+    ],
+
     'groq' => [
         'key'   => env('GROQ_API_KEY'),
         // `llama-3.3-70b-versatile` ya no existe en Groq (sep-2026).

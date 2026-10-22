@@ -1,43 +1,5 @@
 @extends('layouts.protaper')
 @section('title', 'Equipos — Promesas · Evaluación de Talento')
-@push('styles')
-<style>
-    .eq-kpis{ display:grid; grid-template-columns:repeat(4,minmax(0,1fr)); gap:1rem; margin-bottom:1.25rem; }
-    .eq-filtros{ display:flex; flex-wrap:wrap; gap:.45rem; margin:0 0 1.25rem; }
-    .eq-filtros a{ display:inline-flex; align-items:center; min-height:34px; padding:0 .8rem; border-radius:var(--pp-r);
-        border:1px solid var(--borde-fuerte); background:var(--pt-superficie); font-size:.84rem; font-weight:600; color:var(--texto); }
-    .eq-filtros a.on{ background:var(--pp-red-solido); border-color:var(--pp-red-solido); color:#fff; }
-
-    .eq-grid{ display:grid; grid-template-columns:repeat(auto-fill,minmax(310px,1fr)); gap:1rem; margin-bottom:1.75rem; }
-    .grupo{ background:var(--pt-superficie); border:1px solid var(--borde); border-radius:var(--radio); padding:1.05rem 1.1rem;
-        display:flex; flex-direction:column; gap:.65rem; }
-    .grupo .top{ display:flex; justify-content:space-between; gap:.6rem; align-items:flex-start; }
-    .grupo h3{ font-family:var(--f-dis); font-size:1rem; font-weight:800; margin:0; line-height:1.25; }
-    .grupo .cod{ font-size:.7rem; font-weight:800; letter-spacing:.06em; color:var(--texto-2); }
-    .grupo .meta{ font-size:.8rem; color:var(--texto-2); line-height:1.5; }
-    .grupo .cupo{ height:6px; border-radius:999px; background:var(--gris-bg-2); overflow:hidden; }
-    .grupo .cupo i{ display:block; height:100%; background:var(--verde); }
-    .grupo .cupo i.lleno{ background:var(--pp-warn); }
-
-    .necesidad{ flex:0 0 auto; text-align:center; min-width:62px; padding:.35rem .4rem; border-radius:var(--pp-r); border:1px solid var(--borde); }
-    .necesidad b{ display:block; font-family:var(--f-dis); font-size:1.25rem; font-weight:800; line-height:1; font-variant-numeric:tabular-nums; }
-    .necesidad small{ font-size:.62rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--texto-2); }
-    .necesidad.alta{ border-color:var(--pp-red); background:var(--a-10); }
-    .necesidad.alta b{ color:var(--pp-red-txt); }
-    .motivos{ margin:0; padding-left:1rem; font-size:.78rem; color:var(--texto-2); }
-
-    .propuestos{ border-top:1px dashed var(--borde); padding-top:.6rem; }
-    .propuestos p{ margin:0 0 .35rem; font-size:.72rem; font-weight:700; letter-spacing:.05em; text-transform:uppercase; color:var(--texto-2); }
-    .cand{ display:flex; align-items:center; gap:.55rem; padding:.35rem .45rem; margin:0 -.45rem; border-radius:var(--pp-r); }
-    .cand:hover{ background:var(--row-hover); }
-    .cand .n{ flex:1; min-width:0; font-size:.86rem; font-weight:600; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
-    .cand .n small{ display:block; font-weight:500; color:var(--texto-2); font-size:.74rem; }
-    .cand .pct{ font-family:var(--f-dis); font-weight:800; font-variant-numeric:tabular-nums; }
-    .vacio{ font-size:.8rem; color:var(--texto-2); }
-
-    @media (max-width:760px){ .eq-kpis{ grid-template-columns:repeat(2,minmax(0,1fr)); } }
-</style>
-@endpush
 @section('content')
 
 <div style="display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap;">

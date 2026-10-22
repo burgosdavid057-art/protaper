@@ -17,56 +17,6 @@
 @endphp
 
 @if ($extras || $asig)
-@push('styles')
-<style>
-    .ent-hero{ display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:1.25rem; }
-    .ent-arq{ position:relative; overflow:hidden; background:var(--pp-header); color:#fff; border-radius:var(--radio); padding:1.4rem 1.5rem; }
-    .ent-arq::after{ content:""; position:absolute; right:-60px; top:-60px; width:200px; height:200px; border-radius:50%;
-        background:radial-gradient(circle, var(--a-16), transparent 70%); }
-    .ent-arq small{ display:block; font-size:.7rem; font-weight:700; letter-spacing:.08em; text-transform:uppercase; color:var(--pp-chrome-soft); }
-    .ent-arq h2{ font-family:var(--f-dis); font-size:1.9rem; font-weight:800; letter-spacing:-.02em; margin:.35rem 0 .2rem; }
-    .ent-arq .lema{ color:#fff; opacity:.86; font-size:.95rem; margin:0 0 .9rem; }
-    .ent-arq p.lect{ color:#e4e4e7; font-size:.88rem; line-height:1.6; margin:0; }
-    .ent-arq .claves{ display:flex; flex-wrap:wrap; gap:.4rem; margin:.2rem 0 .9rem; }
-    .ent-arq .claves span{ font-size:.72rem; font-weight:700; padding:.2rem .55rem; border-radius:var(--pp-r-sm);
-        background:rgba(255,255,255,.1); border:1px solid rgba(255,255,255,.16); }
-
-    .etapa-fila{ display:grid; grid-template-columns:120px 1fr 44px; align-items:center; gap:.7rem; margin:.55rem 0; font-size:.86rem; }
-    .etapa-fila .barra{ height:10px; border-radius:999px; background:var(--gris-bg-2); overflow:hidden; }
-    .etapa-fila .barra i{ display:block; height:100%; background:var(--pp-red); border-radius:999px; }
-    .etapa-fila.top .barra i{ background:var(--verde); }
-    .etapa-fila b{ text-align:right; font-variant-numeric:tabular-nums; }
-
-    .equipos{ display:grid; grid-template-columns:repeat(3,minmax(0,1fr)); gap:1rem; }
-    .equipo{ position:relative; background:var(--pt-superficie); border:1px solid var(--borde); border-radius:var(--radio);
-        padding:1.1rem 1.15rem 1rem; display:flex; flex-direction:column; gap:.55rem; }
-    .equipo.primero{ border-color:var(--pp-red); box-shadow:0 0 0 1px var(--pp-red) inset; }
-    .equipo .puesto{ position:absolute; top:-10px; left:14px; background:var(--pp-red-solido); color:#fff;
-        font-size:.68rem; font-weight:800; letter-spacing:.06em; text-transform:uppercase; padding:.18rem .5rem; border-radius:var(--pp-r-sm); }
-    .equipo h3{ font-family:var(--f-dis); font-size:1.02rem; font-weight:800; margin:.2rem 0 0; line-height:1.25; }
-    .equipo .meta{ font-size:.78rem; color:var(--texto-2); line-height:1.5; }
-    .equipo .anillo{ --p:0; width:64px; height:64px; border-radius:50%; flex:0 0 auto;
-        background:conic-gradient(var(--pp-red) calc(var(--p) * 1%), var(--gris-bg-2) 0);
-        display:grid; place-items:center; }
-    .equipo .anillo span{ width:50px; height:50px; border-radius:50%; background:var(--pt-superficie); display:grid; place-items:center;
-        font-family:var(--f-dis); font-weight:800; font-size:1rem; font-variant-numeric:tabular-nums; }
-    .equipo .cab{ display:flex; gap:.8rem; align-items:center; }
-    .equipo .por{ font-size:.84rem; line-height:1.55; color:var(--texto); margin:0; }
-    .equipo .obj{ font-size:.8rem; line-height:1.5; color:var(--texto-2); margin:0; padding-top:.5rem; border-top:1px dashed var(--borde); }
-    .equipo .desglose{ display:flex; flex-wrap:wrap; gap:.3rem; }
-    .equipo .desglose span{ font-size:.7rem; color:var(--texto-2); background:var(--gris-superficie); border:1px solid var(--borde);
-        border-radius:var(--pp-r-sm); padding:.1rem .4rem; font-variant-numeric:tabular-nums; }
-
-    .ent-lista{ margin:0; padding-left:1.2rem; list-style:disc; }
-    ol.ent-lista{ list-style:decimal; }
-    .ent-lista a{ text-decoration:underline; font-weight:700; }
-    .ent-lista li{ margin:.35rem 0; line-height:1.55; font-size:.9rem; }
-
-    @media (max-width:900px){
-        .ent-hero, .equipos{ grid-template-columns:1fr; }
-    }
-</style>
-@endpush
 
 <p class="section-title mt-3">Perfil del entrenador</p>
 <div class="ent-hero mb-2">

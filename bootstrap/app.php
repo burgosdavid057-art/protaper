@@ -15,6 +15,8 @@ return Application::configure(basePath: dirname(__DIR__))
         $middleware->alias([
             'admin' => \App\Http\Middleware\EnsureAdmin::class,
             'evaluado' => \App\Http\Middleware\EnsureEvaluado::class,
+            'modulo' => \App\Http\Middleware\EnsureModulo::class,
+            'crm' => \App\Http\Middleware\VerificarSesionCrm::class,
         ]);
 
         // Cabeceras de seguridad en todas las respuestas web.
@@ -32,6 +34,18 @@ return Application::configure(basePath: dirname(__DIR__))
         // `pp_theme` va SIN cifrar: es una preferencia de interfaz, no un dato sensible,
         // y el JS del toggle la escribe en texto plano. Si se cifrara, Laravel no podría
         // descifrar la que escribe el navegador y la descartaría en silencio.
+        // Sin sesión: el equipo vuelve a entrar por el CRM cuando la instancia vive en
+        // él (o la página va dentro de su iframe); los demás, al login de siempre.
+        $middleware->redirectGuestsTo(function (Request $request) {
+            $porCrm = \App\Services\SesionCrm::configurada()
+                && (config('portal.solo_crm') || $request->header('Sec-Fetch-Dest') === 'iframe')
+                && $request->is('admin', 'admin/*');
+
+            return $porCrm
+                ? route('crm.entrar', ['destino' => $request->getRequestUri()])
+                : route('login');
+        });
+
         $middleware->encryptCookies(except: [
             'pp_theme',
         ]);

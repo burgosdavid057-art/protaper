@@ -26,10 +26,19 @@ class AuthenticatedSessionController extends Controller
     {
         $request->authenticate();
 
+        // En la instancia del Club el equipo entra SOLO desde el Portal Promesas:
+        // una cuenta de administración no abre sesión con contraseña aquí.
+        if (config('portal.solo_crm') && Auth::user()->isAdmin()) {
+            Auth::guard('web')->logout();
+            throw \Illuminate\Validation\ValidationException::withMessages([
+                'email' => 'El equipo del Club entra desde el Portal Promesas, en el módulo Evaluación de Talento.',
+            ]);
+        }
+
         $request->session()->regenerate();
 
         $user = Auth::user();
-        $home = $user->isAdmin() ? route('admin.dashboard') : route('evaluacion.inicio');
+        $home = $user->isAdmin() ? \App\Support\Portal::inicioAdmin() : route('evaluacion.inicio');
 
         return redirect()->intended($home);
     }

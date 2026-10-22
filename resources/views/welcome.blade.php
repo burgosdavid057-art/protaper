@@ -1,5 +1,5 @@
 @extends('layouts.protaper')
-@section('title', 'Promesas · Evaluación de Talento')
+@section('title', config('portal.marca') . ' · ' . config('portal.modulo'))
 @section('content')
 <div style="text-align:center; padding:4rem 0;">
     <div style="font-size:3rem; font-weight:900; letter-spacing:-2px; margin-bottom:1rem;">

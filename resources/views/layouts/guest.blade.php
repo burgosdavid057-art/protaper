@@ -22,111 +22,11 @@
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <meta name="csrf-token" content="{{ csrf_token() }}">
-    <title>{{ config('portal.marca', 'Promesas') }} · {{ config('portal.modulo', 'Evaluación de Talento') }}</title>
+    <title>{{ config('portal.marca') }} · {{ config('portal.modulo') }}</title>
 
     @vite(['resources/css/app.css', 'resources/js/app.js'])
 
     @include('layouts._portal-skin')
-
-    <style>
-    /* Lienzo: el mismo degradado del portal. Los tokens ya cambian con el tema,
-       así que esto sirve para claro y oscuro sin duplicar nada. */
-    body.auth-shell{
-        margin:0; min-height:100vh;
-        display:flex; flex-direction:column; align-items:center; justify-content:center;
-        gap:1.25rem; padding:2.5rem 1.25rem;
-        font-family:var(--f-txt);
-        font-size:15px; line-height:1.5; color:var(--pp-text);
-        background:
-            radial-gradient(700px 500px at 100% 0%, var(--a-10), transparent 60%),
-            radial-gradient(600px 460px at 0% 100%, var(--a-05), transparent 60%),
-            var(--pp-bg) fixed;
-    }
-    html.pp-dark body.auth-shell{
-        background:
-            radial-gradient(700px 500px at 100% 0%, var(--a-16), transparent 60%),
-            radial-gradient(600px 460px at 0% 100%, var(--a-05), transparent 60%),
-            var(--pp-bg) fixed;
-    }
-
-    /* Marca: el wordmark del Club, con el mismo tratamiento que en la cabecera
-       de las apps (punto en rojo). Aquí no hay barra, así que va suelto. */
-    .auth-marca{ text-align:center; }
-    .auth-escudo{ display:block; width:96px; height:96px; margin:0 auto .9rem; object-fit:contain; }
-    .auth-marca .app-logo{
-        justify-content:center; border:none; padding:0; margin:0; font-size:26px; color:var(--pp-text);
-    }
-    /* El escudo grande va arriba; el chico de la cabecera sobra aquí. */
-    .auth-marca .app-escudo{ display:none; }
-    .auth-marca .app-logo .punto{ color:var(--pp-red); }
-    .auth-marca .app-logo .logo-full{ color:var(--pp-soft); font-weight:600; }
-    .auth-shell .pp-by{ padding:0; }
-    .auth-marca small{
-        display:block; margin-top:.3rem; color:var(--pp-soft); font-size:.75rem;
-        letter-spacing:.06em; text-transform:uppercase; font-weight:700;
-    }
-
-    .auth-card{
-        width:100%; max-width:420px; padding:1.75rem;
-        background:var(--pp-card); border:1px solid var(--pp-border);
-        border-radius:var(--pp-r-lg); box-shadow:var(--pp-shadow);
-    }
-    html.pp-dark .auth-card{ box-shadow:0 12px 30px rgba(0,0,0,.45); }
-
-    /* ── Puente con los componentes de Breeze ─────────────────────────────── */
-    .auth-card label{
-        display:block; font-size:.82rem; font-weight:600;
-        color:var(--pp-soft); margin-bottom:.4rem;
-    }
-    .auth-card input[type=email],
-    .auth-card input[type=password],
-    .auth-card input[type=text]{
-        width:100%; font-family:inherit; font-size:.93rem;
-        color:var(--pp-text); background:var(--pp-surface);
-        border:1px solid var(--ctl-border); border-radius:var(--pp-r);
-        padding:.6rem .8rem; box-shadow:none;
-        transition:border-color .15s, box-shadow .15s;
-    }
-    .auth-card input:focus{
-        outline:none; border-color:var(--pp-foco);
-        box-shadow:0 0 0 3px color-mix(in srgb,var(--pp-foco) 25%,transparent);
-    }
-    .auth-card input::placeholder{ color:var(--pp-soft); }
-
-    /* Botón principal = `.btn-p` del portal: rojo sólido, texto blanco.
-       `!important` porque el componente de Breeze trae sus propias utilidades
-       de Tailwind y no se quitan sin editarlo. */
-    .auth-card button[type=submit]{
-        display:inline-flex; align-items:center; justify-content:center; gap:.45rem;
-        width:100%; margin-top:.25rem;
-        font-family:inherit; font-size:.9rem; font-weight:700; line-height:1;
-        text-transform:none !important; letter-spacing:normal !important;
-        min-height:44px; padding:0 1.15rem !important; border-radius:var(--pp-r) !important;
-        background:var(--pp-red-solido) !important; color:#fff !important;
-        border:none !important; cursor:pointer; transition:background .15s;
-    }
-    .auth-card button[type=submit]:hover{ background:#bf3434 !important; }
-
-    .auth-card a{ color:var(--pp-red-txt); font-size:.85rem; font-weight:600; text-decoration:none; }
-    .auth-card a:hover{ text-decoration:underline; }
-
-    /* Errores / estado de sesión (Breeze los pinta con clases de Tailwind) */
-    .auth-card [class*="text-red"]{ color:var(--pp-red-txt) !important; font-size:.8rem; }
-    .auth-card [class*="text-green"]{ color:var(--pp-green) !important; font-size:.85rem; }
-
-    .auth-card input[type=checkbox]{
-        width:16px; height:16px; accent-color:var(--pp-red-solido);
-        border-radius:4px; vertical-align:middle;
-    }
-    .auth-card input[type=checkbox] + span{ color:var(--pp-soft); font-size:.85rem; }
-
-    /* El toggle: aquí no hay barra donde ponerlo */
-    .auth-tema{ position:fixed; top:1rem; right:1rem; z-index:10; }
-    .auth-tema #ppToggle{ margin:0; background:var(--pp-card); color:var(--pp-soft); border-color:var(--ctl-border); }
-    .auth-tema #ppToggle:hover{ color:var(--pp-text); background:var(--pp-surface); }
-
-    @media (max-width:480px){ .auth-card{ padding:1.35rem; } }
-    </style>
 </head>
 <body class="auth-shell">
     <div class="auth-tema">
@@ -137,8 +37,15 @@
     </div>
 
     <a href="/" class="auth-marca" style="text-decoration:none;">
-        <img class="auth-escudo" src="{{ asset('img/promesas/escudo-160.png') }}" alt="Club Promesas Antioquia"
-             width="96" height="96" onerror="this.style.display='none'">
+        @if ($logoGrande = \App\Support\Portal::imagen('logo_grande'))
+            @if (\App\Support\Portal::logoHorizontal())
+                <img class="auth-escudo auth-escudo--horizontal" src="{{ $logoGrande }}" alt="{{ config('portal.institucion') }}"
+                     onerror="this.style.display='none'">
+            @else
+                <img class="auth-escudo" src="{{ $logoGrande }}" alt="{{ config('portal.institucion') }}"
+                     width="96" height="96" onerror="this.style.display='none'">
+            @endif
+        @endif
         @include('layouts._logo')
         <small>Plataforma administrativa</small>
     </a>
@@ -147,10 +54,13 @@
         {{ $slot }}
     </div>
 
-    {{-- Crédito del equipo que lo construye, como el pie del portal. --}}
+    {{-- Crédito del equipo que lo construye, como el pie del portal. Solo si la
+         instancia lo configura. --}}
+    @if ($credito = \App\Support\Portal::imagen('credito'))
     <footer class="pp-by">
         <span>By</span>
-        <img src="{{ asset('img/promesas/cape.png') }}" alt="CAPE" width="52" height="17">
+        <img src="{{ $credito }}" alt="CAPE" width="52" height="17">
     </footer>
+    @endif
 </body>
 </html>

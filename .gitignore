@@ -42,3 +42,6 @@ Thumbs.db
 
 # Material de trabajo local (demos, capturas, respaldos)
 /scratchpad/
+
+# Entregables para clientes (pueden traer credenciales): nunca al repo.
+/entregables/

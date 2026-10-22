@@ -1,44 +1,5 @@
 @extends('layouts.protaper')
 @section('title', 'Panel — Promesas · Evaluación de Talento')
-@push('styles')
-<style>
-    .dash-head{ display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; margin-bottom:1.75rem; flex-wrap:wrap; }
-    .dash-kicker{ font-size:0.72rem; font-weight:600; letter-spacing:0.08em; text-transform:uppercase; color:var(--texto-3); margin:0 0 0.25rem; }
-
-    /* KPI con icono y micro-dato */
-    .kpi{ position:relative; overflow:hidden; }
-    .kpi .kpi-top{ display:flex; align-items:center; justify-content:space-between; gap:0.5rem; margin-bottom:0.55rem; }
-    .kpi .kpi-ico{ width:34px; height:34px; border-radius:8px; display:flex; align-items:center; justify-content:center; flex:0 0 auto; }
-    .kpi .kpi-ico svg{ width:18px; height:18px; }
-    .kpi .kpi-foot{ font-size:0.78rem; color:var(--texto-2); margin-top:0.45rem; }
-    .kpi .kpi-foot strong{ color:var(--texto); font-weight:700; }
-
-    /* Estado IA: barra segmentada */
-    .ia-bar{ display:flex; height:10px; border-radius:var(--radio-pill); overflow:hidden; background:var(--gris-bg-2); margin:0.4rem 0 1rem; }
-    .ia-bar span{ display:block; height:100%; }
-    .ia-legend{ display:flex; flex-direction:column; gap:0.55rem; }
-    .ia-legend-row{ display:flex; align-items:center; gap:0.6rem; font-size:0.88rem; }
-    .ia-dot{ width:10px; height:10px; border-radius:50%; flex:0 0 auto; }
-    .ia-legend-row .lbl{ color:var(--texto-2); }
-    .ia-legend-row .val{ margin-left:auto; font-weight:700; color:var(--texto); font-variant-numeric:tabular-nums; }
-
-    /* DISC distribución */
-    .disc-row{ display:grid; grid-template-columns:130px 1fr 38px; align-items:center; gap:0.6rem; margin-bottom:0.7rem; }
-    .disc-row:last-child{ margin-bottom:0; }
-    .disc-row .disc-lbl{ font-size:0.85rem; font-weight:600; color:var(--texto); }
-    .disc-track{ height:9px; border-radius:var(--radio-pill); background:var(--gris-bg-2); overflow:hidden; }
-    .disc-track span{ display:block; height:100%; border-radius:var(--radio-pill); }
-    .disc-row .disc-val{ text-align:right; font-size:0.82rem; font-weight:700; color:var(--texto-2); font-variant-numeric:tabular-nums; }
-
-    .gauge{ display:flex; align-items:baseline; gap:0.4rem; }
-    .gauge .g-val{ font-size:2.4rem; font-weight:700; letter-spacing:-0.03em; line-height:1; color:var(--texto); }
-    .gauge .g-unit{ font-size:1rem; font-weight:600; color:var(--texto-3); }
-
-    .empty-mini{ font-size:0.85rem; color:var(--texto-3); padding:0.6rem 0; }
-    .rep-name{ font-weight:600; color:var(--texto); }
-    .rep-sub{ font-size:0.78rem; color:var(--texto-3); }
-</style>
-@endpush
 @section('content')
 
 <div class="dash-head">

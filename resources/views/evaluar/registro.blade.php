@@ -1,27 +1,5 @@
 @extends('layouts.protaper')
 @section('title', 'Registro — Promesas · Evaluación de Talento')
-@push('styles')
-<style>
-    .reg-chips{ display:flex; flex-direction:column; gap:0.4rem; margin-top:0.5rem; }
-    .file-upload-label .fu-icon{ width:34px; height:34px; background:var(--amarillo); border:2px solid var(--negro); border-radius:var(--radio-sm); flex:0 0 auto; }
-    .reg-doc.has-files .file-upload-label{ border-style:solid; border-color:var(--verde); background:var(--verde-bg); }
-
-    /* Casillas de disponibilidad como "chips" que se pueden tocar en el celular. */
-    .chips-set{ border:0; padding:0; margin:0 0 1rem; }
-    .chips-set:last-child{ margin-bottom:0; }
-    .chips{ display:flex; flex-wrap:wrap; gap:.45rem; }
-    .chip-check{ position:relative; cursor:pointer; }
-    .chip-check input{ position:absolute; opacity:0; width:1px; height:1px; }
-    .chip-check span{
-        display:inline-flex; align-items:center; min-height:38px; padding:0 .85rem;
-        border:1px solid var(--borde-fuerte); border-radius:var(--pp-r); background:var(--pt-superficie);
-        color:var(--texto); font-size:.85rem; font-weight:600; transition:background .15s, border-color .15s, color .15s;
-    }
-    .chip-check:hover span{ border-color:var(--pp-red); }
-    .chip-check input:checked + span{ background:var(--pp-red-solido); border-color:var(--pp-red-solido); color:#fff; }
-    .chip-check input:focus-visible + span{ outline:3px solid var(--pp-foco); outline-offset:2px; }
-</style>
-@endpush
 @section('content')
 <div style="max-width:680px; margin:0 auto;">
 

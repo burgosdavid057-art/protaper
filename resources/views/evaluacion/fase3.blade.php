@@ -1,38 +1,5 @@
 @extends('layouts.protaper')
 @section('title', 'Fase 3 — Situacional')
-@push('styles')
-<style>
-    .wiz-topbar{
-        position:sticky; top:60px; z-index:90;
-        background:var(--blanco); border-bottom:1px solid var(--borde);
-        margin:-2rem -1.5rem 1.5rem; padding:0.85rem 1.5rem;
-        display:flex; align-items:center; gap:1.25rem; flex-wrap:wrap;
-    }
-    .wiz-topbar .tb-label{ color:var(--texto-2); font-size:0.75rem; font-weight:600; text-transform:uppercase; letter-spacing:0.06em; white-space:nowrap; }
-    .wiz-topbar .tb-progress{ flex:1; min-width:140px; }
-    .wiz-topbar .tb-count{ color:var(--texto); font-size:0.78rem; font-weight:700; white-space:nowrap; }
-
-    .wiz-step{ display:none; }
-    .wiz-step.is-active{ display:block; animation:wizfade 0.2s ease; }
-    @keyframes wizfade{ from{ opacity:0; transform:translateY(6px); } to{ opacity:1; transform:none; } }
-
-    .sit-num{ font-size:0.72rem; font-weight:600; letter-spacing:0.06em; text-transform:uppercase; color:var(--texto-3); margin-bottom:0.4rem; }
-    .sit-enunciado{ font-size:1.15rem; font-weight:700; line-height:1.5; letter-spacing:-0.01em; color:var(--texto); padding-bottom:1.1rem; margin-bottom:1.25rem; border-bottom:1px solid var(--borde); }
-
-    .opcion{
-        display:flex; align-items:flex-start; gap:0.8rem;
-        padding:0.85rem 1.05rem; border:1px solid var(--borde-fuerte);
-        border-radius:var(--radio-sm); cursor:pointer; margin-bottom:0.6rem;
-        font-size:0.95rem; line-height:1.5; background:var(--blanco);
-        transition:border-color .12s, background .12s, box-shadow .12s;
-    }
-    .opcion:hover{ border-color:var(--borde-fuerte); background:var(--gris-superficie); box-shadow:var(--sh-1); }
-    .opcion input[type=radio]{ width:19px; height:19px; accent-color:var(--texto); flex-shrink:0; margin-top:2px; }
-    .opcion:has(input:checked){ border-color:var(--amarillo-dark); background:var(--ambar-bg); box-shadow:inset 0 0 0 1px var(--amarillo-dark); }
-    .opcion .op-letra{ font-weight:700; color:var(--texto-2); }
-    .opcion:has(input:checked) .op-letra{ color:var(--ambar-dark); }
-</style>
-@endpush
 @section('content')
 
 <div class="wiz-topbar">
