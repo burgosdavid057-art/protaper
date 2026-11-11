@@ -35,6 +35,7 @@ final class Bancos
     public const EXP_COG   = 'Club · Experiencias — Ventas y servicio';
     public const DEV_COG   = 'Club · Ingeniería — Desarrollo de software';
     public const INFRA_COG = 'Club · Ingeniería — Infraestructura, datos y soporte';
+    public const PRACT_COG = 'Club · Ingeniería — Nivel del practicante de desarrollo';
 
     public const DISC_ADMIN = 'Club · Administrativa — DISC';
     public const DISC_MKT   = 'Club · Marketing — DISC';
@@ -45,6 +46,7 @@ final class Bancos
     public const MKT_SIT   = 'Club · Marketing — Situaciones de marca y redes';
     public const EXP_SIT   = 'Club · Experiencias — Situaciones de venta y servicio';
     public const ING_SIT   = 'Club · Ingeniería — Situaciones técnicas';
+    public const PRACT_SIT = 'Club · Ingeniería — Situaciones del practicante';
 
     /** @return array<string, array> nombre => preguntas */
     public static function cognitivas(): array
@@ -183,6 +185,34 @@ final class Bancos
                     '9', ['15', '6', '5'], 'razonamiento'],
                 ['En JavaScript, ¿qué imprime console.log(typeof null)?',
                     '"object"', ['"null"', '"undefined"', '"number"'], 'programacion'],
+            ],
+
+            // Practicante: de lo básico a lo avanzado, para ubicar su nivel por tema.
+            self::PRACT_COG => [
+                ['En PHP, ¿qué imprime  var_dump("10" == 10, "10" === 10);  ?',
+                    'bool(true) bool(false)', ['bool(true) bool(true)', 'bool(false) bool(false)', 'bool(false) bool(true)'], 'programacion'],
+                ['Sigue la serie: 3, 5, 9, 17, 33, …',
+                    '65', ['49', '66', '57'], 'razonamiento'],
+                ['El Club tiene 120 deportistas. El 35 % ya pagó y, de los que no han pagado, la mitad tiene acuerdo de pago. ¿Cuántos no tienen ni pago ni acuerdo?',
+                    '39', ['42', '78', '27'], 'razonamiento'],
+                ['En JavaScript, ¿qué devuelve  [1, 2, 3].map(n => n * 2).filter(n => n > 2)  ?',
+                    '[4, 6]', ['[2, 4, 6]', '[3]', '[6]'], 'programacion'],
+                ['¿Qué error tiene esta consulta?  SELECT grupo_id, SUM(valor) FROM pagos GROUP BY grupo_id WHERE estado = \'aprobado\'',
+                    'El WHERE tiene que ir antes del GROUP BY', ['SUM no se puede usar con GROUP BY', 'Le falta un ORDER BY obligatorio', 'No tiene ningún error'], 'bases_datos'],
+                ['Necesitas solo los grupos cuyo total recaudado supera $1.000.000, es decir, filtrar DESPUÉS de sumar. ¿Qué usas?',
+                    'HAVING SUM(valor) > 1000000', ['WHERE SUM(valor) > 1000000', 'GROUP BY SUM(valor) > 1000000', 'LIMIT 1000000'], 'bases_datos'],
+                ['¿Cuál es el problema principal de esta línea?  $sql = "SELECT * FROM usuarios WHERE email = \'" . $_GET[\'email\'] . "\'";',
+                    'Permite inyección SQL: hay que usar una consulta preparada con parámetros', ['Es lenta porque usa SELECT *', 'Falla si el correo tiene mayúsculas', 'Ninguno: lo que llega por $_GET ya viene limpio'], 'seguridad'],
+                ['¿En qué orden imprime?  console.log(1); setTimeout(() => console.log(2), 0); Promise.resolve().then(() => console.log(3)); console.log(4);',
+                    '1, 4, 3, 2', ['1, 2, 3, 4', '1, 4, 2, 3', '1, 3, 4, 2'], 'programacion'],
+                ['Hiciste cambios en la rama principal (master) por error y todavía no les has hecho commit. ¿Qué es lo correcto?',
+                    'git switch -c mi-rama: los cambios pasan a la rama nueva y ahí hago el commit', ['Hago git push a master y aviso después', 'Hago git reset --hard y empiezo de cero', 'Copio los archivos a otra carpeta y borro el repositorio'], 'programacion'],
+                ['En una plataforma multi-club, con varios clubes en la misma base de datos, ¿qué evita que un club vea los deportistas de otro?',
+                    'Filtrar SIEMPRE en el servidor por el club del usuario (por ejemplo WHERE club_id = ?) en cada consulta', ['Ocultar en el menú los otros clubes', 'Darle a cada club un color distinto en la interfaz', 'Pedirles a los usuarios que no busquen otros clubes'], 'seguridad'],
+                ['En PHP, si el formulario no trae el campo nombre, ¿qué queda en $nombre?  $nombre = $_POST[\'nombre\'] ?? \'Sin nombre\';',
+                    'El texto \'Sin nombre\', sin avisos de error', ['null', 'Un error fatal que detiene la página', 'Una cadena vacía'], 'programacion'],
+                ['Al registrar un pago también hay que actualizar el saldo del deportista. ¿Para qué se meten las dos operaciones en una transacción?',
+                    'Para que se guarden las dos o ninguna si algo falla a mitad de camino', ['Para que la consulta sea más rápida', 'Para cifrar los datos del pago', 'Para que nadie más pueda ver el pago'], 'bases_datos'],
             ],
 
             self::INFRA_COG => [
@@ -523,6 +553,90 @@ final class Bancos
                         'Riesgo crítico: comparte datos personales sin permiso de sus titulares.'],
                     ['Le digo que no y se pierde el patrocinio.',
                         'Rechazo correcto pero sin alternativa comercial.'],
+                ]),
+            ],
+
+            // Practicante: lo que se espera de alguien que llega a aprender.
+            self::PRACT_SIT => [
+                self::s('Trabajando en el entorno de pruebas ves cédulas y teléfonos que parecen reales, de deportistas menores de edad. ¿Qué haces?', [
+                    ['Dejo de usar esos datos, no los copio ni les tomo capturas y aviso de inmediato a mi jefe para que el entorno se anonimice.',
+                        'Protección de datos: cuida la información confidencial de los menores y avisa enseguida.', true],
+                    ['Sigo trabajando: es un entorno de pruebas.',
+                        'Riesgo crítico: usa datos personales de menores como si fueran ficticios.'],
+                    ['Copio unos registros a mi computador para probar más cómodo.',
+                        'Riesgo crítico: saca datos de menores del entorno controlado.'],
+                    ['Mando una captura al grupo del equipo para preguntar si son reales.',
+                        'Expone los datos al compartirlos en una captura.'],
+                ]),
+                self::s('Una persona del Club te escribe directo por WhatsApp para que le hagas "ya mismo" un cambio en el CRM. Tu jefe no sabe nada. ¿Qué haces?', [
+                    ['Le respondo con amabilidad, anoto lo que necesita y se lo paso a mi jefe para que defina la prioridad; no toco producción por mi cuenta.',
+                        'Servicio y coordinación: atiende a quien pide y sigue el procedimiento del equipo.', true],
+                    ['Entro y lo cambio directo en producción para quedar bien.',
+                        'Riesgo crítico: cambia producción sin revisión ni permiso.'],
+                    ['No le contesto: no es mi jefe.',
+                        'Deja a la persona sin respuesta.'],
+                    ['Le digo que sí y lo dejo para después sin anotarlo.',
+                        'Promete y olvida; la petición se pierde.'],
+                ]),
+                self::s('Viernes, 6 p. m. Te das cuenta de que tu último cambio dañó el entorno de pruebas que usa todo el equipo. ¿Qué haces?', [
+                    ['Aviso de una vez en el canal del equipo, revierto mi cambio y el lunes busco la causa y propongo una mejora para que no se repita.',
+                        'Transparencia e iniciativa: comunica el fallo de inmediato, lo contiene y propone una mejora.', true],
+                    ['Me voy y lo miro el lunes: nadie usa pruebas el fin de semana.',
+                        'Deja el entorno dañado sin avisar.'],
+                    ['Borro el commit del historial con git push --force para que no se note.',
+                        'Falta ética: oculta su error y reescribe el historial compartido.'],
+                    ['Digo que seguro fue la configuración del servidor.',
+                        'Evade la responsabilidad.'],
+                ]),
+                self::s('Llevas una hora atascado en una tarea y no avanzas. ¿Qué haces?', [
+                    ['Anoto lo que intenté y lo que no funcionó, y pregunto con esos detalles para que me puedan ayudar rápido.',
+                        'Comunicación clara y método: pregunta con evidencia de lo que ya intentó.', true],
+                    ['Sigo solo los días que haga falta: preguntar es de novatos.',
+                        'Se aísla y retrasa la entrega.'],
+                    ['Pregunto de una vez sin haber intentado nada.',
+                        'Depende de otros sin esfuerzo previo.'],
+                    ['Lo dejo y paso a otra tarea sin avisar.',
+                        'Abandona la tarea en silencio.'],
+                ]),
+                self::s('Revisando el código encuentras una contraseña de un servidor escrita en un archivo del repositorio. ¿Qué haces?', [
+                    ['No la uso, no la pego en ningún chat y le aviso en privado a mi jefe para que la cambien y la saquen del repositorio.',
+                        'Integridad y protección de datos: no usa la credencial y avisa para que se cambie.', true],
+                    ['La uso para entrar al servidor y avanzar más rápido.',
+                        'Riesgo crítico: usa una credencial que no le asignaron.'],
+                    ['La pego en el chat del equipo para avisarles.',
+                        'Riesgo crítico: difunde la credencial por un canal inseguro.'],
+                    ['No digo nada: no es mi problema.',
+                        'Deja la credencial expuesta.'],
+                ]),
+                self::s('Una IA te generó un código que funciona, pero no entiendes bien qué hace. ¿Qué haces antes de subirlo?', [
+                    ['Lo leo línea por línea, lo pruebo, pregunto lo que no entienda y explico en el pull request qué hace y que me ayudé con IA.',
+                        'Criterio técnico y transparencia: entiende y prueba lo que entrega.', true],
+                    ['Funciona: lo subo así.',
+                        'Entrega código que no entiende; puede esconder fallos.'],
+                    ['Lo subo y digo que lo escribí yo desde cero.',
+                        'Falta ética: miente sobre el origen de su trabajo.'],
+                    ['Lo borro y no vuelvo a usar IA nunca.',
+                        'Descarta una herramienta útil sin pensarlo.'],
+                ]),
+                self::s('Te piden "un reporte de asistencia en GRID" sin más detalles. ¿Cómo arrancas?', [
+                    ['Pregunto para qué se usará, quién lo va a leer y qué datos necesita; hago un borrador pequeño y lo muestro antes de terminarlo.',
+                        'Escucha y planificación: entiende la necesidad antes de construir.', true],
+                    ['Lo hago como yo creo y lo entrego en dos semanas.',
+                        'Construye sin validar; alto riesgo de rehacer.'],
+                    ['Espero a que me lo expliquen mejor, sin preguntar nada.',
+                        'Pasividad ante una tarea poco definida.'],
+                    ['Incluyo nombres, documentos y teléfonos de todos los deportistas, por si acaso.',
+                        'Riesgo crítico: expone datos de menores sin necesidad.'],
+                ]),
+                self::s('Quien revisa tu pull request te pide varios cambios con los que no estás de acuerdo. ¿Qué haces?', [
+                    ['Le pregunto el porqué de cada cambio, explico mi punto con argumentos y aplico lo que acordemos; de la revisión también aprendo.',
+                        'Trabajo en equipo y escucha: discute con argumentos y aprende de la revisión.', true],
+                    ['Hago merge sin los cambios: mi código funciona.',
+                        'Falta ética: se salta la revisión acordada.'],
+                    ['Hago los cambios sin preguntar, aunque no los entienda.',
+                        'Obedece sin entender; no aprende.'],
+                    ['Me quejo con otros de que me revisan demasiado.',
+                        'Crea conflicto a espaldas del revisor.'],
                 ]),
             ],
 

@@ -32,6 +32,8 @@ class ClubAreasSeeder extends SembradorConvocatoria
         'Convocatoria — Desarrollador de software'   => [self::INGENIERIA, 'Desarrollador de software', Bancos::DEV_COG, Bancos::DISC_ING, Bancos::ING_SIT],
         'Convocatoria — Soporte e infraestructura'   => [self::INGENIERIA, 'Ingeniero de soporte e infraestructura', Bancos::INFRA_COG, Bancos::DISC_ING, Bancos::ING_SIT],
         'Convocatoria — Analista de datos'           => [self::INGENIERIA, 'Analista de datos', Bancos::INFRA_COG, Bancos::DISC_ING, Bancos::ING_SIT],
+        // No es convocatoria: mide el nivel con el que llega el practicante (Promesas y GRID).
+        'Nivel — Practicante de desarrollo'          => [self::INGENIERIA, 'Practicante de desarrollo de software', Bancos::PRACT_COG, Bancos::DISC_ING, Bancos::PRACT_SIT],
     ];
 
     protected static function bancos(): string

@@ -354,6 +354,22 @@ class PerfilCargoService
             'cognitivo_min' => 60,
             'riesgos'       => 'Parches sin diagnóstico, compartir credenciales, ocultar incidentes, trato impaciente con los usuarios, respaldos sin probar.',
         ],
+        'practicante de desarrollo de software' => [
+            'nombre'        => 'Practicante de desarrollo de software',
+            'ambito'        => 'club',
+            'resumen'       => 'Estudiante en práctica que entra al equipo de ingeniería del Club Promesas a apoyar el CRM y GRID (la plataforma de gestión de clubes) en PHP, JavaScript y SQL, siempre en ramas, con revisión y en entornos de prueba con datos anonimizados. ESTA EVALUACIÓN NO DECIDE SU INGRESO: mide en qué nivel llega para planear su acompañamiento. Ubica su nivel por tema (inicial, intermedio o avanzado para un practicante), di qué tareas puede tomar desde el primer mes y qué debe aprender primero.',
+            'competencias'  => [
+                'Fundamentos de programación (PHP, JavaScript) y lectura de código',
+                'SQL básico: filtros, agrupaciones y transacciones',
+                'Seguridad básica: consultas preparadas y credenciales fuera del código',
+                'Git: ramas y pull requests, nunca directo a la rama principal',
+                'Protección de datos de menores aunque el entorno sea de pruebas',
+                'Pedir ayuda a tiempo y avisar sus errores',
+            ],
+            'disc_ideal'    => 'C media-alta (cuidado del detalle) y S media-alta (constancia); D e I medias. En un practicante pesa más la actitud de aprendizaje que el perfil.',
+            'cognitivo_min' => 45,
+            'riesgos'       => 'Tocar producción por su cuenta, usar o difundir credenciales, ocultar sus errores, subir código que no entiende. Exponer datos de menores es excluyente también para un practicante.',
+        ],
         'analista de datos' => [
             'nombre'        => 'Analista de datos',
             'ambito'        => 'club',

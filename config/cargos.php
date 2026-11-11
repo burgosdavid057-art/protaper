@@ -49,6 +49,7 @@ return [
             'Ingeniero de soporte e infraestructura',
             'Analista de datos',
             'Líder técnico de software',
+            'Practicante de desarrollo de software',
         ],
         // Áreas del cliente anterior (planta de accesorios para moto).
         'Logística' => [
