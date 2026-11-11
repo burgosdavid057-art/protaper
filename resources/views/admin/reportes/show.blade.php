@@ -5,6 +5,8 @@
 @php
     $evaluado = $reporte->sesion->evaluado;
     $user = $evaluado->user;
+    // Perfiles que miden nivel (practicante): no hay compatibilidad ni recomendación de ingreso.
+    $esNivel = !empty($reporte->extras_ia['nivel']);
 @endphp
 
 <div style="display:flex; justify-content:space-between; align-items:flex-start; margin-bottom:1.5rem; flex-wrap:wrap; gap:1rem;">
@@ -12,7 +14,7 @@
         <a href="{{ route('admin.reportes') }}" style="font-size:0.8rem; color:var(--texto-2); text-decoration:none;">Reportes</a>
         <span style="color:var(--texto-3); margin:0 0.4rem;">/</span>
         <span style="font-size:0.8rem; color:var(--texto); font-weight:600;">{{ $user->name }}</span>
-        <h1 style="font-size:1.4rem; font-weight:900; letter-spacing:-0.02em; margin:0.25rem 0 0;">Informe Psicométrico</h1>
+        <h1 style="font-size:1.4rem; font-weight:900; letter-spacing:-0.02em; margin:0.25rem 0 0;">{{ $esNivel ? 'Informe de nivel' : 'Informe Psicométrico' }}</h1>
         <p style="color:var(--gris-texto); font-size:0.85rem; margin-top:0.2rem;">
             {{ $user->name }} &mdash; {{ $evaluado->cargo }} / {{ $evaluado->area }}
             &mdash; {{ $evaluado->tipo_documento ?? 'CC' }} {{ $evaluado->cedula }}
@@ -158,7 +160,7 @@
 @include('admin.reportes._antecedentes')
 
 {{-- Compatibilidad con el cargo --}}
-@if(!is_null($reporte->compatibilidad))
+@if(!is_null($reporte->compatibilidad) && ! $esNivel)
 @php
     $comp = (int) $reporte->compatibilidad;
     $compColor = $comp >= 75 ? 'var(--verde)' : ($comp >= 50 ? 'var(--amarillo-dark)' : 'var(--rojo)');
@@ -195,7 +197,9 @@
 {{-- Entrenadores: arquetipo, etapa, grupos del Club, entrevista e inducción.
      Áreas de apoyo del Club: alertas, entrevista e inducción. --}}
 @php $ambitoInforme = app(\App\Services\PerfilCargoService::class)->ambito($reporte->sesion?->evaluado?->area, $reporte->sesion?->evaluado?->cargo); @endphp
-@if ($ambitoInforme === 'club')
+@if ($esNivel)
+    @include('admin.reportes._nivel')
+@elseif ($ambitoInforme === 'club')
     @include('admin.reportes._club')
 @else
     @include('admin.reportes._entrenador')
@@ -370,8 +374,13 @@ $indicadores = [
     'manejo_presion'              => 'Manejo de presión y adversidad',
     'relaciones_interpersonales'  => 'Relaciones interpersonales',
     'liderazgo_y_toma_decisiones' => 'Liderazgo y toma de decisiones',
-    'recomendacion_final'         => 'Recomendación final',
+    'recomendacion_final'         => $esNivel ? 'Por dónde empezar' : 'Recomendación final',
 ];
+if ($esNivel) {
+    // «Aptitud para el cargo» y «Experiencia» no aplican a quien está aprendiendo.
+    $indicadores['ajuste_competencias'] = 'Competencias del perfil';
+    unset($indicadores['analisis_cv'], $indicadores['aptitud_cargo']);
+}
 @endphp
 
 <p class="section-title mt-3">Análisis por indicador — generado por IA</p>

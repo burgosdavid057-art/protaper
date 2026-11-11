@@ -91,6 +91,36 @@ class ReporteIAService
         'salud'             => 'Salud del deportista',
     ] + EvidenciaReporteService::TEMAS_CLUB;
 
+    /**
+     * «Qué mejorar» llega como lista de objetos {tema, por_que, como_ensenarle};
+     * si la IA manda texto suelto, cada línea queda como tema.
+     *
+     * @return array<int, array{tema:string, por_que:?string, como_ensenarle:?string}>|null
+     */
+    private function queMejorar(mixed $valor): ?array
+    {
+        if (is_string($valor)) {
+            $valor = $this->lista($valor);
+        }
+        if (! is_array($valor)) {
+            return null;
+        }
+        $items = [];
+        foreach ($valor as $v) {
+            if (is_array($v)) {
+                $tema = $this->texto($v['tema'] ?? null);
+                if ($tema) {
+                    $items[] = ['tema' => $tema, 'por_que' => $this->texto($v['por_que'] ?? null),
+                        'como_ensenarle' => $this->texto($v['como_ensenarle'] ?? null)];
+                }
+            } elseif ($t = $this->texto($v)) {
+                $items[] = ['tema' => $t, 'por_que' => null, 'como_ensenarle' => null];
+            }
+        }
+
+        return $items ?: null;
+    }
+
     /** Aciertos por tema de la prueba, tiempo y preguntas sin responder. */
     private function detalleCognitivo($sesion, $evaluado): string
     {
@@ -401,6 +431,19 @@ PROMPT;
                     . "   - Competencias del Club (0-100): {$mapaTxt}\n";
             }
 
+            // Perfiles que miden nivel (practicante): nivel por tema calculado aquí,
+            // la IA solo explica y dice qué enseñarle.
+            $modoNivel = $perfilCargo->midePorNivel($area, $cargo);
+            $nivel = $modoNivel
+                ? app(NivelConocimientoService::class)->calcular($sesion, $evaluado->inviteLink)
+                : null;
+            if ($nivel) {
+                $bloqueDeportivo .= NivelConocimientoService::bloquePrompt($nivel);
+                $n = count($ctx['principios']) + 10;
+                $principiosExtra .= "\n{$n}. ESTA EVALUACIÓN NO SELECCIONA NI DESCARTA: mide en qué nivel llega la persona para planear cómo enseñarle. Reemplaza el principio 4: en «recomendacion_final» NO escribas «Se recomienda» ni «No se recomienda»; escribe «Nivel <el calculado>. Por dónde empezar: …» en 2-3 oraciones. Tono de acompañamiento, no de filtro, pero sin inflar: lo que no sabe se dice claro. Ajusta lo que esperas a alguien en práctica, no a un profesional con años."
+                    . "\n" . ($n + 1) . ". Para enseñarle, usa lo que falló de verdad (pregunta y situación concretas) y propón prácticas dentro del trabajo real del Club (CRM, GRID, ramas, revisiones, datos anonimizados), no cursos genéricos.";
+            }
+
             // Texto del CV (si se puede extraer) para que la IA valore la experiencia.
             // Recortado: el informe entero tiene que caber en una petición a Groq (ver topeRespuesta).
             $cvTexto = app(CvTextoService::class)->extraer($evaluado->cv_path);
@@ -442,6 +485,19 @@ EXTRA : '';
   "preguntas_entrevista": ["LISTA de 5 preguntas para la entrevista presencial, concretas y dirigidas a verificar sus brechas y alertas (no genéricas). Pide casos reales: qué hizo, cómo y con qué resultado, o una prueba práctica corta del cargo."],
   "plan_induccion": ["LISTA de 4 pasos, uno por semana del primer mes si se contrata (ej. 'Semana 1: ...'), centrados en sus brechas y en los procedimientos del Club (datos personales, protocolo con menores, manejo del dinero o de los sistemas según el cargo)."],
   "alertas": ["LISTA de alertas concretas para la Dirección del Club (protección de menores y de datos, integridad, manejo del dinero, seguridad de la información, conocimiento del cargo). Lista vacía si no hay ninguna."]
+EXTRA;
+            }
+
+            if ($nivel) {
+                $camposExtra = <<<'EXTRA'
+,
+  "interpretacion_mapa": "Máximo 3 líneas sobre las competencias del Club: las 2 más altas y la más baja, y qué significan para su acompañamiento.",
+  "lectura_nivel": "2-3 oraciones: en qué nivel llega y por qué, citando temas y preguntas o situaciones. Explica el NIVEL CALCULADO; no lo cambies.",
+  "domina": ["LISTA de 2-4 cosas que ya sabe hacer, con evidencia (tema y pregunta, o situación)."],
+  "que_mejorar": [{"tema": "lo que tiene que aprender (concreto, ej. 'Agrupar en SQL: WHERE vs HAVING')", "por_que": "qué falló, con evidencia (pregunta o situación)", "como_ensenarle": "una práctica concreta para enseñárselo dentro del trabajo del Club"}],
+  "plan_aprendizaje": ["LISTA de 4 pasos, uno por semana del primer mes ('Semana 1: ...'), empezando por lo más flojo y por las reglas de datos y de producción."],
+  "tareas_primer_mes": ["LISTA de 3-4 tareas reales que SÍ puede tomar ya, acordes a su nivel, con revisión."],
+  "alertas": ["LISTA de alertas concretas (datos de menores, credenciales, tocar producción, ocultar errores). Lista vacía si no hay ninguna."]
 EXTRA;
             }
 
@@ -516,7 +572,7 @@ MSG;
 
             $reporte->update(['payload_ia' => json_encode($payload)]);
 
-            [$data, $content] = $this->pedirJson($systemPrompt, $userMessage, 0.3, $ampliado ? 3200 : 2000);
+            [$data, $content] = $this->pedirJson($systemPrompt, $userMessage, 0.3, $nivel ? 3800 : ($ampliado ? 3200 : 2000));
             $reporte->update(['respuesta_ia_raw' => $content]);
 
             if (! $data) {
@@ -560,6 +616,17 @@ MSG;
                     'preguntas_entrevista' => $this->lista($data['preguntas_entrevista'] ?? null),
                     'plan_induccion'       => $this->lista($data['plan_induccion'] ?? null),
                     'alertas'              => $this->lista($data['alertas'] ?? null),
+                ], fn ($v) => $v !== null);
+            }
+            if ($nivel) {
+                $extras = array_filter([
+                    'nivel'             => $nivel,
+                    'lectura_nivel'     => $this->texto($data['lectura_nivel'] ?? null),
+                    'domina'            => $this->lista($data['domina'] ?? null),
+                    'que_mejorar'       => $this->queMejorar($data['que_mejorar'] ?? null),
+                    'plan_aprendizaje'  => $this->lista($data['plan_aprendizaje'] ?? null),
+                    'tareas_primer_mes' => $this->lista($data['tareas_primer_mes'] ?? null),
+                    'alertas'           => $this->lista($data['alertas'] ?? null),
                 ], fn ($v) => $v !== null);
             }
 

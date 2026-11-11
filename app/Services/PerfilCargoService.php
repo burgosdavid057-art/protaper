@@ -357,6 +357,8 @@ class PerfilCargoService
         'practicante de desarrollo de software' => [
             'nombre'        => 'Practicante de desarrollo de software',
             'ambito'        => 'club',
+            // No selecciona: el informe mide el nivel y dice qué enseñarle (NivelConocimientoService).
+            'proposito'     => 'nivel',
             'resumen'       => 'Estudiante en práctica que entra al equipo de ingeniería del Club Promesas a apoyar el CRM y GRID (la plataforma de gestión de clubes) en PHP, JavaScript y SQL, siempre en ramas, con revisión y en entornos de prueba con datos anonimizados. ESTA EVALUACIÓN NO DECIDE SU INGRESO: mide en qué nivel llega para planear su acompañamiento. Ubica su nivel por tema (inicial, intermedio o avanzado para un practicante), di qué tareas puede tomar desde el primer mes y qué debe aprender primero.',
             'competencias'  => [
                 'Fundamentos de programación (PHP, JavaScript) y lectura de código',
@@ -658,6 +660,15 @@ class PerfilCargoService
     public function esClub(?string $area, ?string $cargo = null): bool
     {
         return $this->ambito($area, $cargo) === 'club';
+    }
+
+    /**
+     * Perfiles que no seleccionan sino que miden el nivel con que llega alguien
+     * (el practicante): el informe trae nivel por tema y qué enseñarle.
+     */
+    public function midePorNivel(?string $area, ?string $cargo = null): bool
+    {
+        return ($this->resolver($area, $cargo)['proposito'] ?? null) === 'nivel';
     }
 
     /**

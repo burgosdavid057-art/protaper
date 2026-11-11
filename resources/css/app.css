@@ -796,6 +796,49 @@ html.pp-dark .auth-card{ box-shadow:0 12px 30px rgba(0,0,0,.45); }
   .club-lista li{ margin:.35rem 0; line-height:1.55; font-size:.9rem; }
 }
 
+/* admin/reportes/_nivel (practicante: en qué nivel llega y qué enseñarle) */
+:where([data-vista="admin.reportes.show"]){
+  .nivel-card{ border-left:4px solid var(--amarillo-dark); }
+  .nivel-card.is-inicial{ border-left-color:var(--rojo); }
+  .nivel-card.is-avanzado{ border-left-color:var(--verde); }
+  .nivel-cabeza{ display:flex; justify-content:space-between; align-items:flex-end; gap:1rem; flex-wrap:wrap; }
+  .nivel-rotulo{ font-size:.72rem; font-weight:600; text-transform:uppercase; letter-spacing:.06em; color:var(--texto-3); }
+  .nivel-grande{ font-family:var(--f-dis); font-size:2.2rem; font-weight:800; letter-spacing:-.03em; line-height:1.1; color:var(--amarillo-dark); }
+  .is-inicial .nivel-grande{ color:var(--rojo); }
+  .is-avanzado .nivel-grande{ color:var(--verde-dark); }
+  .nivel-pct{ font-size:.85rem; color:var(--texto-2); margin-top:.15rem; }
+  .nivel-escala{ display:flex; gap:.35rem; }
+  .nivel-paso{ display:flex; flex-direction:column; align-items:center; min-width:82px; padding:.4rem .6rem; border:1px solid var(--borde);
+      border-radius:var(--radio-sm); font-size:.78rem; font-weight:700; color:var(--texto-3); background:var(--gris-superficie); }
+  .nivel-paso small{ font-size:.68rem; font-weight:600; }
+  .nivel-paso.activo{ color:var(--texto); border-color:var(--amarillo-dark); background:var(--pt-superficie); box-shadow:var(--sh-1); }
+  .nivel-paso.activo.is-inicial{ border-color:var(--rojo); color:var(--rojo-dark); background:var(--rojo-bg); }
+  .nivel-paso.activo.is-avanzado{ border-color:var(--verde); color:var(--verde-dark); background:var(--verde-bg); }
+  .nivel-lectura{ margin:.9rem 0 0; font-size:.92rem; line-height:1.6; color:var(--texto); }
+  .nivel-nota{ margin:.5rem 0 0; font-size:.78rem; color:var(--texto-2); }
+  .nivel-nota a, .nivel-fallos a, .nivel-mejora a{ text-decoration:underline; }
+  .nivel-sub{ font-size:.8rem; color:var(--texto-2); margin:-.3rem 0 .8rem; }
+  .nivel-tema{ margin-bottom:.85rem; }
+  .nivel-tema-fila{ display:flex; align-items:center; gap:.5rem; margin-bottom:.3rem; }
+  .nivel-tema-nombre{ font-weight:700; font-size:.88rem; flex:1; min-width:0; }
+  .nivel-tema-cuenta{ font-size:.78rem; color:var(--texto-2); font-variant-numeric:tabular-nums; }
+  .nivel-chip{ font-size:.7rem; font-weight:700; padding:.12rem .5rem; border-radius:var(--radio-pill); border:1px solid var(--amarillo-dark);
+      color:var(--amarillo-dark); background:var(--pt-superficie); }
+  .nivel-chip.is-inicial{ border-color:var(--rojo); color:var(--rojo-dark); background:var(--rojo-bg); }
+  .nivel-chip.is-avanzado{ border-color:var(--verde); color:var(--verde-dark); background:var(--verde-bg); }
+  .nivel-fallos{ font-size:.76rem; color:var(--texto-2); margin-top:.3rem; }
+  .nivel-criterio{ padding-top:.75rem; border-top:1px solid var(--borde); }
+  .nivel-riesgo{ color:var(--rojo); }
+  .nivel-mejoras{ display:grid; grid-template-columns:repeat(auto-fit, minmax(260px, 1fr)); gap:.75rem; }
+  .nivel-mejora{ border:1px solid var(--borde); border-radius:var(--radio); padding:.8rem .9rem; background:var(--gris-superficie); }
+  .nivel-mejora-tema{ display:flex; gap:.5rem; align-items:flex-start; font-weight:700; font-size:.9rem; margin-bottom:.4rem; }
+  .nivel-num{ flex:0 0 auto; display:inline-grid; place-items:center; width:22px; height:22px; border-radius:var(--radio-pill);
+      background:var(--rojo); color:white; font-size:.72rem; }
+  .nivel-mejora p{ margin:.3rem 0 0; font-size:.84rem; line-height:1.55; color:var(--texto); }
+  .nivel-mejora b{ color:var(--texto-2); }
+  @media (max-width:640px){ .nivel-escala{ width:100%; } .nivel-paso{ flex:1; min-width:0; } }
+}
+
 /* admin/reportes/_entrenador */
 :where([data-vista="admin.reportes.show"]){
   .ent-hero{ display:grid; grid-template-columns:minmax(0,1.1fr) minmax(0,1fr); gap:1.25rem; }
