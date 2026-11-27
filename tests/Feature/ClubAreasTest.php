@@ -58,9 +58,10 @@ class ClubAreasTest extends TestCase
     /** Todas las palabras clave de "respuesta" del mapa del Club. */
     private static function claves(): array
     {
+        // 'resp' trae sus palabras en [1]; 'tema' (ética y datos) trae las de la respuesta buena en [2].
         return collect(MapaTalentoService::REGLAS_CLUB)->flatten(1)
-            ->filter(fn ($r) => is_array($r) && $r[0] === 'resp')
-            ->flatMap(fn ($r) => $r[1])->map(fn ($c) => self::normal($c))->unique()->values()->all();
+            ->filter(fn ($r) => is_array($r) && in_array($r[0], ['resp', 'tema'], true))
+            ->flatMap(fn ($r) => $r[0] === 'tema' ? $r[2] : $r[1])->map(fn ($c) => self::normal($c))->unique()->values()->all();
     }
 
     // ── Bancos, procesos y perfiles ────────────────────────────────────────────

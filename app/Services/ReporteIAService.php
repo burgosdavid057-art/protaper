@@ -436,12 +436,16 @@ PROMPT;
             // Mapa de talento (determinístico) ANTES de la IA: así el informe
             // principal ya conoce el arquetipo y el encaje por etapa.
             $discVec = ['D' => (int) $discD, 'I' => (int) $discI, 'S' => (int) $discS, 'C' => (int) $discC];
+            // Lo elegido y todas las opciones de cada situación (dicen si era de protección).
+            $respSit = $sesion->situacionalRespuestas->loadMissing('situacion.opciones')
+                ->filter(fn ($r) => filled($r->rasgo_personalidad_snapshot))->values();
             $mapa = app(MapaTalentoService::class)->calcular(
                 $cogScore !== null ? (int) round($cogScore) : null,
                 $discVec,
                 $area,
-                $sesion->situacionalRespuestas->pluck('rasgo_personalidad_snapshot')->filter()->values()->all(),
-                $cargo
+                $respSit->map(fn ($r) => $r->rasgo_personalidad_snapshot)->all(),
+                $cargo,
+                $respSit->map(fn ($r) => (string) $r->situacion?->opciones->pluck('rasgo_personalidad')->join(' | '))->all()
             );
             $arquetipo = $deportivo ? EquiposClubService::arquetipo($mapa) : null;
             $porEtapa = $deportivo

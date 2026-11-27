@@ -75,7 +75,8 @@ class EvidenciaReporteService
                     $reglas,
                     (int) round($reporte->score_cognitivo),
                     ['D' => (int) $reporte->disc_d, 'I' => (int) $reporte->disc_i, 'S' => (int) $reporte->disc_s, 'C' => (int) $reporte->disc_c],
-                    collect($situaciones['items'] ?? [])->mapWithKeys(fn ($s) => [$s['orden'] => $s['lectura']])->all()
+                    collect($situaciones['items'] ?? [])->mapWithKeys(fn ($s) => [$s['orden'] => $s['lectura']])->all(),
+                    collect($situaciones['items'] ?? [])->mapWithKeys(fn ($s) => [$s['orden'] => collect($s['opciones'] ?? [])->pluck('lectura')->join(' | ')])->all()
                 )
                 : null,
         ];

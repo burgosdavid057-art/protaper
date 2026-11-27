@@ -87,13 +87,15 @@ class MapaTalentoService
     /**
      * @param array{D:int,I:int,S:int,C:int} $disc  conteo de "+" por eje
      * @param string[] $registros  rasgo_personalidad_snapshot de cada respuesta situacional
+     * @param array<int|string,string> $opciones  con las mismas claves: las lecturas de TODAS las
+     *        opciones de esa situación (dicen de qué tema es; ver la regla 'tema')
      * @return array<string,int>  porcentaje 0-100 por color
      */
-    public function calcular(?int $cognitivo, array $disc, ?string $area, array $registros, ?string $cargo = null): array
+    public function calcular(?int $cognitivo, array $disc, ?string $area, array $registros, ?string $cargo = null, array $opciones = []): array
     {
         $reglas = self::reglasDe(app(PerfilCargoService::class)->ambito($area, $cargo));
         if ($reglas !== null) {
-            return array_map(fn ($e) => $e['total'], self::explicar($reglas, $cognitivo, $disc, $registros));
+            return array_map(fn ($e) => $e['total'], self::explicar($reglas, $cognitivo, $disc, $registros, $opciones));
         }
 
         $cog = max(0, min(100, (int) ($cognitivo ?? 0)));
@@ -133,14 +135,18 @@ class MapaTalentoService
      * los escribe Entrenadores\Bancos usando a propósito estas palabras: si
      * cambias unas, revisa las otras.
      *
-     * `Proteccion_Etica` descuenta DOS veces el % de respuestas de riesgo
-     * crítico: en esta competencia una sola respuesta así pesa mucho.
+     * `Proteccion_Etica` sale de lo que el candidato respondió en las situaciones
+     * de protección (Administración, 25-nov: antes partía de una base fija de 60
+     * más el DISC C) y descuenta DOS veces el % de respuestas de riesgo crítico.
      *
      * Cada competencia suma partes:
      *   ['disc', eje, peso]       → peso × eje DISC (escalado ×2, tope 100)
      *   ['cog', peso]             → peso × prueba de conocimiento
      *   ['resp', claves, peso]    → peso × % de respuestas con esas palabras
      *   ['base', puntos]          → puntos fijos
+     *   ['tema', tema, buena, peso] → peso × % de las situaciones de ese tema (alguna de
+     *                                 sus opciones lo menciona) respondidas con la opción
+     *                                 que lo muestra. Sin situaciones del tema: 50 neutro.
      *   ['riesgo', claves, peso]  → peso (negativo) × % de respuestas de riesgo
      */
     public const REGLAS_DEPORTIVO = [
@@ -151,8 +157,8 @@ class MapaTalentoService
         'Autocontrol_Emocional' => [['disc', 'S', 0.3], ['resp', ['autocontrol', 'calma', 'control emocional'], 0.7]],
         'Relacion_Familias'     => [['disc', 'I', 0.3], ['resp', ['familia', 'acudiente', 'mediaci'], 0.7]],
         'Planificacion_Metodo'  => [['disc', 'C', 0.4], ['cog', 0.3], ['resp', ['planific', 'metodo', 'protocolo', 'registro'], 0.3]],
-        // Una sola respuesta de riesgo en 8 vale 25 y descuenta 50.
-        'Proteccion_Etica'      => [['disc', 'C', 0.4], ['base', 60], ['riesgo', ['riesgo critico', 'falta etica'], -2.0]],
+        // Lo que respondió en las situaciones de protección; una respuesta de riesgo en 8 descuenta 50.
+        'Proteccion_Etica'      => [['tema', self::TEMA_PROTECCION, ['proteccion de menores', 'protocolo', 'protege', 'etica deportiva'], 1.0], ['riesgo', ['riesgo critico', 'falta etica'], -2.0]],
     ];
 
     /**
@@ -169,8 +175,12 @@ class MapaTalentoService
         'Resultados'          => [['disc', 'D', 0.4], ['resp', ['resultado', 'cierre', 'iniciativa', 'proactiv'], 0.6]],
         'Trabajo_Equipo'      => [['disc', 'S', 0.3], ['resp', ['colabora', 'coordina', 'trabajo en equipo'], 0.7]],
         // Igual que en entrenadores: una respuesta de riesgo en 8 descuenta 50.
-        'Etica_Datos'         => [['disc', 'C', 0.3], ['base', 50], ['resp', ['confidencial', 'habeas data', 'autorizaci', 'proteccion de datos', 'integridad'], 0.3], ['riesgo', ['riesgo critico', 'falta etica'], -2.0]],
+        'Etica_Datos'         => [['tema', self::TEMA_ETICA_DATOS, ['confidencial', 'habeas data', 'autorizaci', 'proteccion de datos', 'integridad', 'proteccion de menores'], 1.0], ['riesgo', ['riesgo critico', 'falta etica'], -2.0]],
     ];
+
+    /** Una situación es «de protección» (o de ética y datos) si alguna de sus opciones lo menciona. */
+    private const TEMA_PROTECCION  = ['proteccion de menores', 'proteccion del menor', 'riesgo critico', 'menor', 'falta etica'];
+    private const TEMA_ETICA_DATOS = ['riesgo critico', 'falta etica', 'confidencial', 'habeas data', 'proteccion de datos', 'menor'];
 
     private const EJES = ['D' => 'Dominancia', 'I' => 'Influencia', 'S' => 'Estabilidad', 'C' => 'Conciencia'];
 
@@ -182,9 +192,9 @@ class MapaTalentoService
      * @param array<int|string,string> $registros  lectura de cada respuesta (la clave, si hay, es el nº de situación)
      * @return array<string, array{total:int, partes:array<int,array{texto:string, puntos:float, situaciones?:array}>}>
      */
-    public static function explicarDeportivo(?int $cognitivo, array $disc, array $registros): array
+    public static function explicarDeportivo(?int $cognitivo, array $disc, array $registros, array $opciones = []): array
     {
-        return self::explicar(self::REGLAS_DEPORTIVO, $cognitivo, $disc, $registros);
+        return self::explicar(self::REGLAS_DEPORTIVO, $cognitivo, $disc, $registros, $opciones);
     }
 
     /**
@@ -192,9 +202,10 @@ class MapaTalentoService
      *
      * @param array{D:int,I:int,S:int,C:int} $disc
      * @param array<int|string,string> $registros
+     * @param array<int|string,string> $opciones  mismas claves: todas las opciones de esa situación
      * @return array<string, array{total:int, partes:array<int,array{texto:string, puntos:float, situaciones?:array}>}>
      */
-    public static function explicar(array $reglasMapa, ?int $cognitivo, array $disc, array $registros): array
+    public static function explicar(array $reglasMapa, ?int $cognitivo, array $disc, array $registros, array $opciones = []): array
     {
         $cog = max(0, min(100, (int) ($cognitivo ?? 0)));
         $discTotal = array_sum([$disc['D'] ?? 0, $disc['I'] ?? 0, $disc['S'] ?? 0, $disc['C'] ?? 0]);
@@ -238,6 +249,26 @@ class MapaTalentoService
                         break;
                     case 'base':
                         $partes[] = ['texto' => "Base de {$regla[1]} puntos", 'puntos' => (float) $regla[1]];
+                        break;
+                    case 'tema':
+                        [, $tema, $buena, $peso] = $regla;
+                        $norm = fn (array $ps) => array_map(fn ($p) => Str::lower(Str::ascii($p)), $ps);
+                        $deTema = $regs->keys()->filter(function ($k) use ($opciones, $regs, $tema, $norm) {
+                            $texto = Str::lower(Str::ascii((string) ($opciones[$k] ?? $regs[$k])));
+                            return collect($norm($tema))->contains(fn ($c) => str_contains($texto, $c));
+                        })->values();
+                        $bien = $deTema->filter(function ($k) use ($regs, $buena, $norm) {
+                            return ! str_contains($regs[$k], 'riesgo critico')
+                                && collect($norm($buena))->contains(fn ($c) => str_contains($regs[$k], $c));
+                        })->values()->all();
+                        $v = $deTema->isEmpty() ? 50 : (int) round(count($bien) / $deTema->count() * 100);
+                        $partes[] = [
+                            'texto'       => $deTema->isEmpty()
+                                ? 'Sin situaciones de este tema en el cuestionario: 50 (neutro)'
+                                : round($peso * 100) . ' % × situaciones de este tema bien resueltas (' . count($bien) . " de {$deTema->count()}: {$v})",
+                            'puntos'      => $peso * $v,
+                            'situaciones' => $bien,
+                        ];
                         break;
                 }
             }

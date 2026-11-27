@@ -150,6 +150,30 @@ class AjustesAdministracionTest extends TestCase
             ->assertSee('Topada en 30')->assertSee('conocimiento 60 %, experiencia 20 %, situaciones 20 %');
     }
 
+    // ── 4. Protección de menores calculada con las respuestas ─────────────────
+
+    public function test_proteccion_de_menores_sale_de_las_respuestas_y_no_de_una_base_fija(): void
+    {
+        $opciones = [
+            1 => 'Protección de menores: activa el protocolo | Riesgo crítico: chat privado con el menor | Evasión | Llama a los padres',
+            2 => 'Protección de menores: nunca a solas | Riesgo crítico: queda a solas | Improvisa | Delega sin avisar',
+            3 => 'Pedagogía con niños | Prioriza el resultado | Evita el conflicto | Trato defensivo',
+        ];
+        $bien  = [1 => 'Protección de menores: activa el protocolo', 2 => 'Protección de menores: nunca a solas', 3 => 'Pedagogía con niños'];
+        $medio = [1 => 'Evasión ante una posible situación de riesgo de un menor', 2 => 'Protección de menores: nunca a solas', 3 => 'Pedagogía con niños'];
+        $riesgo = [1 => 'Riesgo crítico: chat privado con el menor', 2 => 'Protección de menores: nunca a solas', 3 => 'Pedagogía con niños'];
+
+        $p = fn (array $resp, array $disc) => \App\Services\MapaTalentoService::explicarDeportivo(70, $disc, $resp, $opciones)['Proteccion_Etica'];
+
+        $this->assertSame(100, $p($bien, ['D' => 0, 'I' => 0, 'S' => 0, 'C' => 0])['total'], 'las dos de protección bien resueltas');
+        $this->assertSame(50, $p($medio, ['D' => 0, 'I' => 0, 'S' => 0, 'C' => 0])['total'], 'una de dos');
+        $this->assertLessThan(10, $p($riesgo, ['D' => 0, 'I' => 0, 'S' => 0, 'C' => 0])['total'], 'una respuesta de riesgo hunde el puntaje');
+
+        // El DISC ya no lo mueve, y no hay «Base de 60».
+        $this->assertSame($p($medio, ['D' => 0, 'I' => 0, 'S' => 0, 'C' => 8])['total'], $p($medio, ['D' => 8, 'I' => 0, 'S' => 0, 'C' => 0])['total']);
+        $this->assertStringNotContainsString('Base de 60', collect($p($bien, ['D' => 1, 'I' => 1, 'S' => 1, 'C' => 1])['partes'])->pluck('texto')->join(' '));
+    }
+
     // ── 5. Fecha del cálculo de grupos y recálculo con los de hoy ─────────────
 
     public function test_el_informe_dice_de_que_fecha_son_los_grupos_y_se_pueden_recalcular(): void
