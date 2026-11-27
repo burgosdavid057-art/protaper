@@ -258,6 +258,33 @@ class AjustesAdministracionTest extends TestCase
         $this->postJson(route('evaluacion.fase1.respuesta'), ['pregunta_id' => $preguntas[0]->id, 'respuesta' => 'A'])->assertStatus(409);
     }
 
+    // ── 8. Recuperar la contraseña por correo (candidatos) ────────────────────
+
+    public function test_un_candidato_recupera_su_contrasena_por_correo_en_espanol(): void
+    {
+        \Illuminate\Support\Facades\Notification::fake();
+        $persona = User::factory()->create(['role' => 'evaluado', 'email' => 'candidata@correo.com']);
+
+        $this->get(route('login'))->assertSee('¿Olvidaste tu contraseña?');
+        $this->post(route('password.email'), ['email' => 'candidata@correo.com'])->assertSessionHas('status');
+
+        $token = null;
+        \Illuminate\Support\Facades\Notification::assertSentTo($persona, \Illuminate\Auth\Notifications\ResetPassword::class,
+            function ($aviso) use ($persona, &$token) {
+                $token = $aviso->token;
+                $correo = $aviso->toMail($persona);
+                $this->assertSame('Restablecer tu contraseña', $correo->subject);
+                $this->assertStringContainsString('Evaluación de Talento del Club Promesas', implode(' ', $correo->introLines));
+
+                return true;
+            });
+
+        $this->post(route('password.store'), [
+            'token' => $token, 'email' => 'candidata@correo.com', 'password' => 'NuevaClave2026', 'password_confirmation' => 'NuevaClave2026',
+        ])->assertSessionHasNoErrors();
+        $this->assertTrue(\Illuminate\Support\Facades\Hash::check('NuevaClave2026', $persona->fresh()->password));
+    }
+
     // ── 9. Antecedentes: vencen al año y se repiten con historial ─────────────
 
     public function test_una_consulta_de_mas_de_un_anio_vence_y_el_personal_aparece_por_renovar(): void

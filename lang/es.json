@@ -32,5 +32,14 @@
     "Forgot your password? No problem. Just let us know your email address and we will email you a password reset link that will allow you to choose a new one.": "¿Olvidaste tu contraseña? Sin problema. Dinos tu correo y te enviaremos un enlace para elegir una nueva.",
     "Once your account is deleted, all of its resources and data will be permanently deleted. Before deleting your account, please download any data or information that you wish to retain.": "Al eliminar la cuenta se borran de forma permanente todos sus datos. Antes de hacerlo, descarga la información que quieras conservar.",
     "Once your account is deleted, all of its resources and data will be permanently deleted. Please enter your password to confirm you would like to permanently delete your account.": "Al eliminar la cuenta se borran de forma permanente todos sus datos. Escribe tu contraseña para confirmar.",
-    "Update your account's profile information and email address.": "Tu nombre y el correo con el que entras al panel."
+    "Update your account's profile information and email address.": "Tu nombre y el correo con el que entras al panel.",
+    "You are receiving this email because we received a password reset request for your account.": "Recibes este correo porque se pidió restablecer la contraseña de tu cuenta en la Evaluación de Talento del Club Promesas.",
+    "This password reset link will expire in :count minutes.": "Este enlace vence en :count minutos.",
+    "If you did not request a password reset, no further action is required.": "Si no lo pediste, ignora este correo: tu contraseña sigue igual.",
+    "Hello!": "¡Hola!",
+    "Regards,": "Saludos,",
+    "Whoops!": "¡Ups!",
+    "If you're having trouble clicking the \":actionText\" button, copy and paste the URL below\ninto your web browser:": "Si el botón «:actionText» no funciona, copia y pega este enlace en tu navegador:",
+    "All rights reserved.": "Todos los derechos reservados.",
+    "Reset your password": "Restablecer tu contraseña"
 }
