@@ -19,8 +19,16 @@ use Illuminate\Support\Facades\DB;
 
 class EvaluacionController extends Controller
 {
-    /** Duración de la prueba de conocimiento (fase 1), en segundos. */
+    /** Duración por defecto de la prueba de conocimiento (fase 1), en segundos. Cada proceso puede cambiarla. */
     public const TIEMPO_FASE1 = 360;
+
+    /** Segundos de gracia tras agotarse el tiempo para aceptar una respuesta que iba en camino. */
+    private const GRACIA_FASE1 = 20;
+
+    private static function segundosFase1(?\App\Models\InviteLink $invite): int
+    {
+        return $invite ? $invite->segundosCognitivo() : self::TIEMPO_FASE1;
+    }
 
     public function inicio()
     {
@@ -92,10 +100,49 @@ class EvaluacionController extends Controller
 
         // El reloj corre en el SERVIDOR: si el candidato recarga, sigue donde iba.
         // (Antes volvía a 6:00 en cada recarga y se podía ganar tiempo.)
+        $totalSegundos = self::segundosFase1($invite);
         $transcurridos = (int) abs(now()->diffInSeconds($cognitivoSesion->iniciada_at ?? now()));
-        $segundosRestantes = max(0, self::TIEMPO_FASE1 - $transcurridos);
+        $segundosRestantes = max(0, $totalSegundos - $transcurridos);
 
-        return view('evaluacion.fase1', compact('sesion', 'cognitivoSesion', 'preguntas', 'segundosRestantes'));
+        // Lo que ya marcó (se guarda al marcar): al recargar no se pierde nada.
+        $guardadas = CognitivoRespuesta::where('cognitivo_sesion_id', $cognitivoSesion->id)
+            ->pluck('respuesta_dada', 'cognitivo_pregunta_id')->all();
+
+        return view('evaluacion.fase1', compact('sesion', 'cognitivoSesion', 'preguntas', 'segundosRestantes', 'totalSegundos', 'guardadas'));
+    }
+
+    /**
+     * Guarda UNA respuesta en el momento en que se marca (Administración, 25-nov):
+     * si se cae el internet o se cierra la pestaña, lo marcado no se pierde.
+     */
+    public function guardarRespuestaFase1(Request $request)
+    {
+        $evaluado = auth()->user()->evaluado;
+        $sesion   = $this->sesionActiva($evaluado);
+        $cognitivoSesion = $sesion->cognitivoSesion;
+        if (! $cognitivoSesion || $cognitivoSesion->finalizada_at) {
+            return response()->json(['guardada' => false, 'motivo' => 'La prueba ya se envió.'], 409);
+        }
+
+        $transcurridos = (int) abs(now()->diffInSeconds($cognitivoSesion->iniciada_at ?? now()));
+        if ($transcurridos > self::segundosFase1($evaluado->inviteLink) + self::GRACIA_FASE1) {
+            return response()->json(['guardada' => false, 'motivo' => 'El tiempo terminó.'], 409);
+        }
+
+        $cid = $evaluado->inviteLink?->cuestionario_cognitivo_id;
+        $pregunta = CognitivoPregunta::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))
+            ->find((int) $request->input('pregunta_id'));
+        $dada = (string) $request->input('respuesta');
+        if (! $pregunta || ! array_key_exists($dada, $pregunta->opciones())) {
+            return response()->json(['guardada' => false, 'motivo' => 'Respuesta no válida.'], 422);
+        }
+
+        CognitivoRespuesta::updateOrCreate(
+            ['cognitivo_sesion_id' => $cognitivoSesion->id, 'cognitivo_pregunta_id' => $pregunta->id],
+            ['respuesta_dada' => $dada, 'es_correcta' => $dada === $pregunta->respuesta_correcta],
+        );
+
+        return response()->json(['guardada' => true]);
     }
 
     public function submitFase1(Request $request)
@@ -112,22 +159,26 @@ class EvaluacionController extends Controller
         $cid            = $evaluado->inviteLink?->cuestionario_cognitivo_id;
         $preguntas      = CognitivoPregunta::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))
             ->get()->keyBy('id');
-        $respuestas     = $request->input('respuestas', []);
+        // Lo que ya se guardó al marcar + lo que trae el envío (el envío manda si cambió).
+        $respuestas     = CognitivoRespuesta::where('cognitivo_sesion_id', $cognitivoSesion->id)
+            ->pluck('respuesta_dada', 'cognitivo_pregunta_id')->all();
+        foreach ((array) $request->input('respuestas', []) as $id => $dada) {
+            $respuestas[(int) $id] = (string) $dada;
+        }
         $tiempoAgotado  = $request->boolean('tiempo_agotado');
-        $segundosUsados = min(self::TIEMPO_FASE1, (int) $request->input('segundos_usados', self::TIEMPO_FASE1));
+        $total          = self::segundosFase1($evaluado->inviteLink);
+        $segundosUsados = min($total, (int) $request->input('segundos_usados', $total));
 
         $correctas = 0;
         foreach ($preguntas as $pregunta) {
             $dada = $respuestas[$pregunta->id] ?? null;
-            if ($dada === null) continue;
+            if ($dada === null || ! array_key_exists($dada, $pregunta->opciones())) continue;
             $esCorrecta = ($dada === $pregunta->respuesta_correcta);
             if ($esCorrecta) $correctas++;
-            CognitivoRespuesta::create([
-                'cognitivo_sesion_id'    => $cognitivoSesion->id,
-                'cognitivo_pregunta_id'  => $pregunta->id,
-                'respuesta_dada'         => $dada,
-                'es_correcta'            => $esCorrecta,
-            ]);
+            CognitivoRespuesta::updateOrCreate(
+                ['cognitivo_sesion_id' => $cognitivoSesion->id, 'cognitivo_pregunta_id' => $pregunta->id],
+                ['respuesta_dada' => $dada, 'es_correcta' => $esCorrecta],
+            );
         }
 
         $score = round(($correctas / max(1, $preguntas->count())) * 100, 2);

@@ -27,7 +27,8 @@ class EquiposController extends Controller
             ->get()
             ->each(function ($r) use (&$propuestas) {
                 $evaluado = $r->sesion?->evaluado;
-                if (! $evaluado) {
+                // Los registros de prueba no se proponen para ningún grupo.
+                if (! $evaluado || $evaluado->es_prueba) {
                     return;
                 }
                 foreach ((array) ($r->asignacion_equipos['equipos'] ?? []) as $i => $eq) {

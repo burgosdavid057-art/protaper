@@ -1,0 +1,306 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Antecedente;
+use App\Models\Evaluado;
+use App\Models\InviteLink;
+use App\Models\ReportePsicometrico;
+use App\Models\SesionEvaluacion;
+use App\Models\User;
+use Database\Seeders\EntrenadorBaloncestoSeeder;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Storage;
+use Tests\TestCase;
+
+/**
+ * Ajustes que pidió Administración el 25-nov-2026 antes de la aplicación de
+ * diciembre (correo de Administración, 11 puntos). Cada bloque dice su número.
+ */
+class AjustesAdministracionTest extends TestCase
+{
+    use RefreshDatabase;
+
+    private ?User $admin = null;
+
+    /** El administrador y los procesos de entrenadores sembrados (una sola vez por prueba). */
+    private function admin(): User
+    {
+        if (! $this->admin) {
+            $this->admin = User::factory()->create(['role' => 'admin']);
+            $this->seed(EntrenadorBaloncestoSeeder::class);
+        }
+
+        return $this->admin;
+    }
+
+    /** Un candidato con informe listo, propuesto para el grupo MF2 del respaldo. */
+    private function candidato(string $nombre = 'Ana Prueba'): ReportePsicometrico
+    {
+        $this->admin();
+        $link = InviteLink::where('cargo', 'like', '%Minibaloncesto%')->firstOrFail();
+        $persona = User::factory()->create(['role' => 'evaluado', 'name' => $nombre]);
+        $evaluado = Evaluado::create([
+            'user_id' => $persona->id, 'invite_link_id' => $link->id, 'cargo' => 'Entrenador de baloncesto — Minibaloncesto',
+            'area' => 'Deportiva — Baloncesto', 'ruta' => 'A', 'cedula' => '1037999888',
+            'tipo_documento' => 'CC', 'fecha_expedicion' => '2012-03-03', 'fecha_nacimiento' => '1994-03-03',
+            'ciudad' => 'Medellín', 'cv_path' => "docs/{$persona->id}/cv.pdf", 'foto_path' => "docs/{$persona->id}/foto.jpg",
+        ]);
+        $sesion = SesionEvaluacion::create(['evaluado_id' => $evaluado->id, 'estado' => 'completada']);
+
+        return ReportePsicometrico::create([
+            'sesion_evaluacion_id' => $sesion->id, 'score_cognitivo' => 80,
+            'disc_perfil_dominante' => 'S', 'disc_d' => 1, 'disc_i' => 2, 'disc_s' => 4, 'disc_c' => 1,
+            'estado' => 'completed', 'generado_at' => now(), 'compatibilidad' => 70,
+            'asignacion_equipos' => self::asignacion(),
+        ]);
+    }
+
+    /** Lo que guarda ReporteIAService::asignarEquipos(): un grupo del respaldo. */
+    private static function asignacion(): array
+    {
+        return [
+            'resumen' => 'Encaja en Minibaloncesto mixto.', 'ia' => true, 'fuente' => 'respaldo', 'bloqueado' => false,
+            'equipos' => [[
+                'codigo' => 'MF2', 'grupo' => 'Minibaloncesto Mixto Grupo II (2014-2015)', 'rol' => 'Entrenador principal',
+                'etapa' => 'Minibaloncesto', 'rama' => 'Mixto', 'edades' => '11-12 años', 'sede' => 'Belén', 'horario' => 'Lun-Mié 4 pm',
+                'encaje' => 80, 'encaje_calculado' => 80, 'motivo' => 'Perfil formativo.',
+                'detalle' => ['etapa' => 90, 'horario' => 80, 'necesidad' => 70],
+            ]],
+        ];
+    }
+
+    // ── 2. Mensaje fijo y advertencia del DISC ────────────────────────────────
+
+    public function test_el_informe_dice_que_es_un_insumo_y_advierte_sobre_el_disc(): void
+    {
+        $reporte = $this->candidato();
+
+        $html = $this->actingAs($this->admin())->get(route('admin.reportes.show', $reporte))->assertOk()->getContent();
+
+        $this->assertStringContainsString('El resultado es un insumo, no una decisión.', $html);
+        $this->assertStringContainsString('por sí solo no sirve para declarar a alguien apto o no apto', $html);
+    }
+
+    // ── 3. Pesos, tope y mínimos editables ────────────────────────────────────
+
+    public function test_administracion_cambia_pesos_tope_y_minimos_desde_ajustes(): void
+    {
+        $admin = $this->admin();
+        $this->actingAs($admin)->get(route('admin.ajustes'))->assertOk()
+            ->assertSee('Ajustes de la compatibilidad')->assertSee('Entrenador de Minibaloncesto');
+
+        // Los pesos tienen que sumar 100.
+        $this->post(route('admin.ajustes.guardar'), [
+            'pesos' => ['cognitivo' => 50, 'experiencia' => 30, 'situacional' => 30], 'tope' => 35,
+        ])->assertSessionHasErrors('pesos');
+        $this->assertSame(\App\Support\Compatibilidad::PESOS_DEFECTO, \App\Support\Compatibilidad::pesos());
+
+        $this->post(route('admin.ajustes.guardar'), [
+            'pesos' => ['cognitivo' => 50, 'experiencia' => 30, 'situacional' => 20], 'tope' => 30,
+            'minimos' => ['entrenador de baloncesto - minibaloncesto' => 70],
+        ])->assertRedirect(route('admin.ajustes'));
+
+        $this->assertSame(['cognitivo' => 50, 'experiencia' => 30, 'situacional' => 20], \App\Support\Compatibilidad::pesos());
+        $this->assertSame(30, \App\Support\Compatibilidad::tope());
+        $perfil = app(\App\Services\PerfilCargoService::class)->resolver('Deportiva — Baloncesto', 'Entrenador de baloncesto — Minibaloncesto');
+        $this->assertSame(70, $perfil['cognitivo_min']);
+    }
+
+    public function test_el_informe_usa_los_pesos_y_el_tope_guardados_y_dice_cuales(): void
+    {
+        \Illuminate\Support\Sleep::fake();
+        $admin = $this->admin();
+        $this->seed(\Database\Seeders\ClubAreasSeeder::class);
+        \App\Models\Ajuste::guardar('compatibilidad.pesos', ['cognitivo' => 60, 'experiencia' => 20, 'situacional' => 20]);
+        \App\Models\Ajuste::guardar('compatibilidad.tope_riesgo', 30);
+
+        $link = InviteLink::where('nombre_evaluacion', 'Convocatoria — Community manager')->firstOrFail();
+        $persona = User::factory()->create(['role' => 'evaluado']);
+        $evaluado = Evaluado::create([
+            'user_id' => $persona->id, 'invite_link_id' => $link->id, 'cargo' => $link->cargo, 'area' => $link->area,
+            'ruta' => 'A', 'cedula' => '1037999888', 'tipo_documento' => 'CC', 'fecha_expedicion' => '2012-03-03',
+            'fecha_nacimiento' => '1994-03-03', 'ciudad' => 'Medellín',
+        ]);
+        $sesion = SesionEvaluacion::create(['evaluado_id' => $evaluado->id, 'estado' => 'completada']);
+        foreach (\App\Models\SituacionalSituacion::where('cuestionario_id', $link->cuestionario_situacional_id)->with('opciones')->get() as $s) {
+            // Situación 1 con la respuesta de riesgo crítico; las demás, cualquiera sin riesgo.
+            $o = $s->orden === 1
+                ? $s->opciones->first(fn ($o) => str_starts_with($o->rasgo_personalidad, 'Riesgo crítico'))
+                : $s->opciones->first(fn ($o) => ! preg_match('/riesgo|falta/i', $o->rasgo_personalidad));
+            \App\Models\SituacionalRespuesta::create([
+                'sesion_evaluacion_id' => $sesion->id, 'situacional_situacion_id' => $s->id,
+                'situacional_opcion_id' => $o->id, 'rasgo_personalidad_snapshot' => $o->rasgo_personalidad,
+            ]);
+        }
+        $reporte = ReportePsicometrico::create([
+            'sesion_evaluacion_id' => $sesion->id, 'score_cognitivo' => 95,
+            'disc_perfil_dominante' => 'C', 'disc_d' => 2, 'disc_i' => 1, 'disc_s' => 2, 'disc_c' => 3, 'estado' => 'pending',
+        ]);
+        \Illuminate\Support\Facades\Http::fake(fn () => \Illuminate\Support\Facades\Http::response(['choices' => [['message' => ['content' => json_encode([
+            'recomendacion_final' => 'Se recomienda con reservas.', 'puntaje_experiencia' => 90, 'diagnosticos' => [],
+        ])]]]]));
+
+        app(\App\Services\ReporteIAService::class)->generar($reporte);
+        $reporte->refresh();
+
+        $this->assertSame(30, $reporte->compatibilidad, 'topada en el tope guardado, no en 35');
+        $this->assertSame(['cognitivo' => 60, 'experiencia' => 20, 'situacional' => 20], $reporte->extras_ia['compat_pesos']);
+        $this->actingAs($admin)->get(route('admin.reportes.show', $reporte))
+            ->assertSee('Topada en 30')->assertSee('conocimiento 60 %, experiencia 20 %, situaciones 20 %');
+    }
+
+    // ── 5. Fecha del cálculo de grupos y recálculo con los de hoy ─────────────
+
+    public function test_el_informe_dice_de_que_fecha_son_los_grupos_y_se_pueden_recalcular(): void
+    {
+        $admin = $this->admin();
+        $reporte = $this->candidato();
+        $viejos = self::asignacion() + ['calculado' => '2026-09-25T15:00:00+00:00'];
+        $reporte->update([
+            'asignacion_equipos' => $viejos,
+            'extras_ia' => ['encaje_por_etapa' => [
+                'Minibaloncesto' => ['puntaje' => 85, 'motivos' => []],
+                'Formación'      => ['puntaje' => 60, 'motivos' => []],
+                'Competencia'    => ['puntaje' => 40, 'motivos' => []],
+            ]],
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.reportes.show', $reporte))
+            ->assertOk()->assertSee('Calculado el')->assertSee('25/09/2026')->assertSee('Recalcular con los grupos de hoy');
+
+        // La IA elige el primero de la lista que recibe.
+        \Illuminate\Support\Facades\Http::fake(function ($request) {
+            preg_match('/^- (\S+) \|/m', collect($request->data()['messages'])->pluck('content')->join("\n"), $m);
+
+            return \Illuminate\Support\Facades\Http::response(['choices' => [['message' => ['content' => json_encode([
+                'resumen' => 'Recalculado hoy.', 'equipos' => [['codigo' => $m[1] ?? 'X', 'rol' => 'Entrenador principal', 'encaje' => 80, 'por_que' => 'Encaja.', 'primer_objetivo' => 'Conocer al grupo.']], 'no_asignar' => [],
+            ])]]]]);
+        });
+
+        $this->post(route('admin.reportes.equipos', $reporte))->assertRedirect()->assertSessionHas('success');
+
+        $nueva = $reporte->fresh()->asignacion_equipos;
+        $this->assertSame('Recalculado hoy.', $nueva['resumen']);
+        $this->assertSame(now()->toDateString(), \Illuminate\Support\Carbon::parse($nueva['calculado'])->toDateString());
+        $this->get(route('admin.reportes.show', $reporte))->assertSee(now()->timezone('America/Bogota')->format('d/m/Y'));
+    }
+
+    // ── 7. Prueba de conocimiento: guardar al marcar y tiempo por proceso ─────
+
+    /** Un candidato con la prueba de conocimiento recién abierta. */
+    private function candidatoEnFase1(?int $minutos = null): array
+    {
+        $this->admin();
+        $link = InviteLink::where('cargo', 'like', '%Minibaloncesto%')->firstOrFail();
+        $link->update(['minutos_cognitivo' => $minutos]);
+        $persona = User::factory()->create(['role' => 'evaluado']);
+        $evaluado = Evaluado::create([
+            'user_id' => $persona->id, 'invite_link_id' => $link->id, 'cargo' => $link->cargo, 'area' => $link->area,
+            'ruta' => 'A', 'cedula' => '1037111222', 'tipo_documento' => 'CC', 'fecha_expedicion' => '2012-03-03',
+            'fecha_nacimiento' => '1994-03-03', 'ciudad' => 'Medellín',
+        ]);
+        SesionEvaluacion::create(['evaluado_id' => $evaluado->id, 'estado' => 'pendiente']);
+        $preguntas = \App\Models\CognitivoPregunta::where('cuestionario_id', $link->cuestionario_cognitivo_id)->orderBy('orden')->get();
+
+        return [$persona, $preguntas];
+    }
+
+    public function test_cada_proceso_define_el_tiempo_de_la_prueba_de_conocimiento(): void
+    {
+        [$persona] = $this->candidatoEnFase1(10);
+        $this->actingAs($persona)->get(route('evaluacion.fase1'))->assertOk()->assertSee('10:00')->assertSee('const TOTAL = 600', false);
+
+        [$otra] = $this->candidatoEnFase1(null);
+        $this->actingAs($otra)->get(route('evaluacion.fase1'))->assertOk()->assertSee('06:00');
+
+        // Se configura en el formulario del proceso.
+        $link = InviteLink::where('cargo', 'like', '%Minibaloncesto%')->firstOrFail();
+        $this->actingAs($this->admin())->put(route('admin.invites.update', $link), [
+            'cargo' => $link->cargo, 'area' => $link->area, 'ruta' => 'A', 'nombre_evaluacion' => $link->nombre_evaluacion,
+            'cuestionario_cognitivo_id' => $link->cuestionario_cognitivo_id, 'cuestionario_disc_id' => $link->cuestionario_disc_id,
+            'cuestionario_situacional_id' => $link->cuestionario_situacional_id, 'minutos_cognitivo' => 8,
+            'max_uses' => 100,
+        ])->assertSessionHasNoErrors();
+        $this->assertSame(8, (int) $link->fresh()->minutos_cognitivo);
+    }
+
+    public function test_cada_respuesta_se_guarda_al_marcarla_y_no_se_pierde(): void
+    {
+        [$persona, $preguntas] = $this->candidatoEnFase1();
+        [$p1, $p2] = [$preguntas[0], $preguntas[1]];
+        $this->actingAs($persona)->get(route('evaluacion.fase1'))->assertOk();
+
+        $this->postJson(route('evaluacion.fase1.respuesta'), ['pregunta_id' => $p1->id, 'respuesta' => 'B'])->assertOk();
+        $this->postJson(route('evaluacion.fase1.respuesta'), ['pregunta_id' => $p1->id, 'respuesta' => $p1->respuesta_correcta])->assertOk();
+        $this->postJson(route('evaluacion.fase1.respuesta'), ['pregunta_id' => $p2->id, 'respuesta' => 'Z'])->assertStatus(422);
+
+        $this->assertSame(1, \App\Models\CognitivoRespuesta::count(), 'cambiar de opción no duplica');
+
+        // Al recargar, lo marcado sigue marcado.
+        $html = $this->get(route('evaluacion.fase1'))->getContent();
+        $this->assertMatchesRegularExpression('/name="respuestas\[' . $p1->id . '\]" value="' . $p1->respuesta_correcta . '"[^>]*checked/', $html);
+
+        // El envío final cuenta lo guardado aunque el formulario no lo traiga (se cayó la página).
+        $this->post(route('evaluacion.fase1.submit'), ['respuestas' => [$p2->id => $p2->respuesta_correcta], 'segundos_usados' => 100]);
+        $cog = \App\Models\CognitivoSesion::first();
+        $this->assertSame(2, (int) $cog->correctas);
+        $this->assertSame(2, \App\Models\CognitivoRespuesta::count());
+    }
+
+    public function test_pasado_el_tiempo_ya_no_se_guardan_respuestas(): void
+    {
+        [$persona, $preguntas] = $this->candidatoEnFase1(5);
+        $this->actingAs($persona)->get(route('evaluacion.fase1'))->assertOk();
+
+        $this->travel(5)->minutes();
+        $this->travel(30)->seconds();
+        $this->postJson(route('evaluacion.fase1.respuesta'), ['pregunta_id' => $preguntas[0]->id, 'respuesta' => 'A'])->assertStatus(409);
+    }
+
+    // ── 10. Registros de prueba ───────────────────────────────────────────────
+
+    public function test_un_registro_marcado_como_prueba_sale_del_tablero_de_equipos(): void
+    {
+        $admin = $this->admin();
+        $evaluado = $this->candidato('Ana Prueba')->sesion->evaluado;
+
+        $this->actingAs($admin)->get(route('admin.equipos'))->assertOk()->assertSee('Ana Prueba');
+
+        $this->post(route('admin.evaluados.prueba', $evaluado), ['es_prueba' => 1])->assertRedirect();
+        $this->assertTrue($evaluado->fresh()->es_prueba);
+        $this->get(route('admin.equipos'))->assertOk()->assertDontSee('Ana Prueba');
+        $this->get(route('admin.evaluados'))->assertSee('Prueba');
+
+        $this->post(route('admin.evaluados.prueba', $evaluado), ['es_prueba' => 0]);
+        $this->get(route('admin.equipos'))->assertSee('Ana Prueba');
+    }
+
+    public function test_solo_se_borra_un_registro_marcado_como_prueba_y_se_va_con_todo(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin();
+        $reporte = $this->candidato();
+        $evaluado = $reporte->sesion->evaluado;
+        $persona = $evaluado->user;
+        Storage::disk('local')->put($evaluado->cv_path, 'pdf');
+        Storage::disk('local')->put($evaluado->foto_path, 'jpg');
+        Antecedente::create(['evaluado_id' => $evaluado->id, 'fuente' => 'policia', 'estado' => 'sin_registro', 'soporte_path' => "antecedentes/{$evaluado->id}/policia.pdf"]);
+        Storage::disk('local')->put("antecedentes/{$evaluado->id}/policia.pdf", 'pdf');
+
+        // Sin la marca no se borra.
+        $this->actingAs($admin)->delete(route('admin.evaluados.destroy', $evaluado))->assertSessionHas('error');
+        $this->assertNotNull($evaluado->fresh());
+
+        $evaluado->update(['es_prueba' => true]);
+        $this->delete(route('admin.evaluados.destroy', $evaluado))->assertRedirect(route('admin.evaluados'));
+
+        $this->assertNull(Evaluado::find($evaluado->id));
+        $this->assertNull(ReportePsicometrico::find($reporte->id));
+        $this->assertSame(0, Antecedente::where('evaluado_id', $evaluado->id)->count());
+        $this->assertNull(User::find($persona->id), 'la cuenta del candidato se va con su último registro');
+        Storage::disk('local')->assertMissing($evaluado->cv_path);
+        Storage::disk('local')->assertMissing("antecedentes/{$evaluado->id}/policia.pdf");
+        $this->assertNotNull($admin->fresh(), 'nunca se borra una cuenta de administración');
+    }
+}

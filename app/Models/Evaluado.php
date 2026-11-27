@@ -11,7 +11,7 @@ class Evaluado extends Model
 {
     protected $fillable = [
         'user_id', 'invite_link_id', 'cedula', 'tipo_documento', 'fecha_expedicion', 'fecha_nacimiento',
-        'ciudad', 'telefono', 'direccion', 'cargo', 'area', 'ruta',
+        'ciudad', 'telefono', 'direccion', 'cargo', 'area', 'ruta', 'es_prueba',
         'ip_registro', 'acepta_terminos', 'terminos_aceptados_at',
         'cv_path', 'cedula_path', 'foto_path', 'otros_docs', 'desempeno_kpi',
         'disponibilidad',
@@ -34,6 +34,7 @@ class Evaluado extends Model
         'disponibilidad'        => 'array',
         'fecha_expedicion'      => 'date',
         'autoriza_antecedentes' => 'boolean',
+        'es_prueba'             => 'boolean',
         'antecedentes_autorizados_at' => 'datetime',
     ];
 

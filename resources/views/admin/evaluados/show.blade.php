@@ -18,9 +18,33 @@
             {{ $evaluado->cargo }} &mdash; {{ $evaluado->area }} &mdash; {{ $evaluado->tipo_documento ?? 'CC' }} {{ $evaluado->cedula }}
         </p>
     </div>
-    <span class="badge {{ $evaluado->ruta === 'A' ? 'badge-negro' : 'badge-amarillo' }}" style="align-self:flex-start;">
-        Ruta {{ $evaluado->ruta === 'A' ? 'A — Selección' : 'B — Desarrollo' }}
-    </span>
+    <div class="ficha-acciones">
+        <div>
+            @if ($evaluado->es_prueba)
+                <span class="badge badge-amarillo">Prueba</span>
+            @endif
+            <span class="badge {{ $evaluado->ruta === 'A' ? 'badge-negro' : 'badge-amarillo' }}">
+                Ruta {{ $evaluado->ruta === 'A' ? 'A — Selección' : 'B — Desarrollo' }}
+            </span>
+        </div>
+        {{-- Registros de prueba (Administración, 25-nov): no salen en el tablero de
+             equipos y son los únicos que se pueden borrar. --}}
+        <form method="POST" action="{{ route('admin.evaluados.prueba', $evaluado) }}">
+            @csrf
+            <input type="hidden" name="es_prueba" value="{{ $evaluado->es_prueba ? 0 : 1 }}">
+            <button type="submit" class="btn-secondary">
+                {{ $evaluado->es_prueba ? 'Quitar marca de prueba' : 'Marcar como prueba' }}
+            </button>
+        </form>
+        @if ($evaluado->es_prueba)
+        <form method="POST" action="{{ route('admin.evaluados.destroy', $evaluado) }}"
+              onsubmit="return confirm('¿Borrar este registro de prueba con sus respuestas, informe y documentos? No se puede deshacer.');">
+            @csrf
+            @method('DELETE')
+            <button type="submit" class="btn-secondary" style="color:var(--rojo); border-color:var(--rojo);">Borrar registro de prueba</button>
+        </form>
+        @endif
+    </div>
 </div>
 
 <div class="grid-2 mb-2" style="align-items:start;">

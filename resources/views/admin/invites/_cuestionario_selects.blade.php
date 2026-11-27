@@ -28,6 +28,14 @@
                         </option>
                     @endforeach
                 </select>
+                @if ($tipo === 'cognitivo')
+                    {{-- Tiempo por proceso (Administración, 25-nov). Vacío = 6 minutos. --}}
+                    <label class="form-label" for="minutos_cognitivo" style="margin-top:.65rem;">Tiempo de la prueba (minutos)</label>
+                    <input type="number" id="minutos_cognitivo" name="minutos_cognitivo" class="form-input" min="1" max="120"
+                           style="max-width:9rem;" placeholder="{{ \App\Models\InviteLink::MINUTOS_COGNITIVO }}"
+                           value="{{ old('minutos_cognitivo', $invite->minutos_cognitivo ?? '') }}">
+                    @error('minutos_cognitivo')<p style="color:var(--rojo); font-size:.78rem; margin:.25rem 0 0;">{{ $message }}</p>@enderror
+                @endif
             @endif
         </div>
     @endforeach

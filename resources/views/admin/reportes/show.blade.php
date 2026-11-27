@@ -156,6 +156,13 @@
 </div>
 @endif
 
+{{-- Mensaje fijo (Administración, 25-nov): va en pantalla y en el PDF, en todos los informes. --}}
+<div class="alert alert-info mb-2" role="note" id="aviso-insumo">
+    <strong>El resultado es un insumo, no una decisión.</strong>
+    Este informe ordena evidencia para la entrevista y la conversación con la persona; la decisión
+    de contratar, ubicar o desarrollar la toma el Club con toda la información, no la plataforma.
+</div>
+
 {{-- Antecedentes (Policía, Procuraduría, Contraloría, REDAM, Ley 1918) --}}
 @include('admin.reportes._antecedentes')
 
@@ -182,10 +189,12 @@
                 Combina aptitud cognitiva vs. el umbral del cargo, experiencia del CV
                 @if(!is_null($reporte->puntaje_experiencia)) (<strong>{{ $reporte->puntaje_experiencia }}/100</strong>) @endif
                 y el comportamiento situacional.
+                @php $pesosUsados = $reporte->extras_ia['compat_pesos'] ?? \App\Support\Compatibilidad::PESOS_DEFECTO; @endphp
+                <span style="color:var(--texto-3);">Pesos con que se calculó: conocimiento {{ $pesosUsados['cognitivo'] }} %, experiencia {{ $pesosUsados['experiencia'] }} %, situaciones {{ $pesosUsados['situacional'] }} %.</span>
             </div>
             @if (!empty($reporte->extras_ia['compat_topada']))
             <div style="font-size:0.8rem; color:var(--rojo); font-weight:600; margin-top:.35rem;">
-                Topada en 35: {{ $reporte->extras_ia['compat_topada'] }} respuesta(s) de riesgo crítico o falta ética (del banco o marcadas así en el diagnóstico), que en cargos con menores son excluyentes.
+                Topada en {{ $reporte->extras_ia['compat_tope'] ?? 35 }}: {{ $reporte->extras_ia['compat_topada'] }} respuesta(s) de riesgo crítico o falta ética (del banco o marcadas así en el diagnóstico), que en cargos con menores son excluyentes.
                 <a href="#ev-situaciones" style="text-decoration:underline;">Ver cuáles</a>
             </div>
             @endif
@@ -262,6 +271,10 @@
         <p style="font-size:0.75rem; color:var(--texto-2); margin:0.6rem 0 0;">
             Los cuatro ejes se reparten las {{ $discTotal }} elecciones: lo esperable es
             {{ rtrim(rtrim(number_format($discTotal / 4, 1, ',', ''), '0'), ',') }} por eje. Por encima, el eje es alto.
+        </p>
+        <p class="disc-advertencia" role="note">
+            <strong>El DISC describe un estilo de comportamiento, no una capacidad.</strong>
+            Ningún perfil es mejor que otro y por sí solo no sirve para declarar a alguien apto o no apto para un cargo.
         </p>
     </div>
 </div>

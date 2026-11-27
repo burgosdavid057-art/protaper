@@ -54,6 +54,8 @@ Route::middleware('modulo:evaluacion')->group(function () {
         Route::get('/',        [EvaluacionController::class, 'inicio'])->name('inicio');
         Route::get('/fase-1',  [EvaluacionController::class, 'fase1'])->name('fase1');
         Route::post('/fase-1', [EvaluacionController::class, 'submitFase1'])->name('fase1.submit');
+        Route::post('/fase-1/respuesta', [EvaluacionController::class, 'guardarRespuestaFase1'])
+            ->middleware('throttle:120,1')->name('fase1.respuesta');
         Route::get('/fase-2',  [EvaluacionController::class, 'fase2'])->name('fase2');
         Route::post('/fase-2', [EvaluacionController::class, 'submitFase2'])->name('fase2.submit');
         Route::get('/fase-3',  [EvaluacionController::class, 'fase3'])->name('fase3');
@@ -127,6 +129,8 @@ Route::middleware(['auth', 'admin', 'crm'])->prefix('admin')->name('admin.')->gr
         // Evaluados
         Route::get('/evaluados',                         [AdminController::class, 'evaluados'])->name('evaluados');
         Route::get('/evaluados/{evaluado}',              [AdminController::class, 'showEvaluado'])->name('evaluados.show');
+        Route::post('/evaluados/{evaluado}/prueba',      [AdminController::class, 'marcarPrueba'])->name('evaluados.prueba');
+        Route::delete('/evaluados/{evaluado}',           [AdminController::class, 'eliminarEvaluado'])->name('evaluados.destroy');
         Route::get('/evaluados/{evaluado}/doc/{tipo}',   [AdminController::class, 'descargarDoc'])->name('evaluados.doc');
         Route::get('/evaluados/{evaluado}/otros/{index}',[AdminController::class, 'descargarOtroDoc'])->name('evaluados.otros');
 
@@ -142,6 +146,11 @@ Route::middleware(['auth', 'admin', 'crm'])->prefix('admin')->name('admin.')->gr
         Route::get('/reportes',                          [AdminController::class, 'reportes'])->name('reportes');
         Route::get('/reportes/{reporte}',                [AdminController::class, 'reporte'])->name('reportes.show');
         Route::post('/reportes/{reporte}/regenerar',     [AdminController::class, 'regenerarReporte'])->name('reportes.regenerar');
+        Route::post('/reportes/{reporte}/equipos',       [AdminController::class, 'recalcularEquipos'])->name('reportes.equipos');
+
+        // Pesos, tope y mínimos de la compatibilidad (Administración, 25-nov).
+        Route::get('/ajustes',  [\App\Http\Controllers\Admin\AjustesController::class, 'index'])->name('ajustes');
+        Route::post('/ajustes', [\App\Http\Controllers\Admin\AjustesController::class, 'guardar'])->name('ajustes.guardar');
         Route::post('/reportes/{reporte}/desempeno',      [AdminController::class, 'guardarDesempeno'])->name('reportes.desempeno');
     });
 

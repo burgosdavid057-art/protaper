@@ -6,6 +6,7 @@ use App\Models\ReportePsicometrico;
 use App\Services\CvTextoService;
 use App\Services\MapaTalentoService;
 use App\Services\PerfilCargoService;
+use App\Support\Compatibilidad;
 use Illuminate\Support\Facades\Http;
 use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Str;
@@ -184,6 +185,35 @@ class ReporteIAService
     }
 
     private const ROLES = ['Entrenador principal', 'Entrenador principal o dupla', 'Asistente técnico', 'Observación (no asignar aún)'];
+
+    /**
+     * Vuelve a proponer grupos con los grupos y necesidades de HOY (Administración,
+     * 25-nov: un informe de septiembre mostraba datos distintos a los del tablero).
+     * Usa lo que el informe ya calculó del candidato; no repite el resto del informe.
+     */
+    public function recalcularEquipos(ReportePsicometrico $reporte): ?array
+    {
+        $evaluado = $reporte->sesion?->evaluado;
+        $extras   = (array) ($reporte->extras_ia ?? []);
+        $porEtapa = (array) ($extras['encaje_por_etapa'] ?? []);
+        if (! $evaluado || $porEtapa === []) {
+            return null;
+        }
+
+        app(EquiposClubService::class)->grupos(true);   // los grupos de hoy, no los de la caché
+        $ctx = app(PerfilCargoService::class)->contexto($evaluado->area, $evaluado->cargo);
+        $asignacion = $this->asignarEquipos($evaluado, $evaluado->cargo, $ctx, $porEtapa, [
+            'recomendacion_final' => $reporte->recomendacion_final,
+            'etapa_recomendada'   => $extras['etapa_recomendada'] ?? null,
+            'alertas'             => $extras['alertas'] ?? null,
+        ], $extras['arquetipo'] ?? null);
+
+        if ($asignacion) {
+            $reporte->update(['asignacion_equipos' => $asignacion]);
+        }
+
+        return $asignacion;
+    }
 
     /**
      * A qué grupos reales del Club podría ir el candidato.
@@ -662,12 +692,17 @@ MSG;
             }
             $crit    = max($graves->count(), $ordenes->unique()->count());
             $sitComp = $respuestas->count() > 0 ? max(0, 100 - ($crit / $respuestas->count() * 100)) : 70;
-            $compatibilidad = (int) round(0.40 * $cogComp + 0.35 * $expComp + 0.25 * $sitComp);
+            // Pesos y tope los define Administración en Ajustes (25-nov); el informe
+            // guarda con cuáles se calculó, para que siga siendo comparable.
+            $pesos = Compatibilidad::pesos();
+            $tope  = Compatibilidad::tope();
+            $compatibilidad = (int) round(($pesos['cognitivo'] * $cogComp + $pesos['experiencia'] * $expComp + $pesos['situacional'] * $sitComp) / 100);
+            $extras = (array) $extras + ['compat_pesos' => $pesos, 'compat_tope' => $tope];
             // En cargos con menores, una sola respuesta de riesgo crítico o falta
             // ética es excluyente: la compatibilidad no puede verse alta (antes
             // un "No se recomienda" podía salir con 79).
-            if ($ampliado && $crit > 0 && $compatibilidad > 35) {
-                $compatibilidad = 35;
+            if ($ampliado && $crit > 0 && $compatibilidad > $tope) {
+                $compatibilidad = $tope;
                 $extras['compat_topada'] = $crit;
             }
 

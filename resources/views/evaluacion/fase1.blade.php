@@ -9,7 +9,8 @@
         <div class="progress-bar"><span class="progress-bar-fill" id="prog-fill" style="width:0%"></span></div>
     </div>
     <span class="tb-count" id="prog-count">1 / {{ $preguntas->count() }}</span>
-    <span class="timer-pill" id="timer-pill"><span id="timer-display">06:00</span></span>
+    <span class="tb-guardado" id="tb-guardado" aria-live="polite"></span>
+    <span class="timer-pill" id="timer-pill"><span id="timer-display">{{ sprintf('%02d:%02d', intdiv($segundosRestantes, 60), $segundosRestantes % 60) }}</span></span>
 </div>
 
 {{-- Modal tiempo agotado --}}
@@ -40,7 +41,8 @@
             <div class="preg-enunciado">{{ $pregunta->enunciado }}</div>
             @foreach($pregunta->opciones() as $letra => $texto)
             <label class="opcion">
-                <input type="radio" name="respuestas[{{ $pregunta->id }}]" value="{{ $letra }}" data-q="{{ $loop->parent->index }}">
+                <input type="radio" name="respuestas[{{ $pregunta->id }}]" value="{{ $letra }}" data-q="{{ $loop->parent->index }}"
+                       data-pregunta="{{ $pregunta->id }}" @checked(($guardadas[$pregunta->id] ?? null) === $letra)>
                 <span><span class="op-letra">{{ $letra }}.</span>&nbsp;&nbsp;{{ $texto }}</span>
             </label>
             @endforeach
@@ -128,9 +130,25 @@
     btnSig.addEventListener('click',   () => irA(actual + 1));
     btnSaltar.addEventListener('click',() => irA(actual + 1));
 
-    // al responder, refrescar dots (y avanzar suave opcionalmente no)
+    /* ---------- Guardado al marcar ----------
+       Cada respuesta viaja al servidor apenas se marca: si se cae el internet o se
+       cierra la pestaña, lo marcado no se pierde. El envío final la vuelve a mandar. */
+    const aviso = document.getElementById('tb-guardado');
+    const csrf  = document.querySelector('meta[name="csrf-token"]').content;
+    function guardar(input){
+        aviso.textContent = 'Guardando…';
+        fetch(@json(route('evaluacion.fase1.respuesta')), {
+            method: 'POST', credentials: 'same-origin',
+            headers: { 'Content-Type': 'application/json', 'Accept': 'application/json', 'X-CSRF-TOKEN': csrf },
+            body: JSON.stringify({ pregunta_id: input.dataset.pregunta, respuesta: input.value })
+        }).then(r => { aviso.textContent = r.ok ? 'Respuesta guardada' : ''; })
+          .catch(() => { aviso.textContent = 'Sin conexión: se enviará al final'; });
+    }
+
     document.getElementById('form-cognitivo').addEventListener('change', (e) => {
-        if (e.target.matches('input[type=radio]')) actualizarDots();
+        if (!e.target.matches('input[type=radio]')) return;
+        actualizarDots();
+        guardar(e.target);
     });
 
     irA(0);
@@ -138,8 +156,8 @@
     /* ---------- Temporizador con estados de color ---------- */
     // El tiempo restante lo calcula el servidor desde que empezó la prueba:
     // recargar la página no lo reinicia.
-    const TOTAL = {{ \App\Http\Controllers\EvaluacionController::TIEMPO_FASE1 }};
-    let segundos = {{ (int) ($segundosRestantes ?? \App\Http\Controllers\EvaluacionController::TIEMPO_FASE1) }};
+    const TOTAL = {{ (int) $totalSegundos }};
+    let segundos = {{ (int) $segundosRestantes }};
     let agotado = false;
     const display = document.getElementById('timer-display');
     const pill    = document.getElementById('timer-pill');

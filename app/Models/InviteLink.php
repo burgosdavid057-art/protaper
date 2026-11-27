@@ -13,7 +13,11 @@ class InviteLink extends Model
         'nombre_evaluacion', 'max_uses', 'uses', 'expires_at', 'activo',
         'tiene_cognitivo', 'tiene_disc', 'tiene_situacional', 'es_interno',
         'cuestionario_cognitivo_id', 'cuestionario_disc_id', 'cuestionario_situacional_id',
+        'minutos_cognitivo',
     ];
+
+    /** Minutos de la prueba de conocimiento cuando el proceso no dice otra cosa. */
+    public const MINUTOS_COGNITIVO = 6;
 
     protected $casts = [
         'expires_at'        => 'datetime',
@@ -60,6 +64,12 @@ class InviteLink extends Model
     public function url(): string
     {
         return route('evaluar.bienvenida', ['token' => $this->token]);
+    }
+
+    /** Duración de la prueba de conocimiento de este proceso, en segundos. */
+    public function segundosCognitivo(): int
+    {
+        return max(1, (int) ($this->minutos_cognitivo ?: self::MINUTOS_COGNITIVO)) * 60;
     }
 
     public function fasesHabilitadas(): array

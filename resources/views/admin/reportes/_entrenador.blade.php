@@ -71,8 +71,18 @@
 
 @if ($asig && !empty($asig['equipos']))
 @php $bloq = !empty($asig['bloqueado']); @endphp
-<p class="section-title mt-3">{{ $bloq ? 'Grupos que se habrían considerado — no asignar' : 'Grupos del Club donde podría entrenar' }}</p>
+<p class="section-title mt-3" id="grupos">{{ $bloq ? 'Grupos que se habrían considerado — no asignar' : 'Grupos del Club donde podría entrenar' }}</p>
 <div class="card" style="padding-bottom:1.25rem;">
+    {{-- Los grupos y sus necesidades cambian: se dice de qué fecha son y se pueden
+         recalcular con los de hoy (Administración, 25-nov). --}}
+    @php $calculado = !empty($asig['calculado']) ? \Illuminate\Support\Carbon::parse($asig['calculado']) : $reporte->generado_at; @endphp
+    <div class="grupos-fecha">
+        <span>Calculado el <strong>{{ $calculado?->timezone('America/Bogota')->format('d/m/Y') ?? 'sin fecha' }}</strong> con los grupos y las necesidades de ese día.</span>
+        <form method="POST" action="{{ route('admin.reportes.equipos', $reporte) }}">
+            @csrf
+            <button type="submit" class="btn-secondary">Recalcular con los grupos de hoy</button>
+        </form>
+    </div>
     <p style="margin:0 0 1.2rem; font-size:.92rem; line-height:1.6;">
         {{ $asig['resumen'] }}
         @if (empty($asig['ia']))

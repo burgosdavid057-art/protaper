@@ -156,6 +156,7 @@ class AdminController extends Controller
             'ruta'                        => 'required|in:A,B',
             'nombre_evaluacion'           => 'nullable|string|max:200',
             'cuestionario_cognitivo_id'   => ['nullable', Rule::exists('cuestionarios', 'id')->where('tipo', 'cognitivo')],
+            'minutos_cognitivo'           => 'nullable|integer|min:1|max:120',
             'cuestionario_disc_id'        => ['nullable', Rule::exists('cuestionarios', 'id')->where('tipo', 'disc')],
             'cuestionario_situacional_id' => ['nullable', Rule::exists('cuestionarios', 'id')->where('tipo', 'situacional')],
         ];
@@ -222,6 +223,52 @@ class AdminController extends Controller
         $sesion  = $evaluado->sesiones->first();
         $reporte = $sesion?->reporte;
         return view('admin.evaluados.show', compact('evaluado', 'sesion', 'reporte'));
+    }
+
+    /** Marca o desmarca un registro como «prueba»: no sale en el tablero de equipos. */
+    public function marcarPrueba(Request $request, Evaluado $evaluado)
+    {
+        $evaluado->update(['es_prueba' => $request->boolean('es_prueba')]);
+
+        return back()->with('success', $evaluado->es_prueba
+            ? 'Marcado como prueba: ya no aparece en el tablero de equipos.'
+            : 'Ya no está marcado como prueba.');
+    }
+
+    /**
+     * Borra un registro de prueba con todo lo suyo (sesiones, respuestas, informe,
+     * antecedentes y documentos). Solo los marcados como prueba: un candidato real
+     * no se borra por un clic equivocado.
+     */
+    public function eliminarEvaluado(Evaluado $evaluado)
+    {
+        if (! $evaluado->es_prueba) {
+            return back()->with('error', 'Solo se pueden borrar registros marcados como prueba.');
+        }
+
+        $nombre = $evaluado->user?->name ?? 'El registro';
+        $user   = $evaluado->user;
+        $disco  = Storage::disk('local');
+
+        foreach ($evaluado->antecedentes as $a) {
+            if ($a->soporte_path) {
+                $disco->delete($a->soporte_path);
+            }
+        }
+        $disco->delete(array_values(array_filter(array_merge(
+            [$evaluado->cv_path, $evaluado->cedula_path, $evaluado->foto_path],
+            array_column((array) $evaluado->otros_docs, 'path'),
+        ))));
+
+        $evaluado->delete();   // sesiones, respuestas, informe y antecedentes caen en cascada
+
+        // La cuenta del candidato se va con su último registro (nunca una de administración).
+        if ($user && ! $user->isAdmin() && ! $user->evaluados()->exists()) {
+            $disco->deleteDirectory("docs/{$user->id}");
+            $user->delete();
+        }
+
+        return redirect()->route('admin.evaluados')->with('success', "{$nombre} (prueba) se borró con sus respuestas, informe y documentos.");
     }
 
     public function descargarDoc(Evaluado $evaluado, string $tipo)
@@ -320,6 +367,17 @@ class AdminController extends Controller
 
         return redirect()->route('admin.reportes.show', $reporte)
             ->with('success', 'Informe regenerado con el análisis más reciente.');
+    }
+
+    /** Vuelve a proponer grupos con los grupos y necesidades de hoy (sin rehacer el informe). */
+    public function recalcularEquipos(ReportePsicometrico $reporte)
+    {
+        $asignacion = app(\App\Services\ReporteIAService::class)->recalcularEquipos($reporte);
+
+        return redirect()->to(route('admin.reportes.show', $reporte) . '#grupos')->with(
+            $asignacion ? 'success' : 'error',
+            $asignacion ? 'Grupos recalculados con los grupos y necesidades de hoy.' : 'No se pudieron recalcular los grupos de este informe.'
+        );
     }
 
     /** Guarda el desempeño (KPI) del empleado interno y regenera el informe (módulo de movilidad interna). */

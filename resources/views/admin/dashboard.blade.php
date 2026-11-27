@@ -8,7 +8,10 @@
         <h1 class="page-title" style="margin:0;">Panel general</h1>
         <p class="page-subtitle" style="margin:0.35rem 0 0;">Resumen de evaluaciones y análisis con inteligencia artificial.</p>
     </div>
-    <a href="{{ route('admin.invites.create') }}" class="btn-primary">+ Nuevo proceso</a>
+    <div style="display:flex; gap:.5rem; flex-wrap:wrap;">
+        <a href="{{ route('admin.ajustes') }}" class="btn-secondary">Ajustes de la compatibilidad</a>
+        <a href="{{ route('admin.invites.create') }}" class="btn-primary">+ Nuevo proceso</a>
+    </div>
 </div>
 
 {{-- ── KPIs principales ─────────────────────────────────────────────── --}}

@@ -2,6 +2,7 @@
 
 namespace App\Services;
 
+use App\Support\Compatibilidad;
 use Illuminate\Support\Str;
 
 /**
@@ -609,23 +610,48 @@ class PerfilCargoService
         'riesgos'       => 'Baja confiabilidad, dificultad para seguir procesos, baja disposición al trabajo en equipo.',
     ];
 
-    /** Devuelve el perfil de competencias para un cargo/área dados. */
+    /**
+     * Devuelve el perfil de competencias para un cargo/área dados. El mínimo
+     * cognitivo puede venir cambiado desde Ajustes (Administración, 25-nov).
+     */
     public function resolver(?string $area, ?string $cargo = null): array
     {
+        $clave  = $this->claveCargo($cargo);
+        $perfil = $clave !== null ? self::$porCargo[$clave] : $this->porAreaOGenerico($area);
+
+        $minimos = Compatibilidad::minimos();
+        if ($clave !== null && isset($minimos[$clave])) {
+            $perfil['cognitivo_min'] = $minimos[$clave];
+        }
+
+        return $perfil;
+    }
+
+    /** La clave del perfil propio del cargo, o null si el cargo cae al perfil del área. */
+    private function claveCargo(?string $cargo): ?string
+    {
         $cargoKey = self::normalizar($cargo);
-        if ($cargoKey !== '' && isset(self::$porCargo[$cargoKey])) {
-            return self::$porCargo[$cargoKey];
+        if ($cargoKey === '') {
+            return null;
+        }
+        if (isset(self::$porCargo[$cargoKey])) {
+            return $cargoKey;
         }
 
         // Un cargo escrito con más detalle ("Entrenador de baloncesto - Formación
         // Sub-15") empieza por la clave. Al revés no: "Entrenador de baloncesto"
         // a secas no dice la etapa y cae al perfil del área.
-        foreach (self::$porCargo as $clave => $perfil) {
-            if ($cargoKey !== '' && str_starts_with($cargoKey, $clave)) {
-                return $perfil;
+        foreach (array_keys(self::$porCargo) as $clave) {
+            if (str_starts_with($cargoKey, $clave)) {
+                return $clave;
             }
         }
 
+        return null;
+    }
+
+    private function porAreaOGenerico(?string $area): array
+    {
         $areaKey = self::normalizar($area);
         foreach (self::$porArea as $clave => $perfil) {
             if ($areaKey !== '' && str_contains($areaKey, $clave)) {
@@ -634,6 +660,25 @@ class PerfilCargoService
         }
 
         return self::$generico;
+    }
+
+    /**
+     * Los cargos con perfil propio, para la pantalla de Ajustes: clave, nombre,
+     * ámbito, el mínimo de fábrica y el que rige hoy.
+     *
+     * @return list<array{clave:string, nombre:string, ambito:string, defecto:int, actual:int}>
+     */
+    public function cargosConMinimo(): array
+    {
+        $minimos = Compatibilidad::minimos();
+
+        return collect(self::$porCargo)->map(fn ($p, $clave) => [
+            'clave'   => $clave,
+            'nombre'  => $p['nombre'],
+            'ambito'  => $p['ambito'] ?? 'empresarial',
+            'defecto' => (int) $p['cognitivo_min'],
+            'actual'  => $minimos[$clave] ?? (int) $p['cognitivo_min'],
+        ])->sortBy([['ambito', 'asc'], ['nombre', 'asc']])->values()->all();
     }
 
     /**
