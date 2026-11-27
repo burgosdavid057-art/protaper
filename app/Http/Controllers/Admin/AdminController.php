@@ -251,9 +251,10 @@ class AdminController extends Controller
         $disco  = Storage::disk('local');
 
         foreach ($evaluado->antecedentes as $a) {
-            if ($a->soporte_path) {
-                $disco->delete($a->soporte_path);
-            }
+            $disco->delete(array_values(array_filter(array_merge(
+                [$a->soporte_path],
+                array_column((array) $a->historial, 'soporte_path'),
+            ))));
         }
         $disco->delete(array_values(array_filter(array_merge(
             [$evaluado->cv_path, $evaluado->cedula_path, $evaluado->foto_path],

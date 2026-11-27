@@ -19,6 +19,14 @@
 */
 
 return [
+    /*
+    | Cuánto vale una consulta antes de repetirla (Administración, 25-nov: «repetible
+    | cada año con el personal actual»). Una fuente puede tener su propia
+    | `vigencia_meses`. Ojo: la Ley 1918 pide repetir la de delitos sexuales cada
+    | 4 meses mientras dure el contrato.
+    */
+    'vigencia_meses' => (int) env('ANTECEDENTES_VIGENCIA_MESES', 12),
+
     'fuentes' => [
         'delitos_sexuales' => [
             'nombre'      => 'Inhabilidades por delitos sexuales contra menores',

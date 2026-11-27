@@ -431,7 +431,7 @@ class ClubAreasTest extends TestCase
 
         $reporte = $evaluado->sesiones()->first()->reporte;
         $this->actingAs($admin)->get(route('admin.reportes.show', $reporte))->assertOk()
-            ->assertSee('no contratable para cargos con menores');
+            ->assertSee('no contratable en el Club');
         $this->actingAs($admin)->get(route('admin.evaluados.show', $evaluado))->assertOk()
             ->assertSee('Verificación de antecedentes')
             ->assertSee('5 de 5')

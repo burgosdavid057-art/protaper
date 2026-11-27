@@ -128,6 +128,7 @@ Route::middleware(['auth', 'admin', 'crm'])->prefix('admin')->name('admin.')->gr
 
         // Evaluados
         Route::get('/evaluados',                         [AdminController::class, 'evaluados'])->name('evaluados');
+        Route::get('/antecedentes/por-renovar',          [\App\Http\Controllers\Admin\AntecedentesController::class, 'vigencia'])->name('antecedentes.vigencia');
         Route::get('/evaluados/{evaluado}',              [AdminController::class, 'showEvaluado'])->name('evaluados.show');
         Route::post('/evaluados/{evaluado}/prueba',      [AdminController::class, 'marcarPrueba'])->name('evaluados.prueba');
         Route::delete('/evaluados/{evaluado}',           [AdminController::class, 'eliminarEvaluado'])->name('evaluados.destroy');

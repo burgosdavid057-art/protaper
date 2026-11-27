@@ -19,12 +19,30 @@ class Antecedente extends Model
 
     protected $fillable = [
         'evaluado_id', 'fuente', 'estado', 'observacion', 'soporte_path',
-        'verificado_por', 'verificado_at',
+        'verificado_por', 'verificado_at', 'historial',
     ];
 
     protected $casts = [
         'verificado_at' => 'datetime',
+        'historial'     => 'array',
     ];
+
+    /** Hasta cuándo vale esta consulta (config/antecedentes.php, vigencia en meses). */
+    public function venceEl(): ?\Illuminate\Support\Carbon
+    {
+        if (! $this->verificado_at || in_array($this->estado, ['pendiente', 'no_aplica'], true)) {
+            return null;
+        }
+        $meses = (int) (config("antecedentes.fuentes.{$this->fuente}.vigencia_meses") ?? config('antecedentes.vigencia_meses', 12));
+
+        return $this->verificado_at->copy()->addMonths($meses);
+    }
+
+    /** Pasó su vigencia: hay que volver a consultarla (personal actual, cada año). */
+    public function vencida(): bool
+    {
+        return $this->venceEl()?->isPast() ?? false;
+    }
 
     public function evaluado(): BelongsTo
     {

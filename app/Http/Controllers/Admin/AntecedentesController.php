@@ -20,6 +20,25 @@ use Illuminate\Validation\Rule;
  */
 class AntecedentesController extends Controller
 {
+    /**
+     * Antecedentes por renovar (Administración, 25-nov: «repetible cada año con el
+     * personal actual»): quién tiene consultas vencidas y, del personal actual
+     * (Ruta B), a quién le falta alguna.
+     */
+    public function vigencia(AntecedentesService $antecedentes)
+    {
+        $filas = Evaluado::with(['user', 'antecedentes'])
+            ->where('es_prueba', false)
+            ->get()
+            ->map(fn ($e) => ['evaluado' => $e, 'resumen' => $antecedentes->resumen($e)])
+            ->filter(fn ($f) => count($f['resumen']['vencidas']) > 0
+                || ($f['evaluado']->ruta === 'B' && ! $f['resumen']['completo']))
+            ->sortBy(fn ($f) => $f['evaluado']->antecedentes->min('verificado_at') ?? now())
+            ->values();
+
+        return view('admin.antecedentes.vigencia', ['filas' => $filas]);
+    }
+
     /** Autorización que el candidato firmó en papel (candidatos anteriores a este módulo). */
     public function autorizar(Request $request, Evaluado $evaluado)
     {
@@ -65,6 +84,22 @@ class AntecedentesController extends Controller
 
         $antecedente = Antecedente::firstOrNew(['evaluado_id' => $evaluado->id, 'fuente' => $fuente]);
 
+        // Una consulta NUEVA (otro día) sobre una ya hecha: la anterior pasa al
+        // historial con su certificado (personal actual, cada año). Corregir el
+        // mismo día no deja rastro: es la misma consulta.
+        $repite = $antecedente->exists && $antecedente->verificado_at
+            && $antecedente->estado !== 'pendiente' && ! $antecedente->verificado_at->isToday();
+        if ($repite) {
+            $antecedente->historial = array_merge((array) $antecedente->historial, [[
+                'estado'         => $antecedente->estado,
+                'observacion'    => $antecedente->observacion,
+                'soporte_path'   => $antecedente->soporte_path,
+                'verificado_at'  => $antecedente->verificado_at->toIso8601String(),
+                'verificado_por' => $antecedente->verificador?->name,
+            ]]);
+            $antecedente->soporte_path = null;
+        }
+
         if ($request->hasFile('soporte')) {
             $archivo = $request->file('soporte');
             $nuevo = $archivo->storeAs("antecedentes/{$evaluado->id}", $fuente . '_' . Str::uuid() . '.' . $archivo->extension(), 'local');
@@ -87,10 +122,13 @@ class AntecedentesController extends Controller
         return back()->with('success', "Guardado: {$nombre}.")->withFragment("ant-{$fuente}");
     }
 
-    public function soporte(Evaluado $evaluado, string $fuente)
+    public function soporte(Request $request, Evaluado $evaluado, string $fuente)
     {
         $antecedente = Antecedente::where('evaluado_id', $evaluado->id)->where('fuente', $fuente)->first();
-        $path = $antecedente?->soporte_path;
+        // ?anterior=N: el certificado de una consulta que ya pasó al historial.
+        $path = $request->has('anterior')
+            ? ($antecedente?->historial[(int) $request->query('anterior')]['soporte_path'] ?? null)
+            : $antecedente?->soporte_path;
         abort_unless($path && Storage::disk('local')->exists($path), 404);
 
         return Storage::disk('local')->download($path, "antecedentes_{$fuente}_{$evaluado->cedula}." . pathinfo($path, PATHINFO_EXTENSION));

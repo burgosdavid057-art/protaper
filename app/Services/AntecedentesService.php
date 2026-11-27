@@ -35,7 +35,7 @@ class AntecedentesService
     }
 
     /**
-     * @return array{autorizado:bool, total:int, verificadas:int, completo:bool,
+     * @return array{autorizado:bool, total:int, verificadas:int, completo:bool, vencidas:string[],
      *               hallazgos:array<int,array{fuente:string,nombre:string,observacion:?string,excluyente:bool}>,
      *               excluyente:bool}
      */
@@ -43,7 +43,9 @@ class AntecedentesService
     {
         $fuentes = self::fuentes();
         $filas = $this->filas($evaluado);
-        $verificadas = $filas->filter(fn ($a) => $a->estado !== 'pendiente')->count();
+        // Una consulta vencida (más de un año) ya no cuenta como verificada.
+        $vencidas    = $filas->filter(fn ($a) => $a->vencida())->keys()->all();
+        $verificadas = $filas->filter(fn ($a) => $a->estado !== 'pendiente' && ! $a->vencida())->count();
 
         $hallazgos = $filas->filter(fn ($a) => $a->estado === 'con_registro')
             ->map(fn ($a, $clave) => [
@@ -58,6 +60,7 @@ class AntecedentesService
             'total'       => count($fuentes),
             'verificadas' => $verificadas,
             'completo'    => $verificadas === count($fuentes),
+            'vencidas'    => array_map(fn ($c) => $fuentes[$c]['nombre'], $vencidas),
             'hallazgos'   => $hallazgos,
             'excluyente'  => collect($hallazgos)->contains('excluyente', true),
         ];

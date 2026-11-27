@@ -9,6 +9,7 @@
         <span style="font-size:0.8rem; color:var(--texto); font-weight:600;">Evaluados</span>
         <h1 style="font-size:1.4rem; font-weight:900; letter-spacing:-0.02em; margin:0.25rem 0 0;">Lista de Evaluados</h1>
     </div>
+    <a href="{{ route('admin.antecedentes.vigencia') }}" class="btn-secondary">Antecedentes por renovar</a>
 </div>
 
 <div class="card" style="padding:0; overflow:hidden;">

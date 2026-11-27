@@ -258,6 +258,55 @@ class AjustesAdministracionTest extends TestCase
         $this->postJson(route('evaluacion.fase1.respuesta'), ['pregunta_id' => $preguntas[0]->id, 'respuesta' => 'A'])->assertStatus(409);
     }
 
+    // ── 9. Antecedentes: vencen al año y se repiten con historial ─────────────
+
+    public function test_una_consulta_de_mas_de_un_anio_vence_y_el_personal_aparece_por_renovar(): void
+    {
+        $admin = $this->admin();
+        $reporte = $this->candidato('Carlos Antiguo');
+        $evaluado = $reporte->sesion->evaluado;
+        $evaluado->update(['ruta' => 'B', 'autoriza_antecedentes' => true]);
+        foreach (array_keys(\App\Services\AntecedentesService::fuentes()) as $fuente) {
+            Antecedente::create(['evaluado_id' => $evaluado->id, 'fuente' => $fuente, 'estado' => 'sin_registro', 'verificado_at' => now()->subMonths(13)]);
+        }
+
+        $resumen = app(\App\Services\AntecedentesService::class)->resumen($evaluado);
+        $this->assertCount(5, $resumen['vencidas']);
+        $this->assertFalse($resumen['completo']);
+
+        $this->actingAs($admin)->get(route('admin.reportes.show', $reporte))->assertSee('Antecedentes por renovar');
+        $this->get(route('admin.antecedentes.vigencia'))->assertOk()->assertSee('Carlos Antiguo');
+        $this->get(route('admin.evaluados.show', $evaluado))->assertSee('Vencida')->assertSee('Hay que repetir');
+    }
+
+    public function test_repetir_la_consulta_guarda_la_anterior_en_el_historial_con_su_certificado(): void
+    {
+        Storage::fake('local');
+        $admin = $this->admin();
+        $evaluado = $this->candidato()->sesion->evaluado;
+        $evaluado->update(['autoriza_antecedentes' => true]);
+        Storage::disk('local')->put('antecedentes/viejo.pdf', 'certificado 2025');
+        Antecedente::create(['evaluado_id' => $evaluado->id, 'fuente' => 'policia', 'estado' => 'sin_registro',
+            'soporte_path' => 'antecedentes/viejo.pdf', 'verificado_at' => now()->subYear()->subDay(), 'verificado_por' => $admin->id]);
+
+        $this->actingAs($admin)->post(route('admin.antecedentes.guardar', [$evaluado, 'policia']), [
+            'estado' => 'sin_registro', 'soporte' => \Illuminate\Http\UploadedFile::fake()->create('nuevo.pdf', 10, 'application/pdf'),
+        ])->assertRedirect();
+
+        $a = Antecedente::where('evaluado_id', $evaluado->id)->where('fuente', 'policia')->first();
+        $this->assertCount(1, $a->historial);
+        $this->assertSame('antecedentes/viejo.pdf', $a->historial[0]['soporte_path']);
+        $this->assertNotSame('antecedentes/viejo.pdf', $a->soporte_path);
+        $this->assertTrue($a->verificado_at->isToday());
+        $this->assertFalse($a->vencida());
+        Storage::disk('local')->assertExists('antecedentes/viejo.pdf');
+        $this->get(route('admin.antecedentes.soporte', [$evaluado, 'policia', 'anterior' => 0]))->assertOk();
+
+        // Corregir el mismo día no es una consulta nueva: no crece el historial.
+        $this->post(route('admin.antecedentes.guardar', [$evaluado, 'policia']), ['estado' => 'sin_registro', 'observacion' => 'Corregido']);
+        $this->assertCount(1, $a->fresh()->historial);
+    }
+
     // ── 10. Registros de prueba ───────────────────────────────────────────────
 
     public function test_un_registro_marcado_como_prueba_sale_del_tablero_de_equipos(): void

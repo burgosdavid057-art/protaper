@@ -720,6 +720,9 @@ html.pp-dark .auth-card{ box-shadow:0 12px 30px rgba(0,0,0,.45); }
 :where([data-vista="admin.evaluados.show"]){
   .ficha-acciones{ display:flex; flex-direction:column; align-items:flex-end; gap:.5rem; }
   .ficha-acciones > div{ display:flex; gap:.35rem; }
+  .ant-historial{ font-size:.76rem; color:var(--texto-2); }
+  .ant-historial summary{ cursor:pointer; font-weight:600; }
+  .ant-historial ul{ margin:.35rem 0 0; padding-left:1.1rem; display:grid; gap:.2rem; }
   .ant-cab{ display:flex; justify-content:space-between; align-items:flex-start; gap:1rem; flex-wrap:wrap; margin-bottom:1rem; }
   .ant-doc{ display:flex; flex-wrap:wrap; gap:.4rem 1.2rem; font-size:.84rem; color:var(--texto-2); }
   .ant-doc b{ color:var(--texto); font-variant-numeric:tabular-nums; }

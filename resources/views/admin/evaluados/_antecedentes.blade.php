@@ -42,11 +42,19 @@
 
     @if ($resumen['excluyente'])
         <div class="alert alert-error">
-            <strong>No contratable para cargos con menores.</strong> Tiene registro en una fuente excluyente (inhabilidad por delitos sexuales contra menores, Ley 1918 de 2018).
+            <strong>No contratable en el Club.</strong> Tiene registro en una fuente excluyente (inhabilidad por delitos sexuales contra menores, Ley 1918 de 2018).
         </div>
     @elseif (count($resumen['hallazgos']))
         <div class="alert alert-warning">
             <strong>{{ count($resumen['hallazgos']) }} {{ count($resumen['hallazgos']) === 1 ? 'fuente con registros' : 'fuentes con registros' }}.</strong> Revisa el detalle; la decisión es de la Dirección.
+        </div>
+    @endif
+
+    @if (count($resumen['vencidas']))
+        <div class="alert alert-warning">
+            <strong>Hay que repetir {{ count($resumen['vencidas']) === 1 ? 'una consulta' : count($resumen['vencidas']) . ' consultas' }}:</strong>
+            {{ implode(', ', $resumen['vencidas']) }}. Pasó más de {{ config('antecedentes.vigencia_meses', 12) }} meses desde la última verificación.
+            Al guardar la nueva, la anterior queda en el historial con su certificado.
         </div>
     @endif
 
@@ -81,6 +89,7 @@
                 <h3>
                     {{ $def['nombre'] }}
                     <span class="badge {{ $badge }}">{{ $estados[$a->estado] ?? $a->estado }}</span>
+                    @if ($a->vencida())<span class="badge badge-amarillo">Vencida</span>@endif
                     @if ($def['excluyente'])<span class="badge badge-rojo" title="Un registro aquí impide contratar para cargos con menores">Excluyente</span>@endif
                     @if ($def['quien'] === 'candidato')<span class="badge badge-gris">Lo descarga el candidato</span>@endif
                 </h3>
@@ -112,7 +121,27 @@
                         @endif
                     </div>
                     @if ($a->verificado_at)
-                        <span class="meta">Verificado el {{ $a->verificado_at->format('d/m/Y H:i') }} por {{ $a->verificador?->name ?? '—' }}</span>
+                        <span class="meta">Verificado el {{ $a->verificado_at->format('d/m/Y H:i') }} por {{ $a->verificador?->name ?? '—' }}
+                            @if ($vence = $a->venceEl()) · {{ $a->vencida() ? 'venció' : 'vigente hasta' }} el {{ $vence->format('d/m/Y') }}@endif
+                        </span>
+                    @endif
+                    @if (! empty($a->historial))
+                        <details class="ant-historial">
+                            <summary>Consultas anteriores ({{ count($a->historial) }})</summary>
+                            <ul>
+                                @foreach (array_reverse($a->historial, true) as $i => $h)
+                                    <li>
+                                        {{ \Illuminate\Support\Carbon::parse($h['verificado_at'])->format('d/m/Y') }} ·
+                                        {{ $estados[$h['estado']] ?? $h['estado'] }}
+                                        @if (! empty($h['verificado_por'])) · {{ $h['verificado_por'] }} @endif
+                                        @if (! empty($h['observacion'])) — {{ $h['observacion'] }} @endif
+                                        @if (! empty($h['soporte_path']))
+                                            · <a href="{{ route('admin.antecedentes.soporte', [$evaluado, $clave, 'anterior' => $i]) }}">certificado</a>
+                                        @endif
+                                    </li>
+                                @endforeach
+                            </ul>
+                        </details>
                     @endif
                 </fieldset>
             </form>
