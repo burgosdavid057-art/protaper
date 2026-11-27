@@ -79,7 +79,7 @@ class NivelConocimientoService
      */
     public function calcular(SesionEvaluacion $sesion, ?InviteLink $invite): array
     {
-        $cuestionarioCognitivoId = $invite?->cuestionario_cognitivo_id;
+        $cuestionarioCognitivoId = $sesion->cuestionarioId('cognitivo') ?? $invite?->cuestionario_cognitivo_id;
         $temas = [];
         $bienTotal = 0;
         $total = 0;

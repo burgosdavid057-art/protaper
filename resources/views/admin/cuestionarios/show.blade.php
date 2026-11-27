@@ -9,13 +9,40 @@
         <span style="font-size:0.8rem; color:var(--texto-2); font-weight:600;">{{ $cuestionario->tipoLabel() }}</span>
         <h1 class="page-title" style="margin:0.25rem 0 0;">{{ $cuestionario->nombre }}</h1>
     </div>
-    @if($cuestionario->tipo === 'cognitivo')
+    @php $conRespuestas = \App\Services\CuestionarioArchivo::tieneRespuestas($cuestionario); @endphp
+    @if($conRespuestas)
+        {{-- con respuestas no se agregan ítems: se corrige en una versión nueva --}}
+    @elseif($cuestionario->tipo === 'cognitivo')
         <a href="{{ route('admin.cuestionarios.preguntas.create', $cuestionario) }}" class="btn-primary">+ Agregar pregunta</a>
     @elseif($cuestionario->tipo === 'disc')
         <a href="{{ route('admin.cuestionarios.bloques.create', $cuestionario) }}" class="btn-primary">+ Agregar bloque</a>
     @else
         <a href="{{ route('admin.cuestionarios.situaciones.create', $cuestionario) }}" class="btn-primary">+ Agregar situación</a>
     @endif
+</div>
+
+{{-- Archivo y versiones --}}
+<div class="card cuest-version" style="margin-bottom:1.5rem;">
+    <div class="cuest-version-info">
+        <strong>Versión {{ $cuestionario->version ?? 1 }}</strong>
+        @if($cuestionario->version_de_id)
+            · viene de <a href="{{ route('admin.cuestionarios.show', $cuestionario->version_de_id) }}">la versión 1</a>
+        @endif
+        @if($conRespuestas)
+            <p>Ya hay candidatos que lo respondieron, así que sus preguntas no se editan: los resultados dejarían de ser comparables. Para corregirlo, crea una versión nueva (los informes anteriores siguen mostrando esta).</p>
+        @else
+            <p>Todavía nadie lo ha respondido: puedes corregirlo aquí mismo.</p>
+        @endif
+    </div>
+    <div class="cuest-version-acciones">
+        <a href="{{ route('admin.cuestionarios.exportar', $cuestionario) }}" class="btn-secondary">Exportar CSV</a>
+        <a href="{{ route('admin.cuestionarios.importar', ['version_de' => $cuestionario->id]) }}" class="btn-secondary">Versión nueva desde archivo</a>
+        <form method="POST" action="{{ route('admin.cuestionarios.version', $cuestionario) }}" class="cuest-version-form">
+            @csrf
+            <label><input type="checkbox" name="usar_en_procesos" value="1" checked> Usarla en los procesos que tienen esta</label>
+            <button type="submit" class="btn-primary">Crear versión nueva</button>
+        </form>
+    </div>
 </div>
 
 {{-- Renombrar / activar --}}
@@ -58,6 +85,7 @@
                         @endforeach
                     </div>
                 </div>
+                @unless($conRespuestas)
                 <div style="display:flex; gap:0.4rem; flex:0 0 auto;">
                     <a href="{{ route('admin.cuestionarios.preguntas.edit', [$cuestionario, $p]) }}" class="badge badge-gris" style="text-decoration:none;">Editar</a>
                     <form method="POST" action="{{ route('admin.cuestionarios.preguntas.destroy', [$cuestionario, $p]) }}" style="display:inline;"
@@ -66,6 +94,7 @@
                         <button type="submit" class="badge badge-rojo" style="border:none; cursor:pointer; font-family:inherit;">Eliminar</button>
                     </form>
                 </div>
+                @endunless
             </div>
         </div>
         @endforeach
@@ -93,6 +122,7 @@
                         @endforeach
                     </div>
                 </div>
+                @unless($conRespuestas)
                 <div style="display:flex; gap:0.4rem; flex:0 0 auto;">
                     <a href="{{ route('admin.cuestionarios.bloques.edit', [$cuestionario, $b]) }}" class="badge badge-gris" style="text-decoration:none;">Editar</a>
                     <form method="POST" action="{{ route('admin.cuestionarios.bloques.destroy', [$cuestionario, $b]) }}" style="display:inline;"
@@ -101,6 +131,7 @@
                         <button type="submit" class="badge badge-rojo" style="border:none; cursor:pointer; font-family:inherit;">Eliminar</button>
                     </form>
                 </div>
+                @endunless
             </div>
         </div>
         @endforeach
@@ -129,6 +160,7 @@
                         @endforeach
                     </div>
                 </div>
+                @unless($conRespuestas)
                 <div style="display:flex; gap:0.4rem; flex:0 0 auto;">
                     <a href="{{ route('admin.cuestionarios.situaciones.edit', [$cuestionario, $s]) }}" class="badge badge-gris" style="text-decoration:none;">Editar</a>
                     <form method="POST" action="{{ route('admin.cuestionarios.situaciones.destroy', [$cuestionario, $s]) }}" style="display:inline;"
@@ -137,6 +169,7 @@
                         <button type="submit" class="badge badge-rojo" style="border:none; cursor:pointer; font-family:inherit;">Eliminar</button>
                     </form>
                 </div>
+                @endunless
             </div>
         </div>
         @endforeach

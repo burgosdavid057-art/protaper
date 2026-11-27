@@ -10,6 +10,7 @@ use App\Models\DiscPalabra;
 use App\Models\InviteLink;
 use App\Models\SituacionalOpcion;
 use App\Models\SituacionalSituacion;
+use App\Services\CuestionarioArchivo;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\DB;
 
@@ -73,15 +74,85 @@ class CuestionarioController extends Controller
         if ($enUso) {
             return back()->with('error', 'No se puede eliminar: este cuestionario está en uso por uno o más procesos.');
         }
+        if (CuestionarioArchivo::tieneRespuestas($cuestionario)) {
+            return back()->with('error', 'No se puede eliminar: ya tiene respuestas de candidatos y sus informes lo necesitan. Desactívalo.');
+        }
 
         $cuestionario->delete(); // las preguntas quedan con cuestionario_id nulo
         return redirect()->route('admin.cuestionarios')->with('success', 'Cuestionario eliminado.');
+    }
+
+    // ─── Archivo y versiones (Administración, 25-nov) ──────────────────────────
+
+    public function exportar(Cuestionario $cuestionario, CuestionarioArchivo $archivo)
+    {
+        $nombre = \Illuminate\Support\Str::slug($cuestionario->nombre) . '.csv';
+
+        return response($archivo->csv($cuestionario), 200, [
+            'Content-Type'        => 'text/csv; charset=UTF-8',
+            'Content-Disposition' => "attachment; filename=\"{$nombre}\"",
+        ]);
+    }
+
+    public function importarForm(Request $request)
+    {
+        return view('admin.cuestionarios.importar', [
+            'base' => $request->filled('version_de') ? Cuestionario::find($request->integer('version_de')) : null,
+        ]);
+    }
+
+    public function importar(Request $request, CuestionarioArchivo $archivo)
+    {
+        $datos = $request->validate([
+            'archivo'    => 'required|file|mimes:csv,txt|max:2048',
+            'version_de' => 'nullable|exists:cuestionarios,id',
+            'nombre'     => 'required_without:version_de|nullable|string|max:150',
+            'tipo'       => 'required_without:version_de|nullable|in:cognitivo,disc,situacional',
+            'usar_en_procesos' => 'sometimes|boolean',
+        ], ['archivo.mimes' => 'Sube un archivo CSV (en Excel: «Guardar como» › «CSV UTF-8»).']);
+
+        $base = isset($datos['version_de']) ? Cuestionario::find($datos['version_de']) : null;
+        $tipo = $base?->tipo ?? $datos['tipo'];
+        [$filas, $errores] = $archivo->leer((string) file_get_contents($request->file('archivo')->getRealPath()), $tipo);
+        if ($errores) {
+            return back()->withInput()->with('errores_archivo', $errores);
+        }
+
+        $nuevo = $base
+            ? $archivo->nuevaVersion($base, $request->boolean('usar_en_procesos'), $filas)
+            : $archivo->crear($datos['nombre'], $tipo, $filas);
+
+        return redirect()->route('admin.cuestionarios.show', $nuevo)
+            ->with('success', $base ? "Versión {$nuevo->version} creada desde el archivo." : 'Cuestionario creado desde el archivo.');
+    }
+
+    public function nuevaVersion(Request $request, Cuestionario $cuestionario, CuestionarioArchivo $archivo)
+    {
+        $nueva = $archivo->nuevaVersion($cuestionario, $request->boolean('usar_en_procesos'));
+
+        return redirect()->route('admin.cuestionarios.show', $nueva)->with('success',
+            "Versión {$nueva->version} creada: ya puedes corregirla. " . ($request->boolean('usar_en_procesos')
+                ? 'Los procesos que usaban la anterior ya usan esta.'
+                : 'Los procesos siguen con la anterior hasta que los cambies.'));
+    }
+
+    /**
+     * Un cuestionario con respuestas no se edita: los resultados dejarían de ser
+     * comparables. Se corrige en una versión nueva.
+     */
+    private function bloqueado(Cuestionario $cuestionario)
+    {
+        return CuestionarioArchivo::tieneRespuestas($cuestionario)
+            ? back()->with('error', 'Este cuestionario ya tiene respuestas de candidatos. Para corregirlo crea una versión nueva: así los resultados anteriores siguen siendo comparables.')
+            : null;
     }
 
     // ─── Preguntas cognitivas ───────────────────────────────────────────────────
 
     public function createPregunta(Cuestionario $cuestionario)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'cognitivo', 404);
         return view('admin.cuestionarios.cognitivo-pregunta', compact('cuestionario'))
             ->with('pregunta', new CognitivoPregunta());
@@ -89,6 +160,8 @@ class CuestionarioController extends Controller
 
     public function storePregunta(Request $request, Cuestionario $cuestionario)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'cognitivo', 404);
         $data = $this->validarPregunta($request);
 
@@ -102,12 +175,16 @@ class CuestionarioController extends Controller
 
     public function editPregunta(Cuestionario $cuestionario, CognitivoPregunta $pregunta)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'cognitivo' && $pregunta->cuestionario_id === $cuestionario->id, 404);
         return view('admin.cuestionarios.cognitivo-pregunta', compact('cuestionario', 'pregunta'));
     }
 
     public function updatePregunta(Request $request, Cuestionario $cuestionario, CognitivoPregunta $pregunta)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'cognitivo' && $pregunta->cuestionario_id === $cuestionario->id, 404);
         $pregunta->update($this->validarPregunta($request));
 
@@ -117,6 +194,8 @@ class CuestionarioController extends Controller
 
     public function destroyPregunta(Cuestionario $cuestionario, CognitivoPregunta $pregunta)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($pregunta->cuestionario_id === $cuestionario->id, 404);
         $pregunta->delete();
 
@@ -146,12 +225,16 @@ class CuestionarioController extends Controller
 
     public function createBloque(Cuestionario $cuestionario)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'disc', 404);
         return view('admin.cuestionarios.disc-bloque', compact('cuestionario'))->with('bloque', new DiscBloque());
     }
 
     public function storeBloque(Request $request, Cuestionario $cuestionario)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'disc', 404);
         $palabras = $this->validarBloque($request);
 
@@ -175,6 +258,8 @@ class CuestionarioController extends Controller
 
     public function editBloque(Cuestionario $cuestionario, DiscBloque $bloque)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'disc' && $bloque->cuestionario_id === $cuestionario->id, 404);
         $bloque->load('palabras');
         return view('admin.cuestionarios.disc-bloque', compact('cuestionario', 'bloque'));
@@ -182,6 +267,8 @@ class CuestionarioController extends Controller
 
     public function updateBloque(Request $request, Cuestionario $cuestionario, DiscBloque $bloque)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'disc' && $bloque->cuestionario_id === $cuestionario->id, 404);
         $palabras = $this->validarBloque($request);
 
@@ -199,6 +286,8 @@ class CuestionarioController extends Controller
 
     public function destroyBloque(Cuestionario $cuestionario, DiscBloque $bloque)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($bloque->cuestionario_id === $cuestionario->id, 404);
         $bloque->delete(); // cascada elimina las palabras
         return back()->with('success', 'Bloque eliminado.');
@@ -225,12 +314,16 @@ class CuestionarioController extends Controller
 
     public function createSituacion(Cuestionario $cuestionario)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'situacional', 404);
         return view('admin.cuestionarios.situacion', compact('cuestionario'))->with('situacion', new SituacionalSituacion());
     }
 
     public function storeSituacion(Request $request, Cuestionario $cuestionario)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'situacional', 404);
         [$enunciado, $opciones] = $this->validarSituacion($request);
 
@@ -257,6 +350,8 @@ class CuestionarioController extends Controller
 
     public function editSituacion(Cuestionario $cuestionario, SituacionalSituacion $situacion)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'situacional' && $situacion->cuestionario_id === $cuestionario->id, 404);
         $situacion->load('opciones');
         return view('admin.cuestionarios.situacion', compact('cuestionario', 'situacion'));
@@ -264,6 +359,8 @@ class CuestionarioController extends Controller
 
     public function updateSituacion(Request $request, Cuestionario $cuestionario, SituacionalSituacion $situacion)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($cuestionario->tipo === 'situacional' && $situacion->cuestionario_id === $cuestionario->id, 404);
         [$enunciado, $opciones] = $this->validarSituacion($request);
 
@@ -287,6 +384,8 @@ class CuestionarioController extends Controller
 
     public function destroySituacion(Cuestionario $cuestionario, SituacionalSituacion $situacion)
     {
+        if ($r = $this->bloqueado($cuestionario)) return $r;
+
         abort_unless($situacion->cuestionario_id === $cuestionario->id, 404);
         $situacion->delete(); // cascada elimina las opciones
         return back()->with('success', 'Situación eliminada.');

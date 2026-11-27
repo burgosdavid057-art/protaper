@@ -130,7 +130,7 @@ class ReporteIAService
             return '   - No presentó esta prueba.';
         }
 
-        $cid = $evaluado->inviteLink?->cuestionario_cognitivo_id;
+        $cid = $sesion->cuestionarioId('cognitivo');
         $preguntas = \App\Models\CognitivoPregunta::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))->get();
         $respuestas = $cs->respuestas->keyBy('cognitivo_pregunta_id');
 
@@ -924,7 +924,7 @@ PROMPT;
             }
 
             // MÁXIMO por color = nº de situaciones del cuestionario que ofrecen ese color.
-            $cid = $evaluado->inviteLink?->cuestionario_situacional_id;
+            $cid = $sesion->cuestionarioId('situacional');
             $maxPorColor = [];
             if ($cid) {
                 $situaciones = \App\Models\SituacionalSituacion::where('cuestionario_id', $cid)->with('opciones')->get();

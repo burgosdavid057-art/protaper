@@ -9,9 +9,9 @@ class Cuestionario extends Model
 {
     protected $table = 'cuestionarios';
 
-    protected $fillable = ['nombre', 'tipo', 'activo'];
+    protected $fillable = ['nombre', 'tipo', 'activo', 'version', 'version_de_id'];
 
-    protected $casts = ['activo' => 'boolean'];
+    protected $casts = ['activo' => 'boolean', 'version' => 'integer'];
 
     public const TIPOS = ['cognitivo', 'disc', 'situacional'];
 

@@ -1290,6 +1290,21 @@ html.pp-dark .auth-card{ box-shadow:0 12px 30px rgba(0,0,0,.45); }
   .aj-suma strong.aj-mal{ color:var(--rojo); }
 }
 
+/* admin/cuestionarios: archivo y versiones (25-nov) */
+:where([data-vista="admin.cuestionarios.show"]){
+  .cuest-version{ display:flex; gap:1.25rem; justify-content:space-between; align-items:flex-start; flex-wrap:wrap; }
+  .cuest-version-info{ flex:1 1 320px; font-size:.9rem; }
+  .cuest-version-info p{ margin:.35rem 0 0; color:var(--texto-2); font-size:.85rem; }
+  .cuest-version-acciones{ display:flex; gap:.5rem; flex-wrap:wrap; align-items:center; }
+  .cuest-version-form{ display:flex; gap:.5rem; align-items:center; flex-wrap:wrap; margin:0; }
+  .cuest-version-form label{ font-size:.82rem; display:flex; gap:.35rem; align-items:center; }
+}
+:where([data-vista="admin.cuestionarios.importar"]){
+  .importar-errores ul{ margin:.5rem 0 0; padding-left:1.2rem; }
+  .importar-columnas dt{ font-weight:700; margin-top:.6rem; }
+  .importar-columnas dd{ margin:.2rem 0 0; font-size:.85rem; color:var(--texto-2); }
+}
+
 /* admin/reportes/desarrollo (Ruta B, 25-nov) */
 :where([data-vista="admin.reportes.desarrollo"]){
   .des-acciones{ display:flex; justify-content:space-between; gap:.75rem; margin-bottom:1rem; }

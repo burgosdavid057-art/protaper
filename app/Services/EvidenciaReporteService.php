@@ -89,7 +89,7 @@ class EvidenciaReporteService
             return null;
         }
 
-        $cid = $invite?->cuestionario_cognitivo_id;
+        $cid = $sesion?->cuestionarioId('cognitivo') ?? $invite?->cuestionario_cognitivo_id;
         $preguntas = CognitivoPregunta::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))->orderBy('orden')->get();
         $respuestas = $cs->respuestas->keyBy('cognitivo_pregunta_id');
 
@@ -142,7 +142,7 @@ class EvidenciaReporteService
             return null;
         }
 
-        $cid = $invite?->cuestionario_disc_id;
+        $cid = $sesion?->cuestionarioId('disc') ?? $invite?->cuestionario_disc_id;
         $bloques = DiscBloque::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))->with('palabras')->orderBy('orden')->get()->keyBy('id');
 
         $mas = ['D' => 0, 'I' => 0, 'S' => 0, 'C' => 0];
@@ -198,7 +198,7 @@ class EvidenciaReporteService
             return null;
         }
 
-        $cid = $invite?->cuestionario_situacional_id;
+        $cid = $sesion?->cuestionarioId('situacional') ?? $invite?->cuestionario_situacional_id;
         $situaciones = SituacionalSituacion::when($cid, fn ($q) => $q->where('cuestionario_id', $cid))
             ->with('opciones')->orderBy('orden')->get()->keyBy('id');
 

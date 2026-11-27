@@ -104,6 +104,10 @@ Route::middleware(['auth', 'admin', 'crm'])->prefix('admin')->name('admin.')->gr
         // Cuestionarios (formularios de las fases) — CRUD + preguntas
         Route::get('/cuestionarios',                                       [CuestionarioController::class, 'index'])->name('cuestionarios');
         Route::get('/cuestionarios/crear',                                 [CuestionarioController::class, 'create'])->name('cuestionarios.create');
+        Route::get('/cuestionarios/importar',                              [CuestionarioController::class, 'importarForm'])->name('cuestionarios.importar');
+        Route::post('/cuestionarios/importar',                             [CuestionarioController::class, 'importar'])->name('cuestionarios.importar.store');
+        Route::get('/cuestionarios/{cuestionario}/exportar',               [CuestionarioController::class, 'exportar'])->name('cuestionarios.exportar');
+        Route::post('/cuestionarios/{cuestionario}/version',               [CuestionarioController::class, 'nuevaVersion'])->name('cuestionarios.version');
         Route::post('/cuestionarios',                                      [CuestionarioController::class, 'store'])->name('cuestionarios.store');
         Route::get('/cuestionarios/{cuestionario}',                        [CuestionarioController::class, 'show'])->name('cuestionarios.show');
         Route::put('/cuestionarios/{cuestionario}',                        [CuestionarioController::class, 'update'])->name('cuestionarios.update');

@@ -477,4 +477,71 @@ class AjustesAdministracionTest extends TestCase
         Storage::disk('local')->assertMissing("antecedentes/{$evaluado->id}/policia.pdf");
         $this->assertNotNull($admin->fresh(), 'nunca se borra una cuenta de administración');
     }
+
+    // ── 1. Importar / exportar y versiones de cuestionarios ───────────────────
+
+    public function test_un_cuestionario_se_exporta_a_csv_y_se_vuelve_a_importar_igual(): void
+    {
+        $this->actingAs($this->admin());
+        foreach (InviteLink::where('cargo', 'like', '%Minibaloncesto%')->firstOrFail()->only('cuestionario_cognitivo_id', 'cuestionario_disc_id', 'cuestionario_situacional_id') as $id) {
+            $original = \App\Models\Cuestionario::findOrFail($id);
+            $csv = $this->get(route('admin.cuestionarios.exportar', $original))
+                ->assertOk()->assertHeader('content-type', 'text/csv; charset=UTF-8')->getContent();
+            $this->assertStringStartsWith("\xEF\xBB\xBF", $csv, 'con BOM, para que Excel lea las tildes');
+
+            $archivo = \Illuminate\Http\UploadedFile::fake()->createWithContent('cuestionario.csv', $csv);
+            $this->post(route('admin.cuestionarios.importar.store'), ['nombre' => 'Copia ' . $original->tipo, 'tipo' => $original->tipo, 'archivo' => $archivo])
+                ->assertSessionHasNoErrors()->assertSessionMissing('errores_archivo');
+            $copia = \App\Models\Cuestionario::where('nombre', 'Copia ' . $original->tipo)->firstOrFail();
+
+            $servicio = app(\App\Services\CuestionarioArchivo::class);
+            $this->assertSame($servicio->filas($original), $servicio->filas($copia), "el {$original->tipo} vuelve idéntico");
+        }
+    }
+
+    public function test_un_archivo_con_errores_dice_en_que_linea_y_no_crea_nada(): void
+    {
+        $this->actingAs($this->admin());
+        $antes = \App\Models\Cuestionario::count();
+        $csv = "orden;enunciado;opcion_a;opcion_b;opcion_c;opcion_d;correcta;categoria\n"
+             . "1;¿Cuántos jugadores hay en cancha?;3;4;5;6;C;Reglas\n"
+             . "2;;a;b;c;d;E;Reglas\n";
+        $archivo = \Illuminate\Http\UploadedFile::fake()->createWithContent('malo.csv', $csv);
+
+        $this->post(route('admin.cuestionarios.importar.store'), ['nombre' => 'Malo', 'tipo' => 'cognitivo', 'archivo' => $archivo])
+            ->assertSessionHas('errores_archivo', fn ($e) => collect($e)->contains(fn ($x) => str_contains($x, 'Línea 3')));
+        $this->assertSame($antes, \App\Models\Cuestionario::count());
+    }
+
+    public function test_con_respuestas_no_se_edita_y_la_version_nueva_no_cambia_los_informes_viejos(): void
+    {
+        [$persona, $preguntas] = $this->candidatoEnFase1();
+        $this->actingAs($persona)->get(route('evaluacion.fase1'))->assertOk();
+        $this->postJson(route('evaluacion.fase1.respuesta'), ['pregunta_id' => $preguntas[0]->id, 'respuesta' => 'A'])->assertOk();
+
+        $link = InviteLink::where('cargo', 'like', '%Minibaloncesto%')->firstOrFail();
+        $v1 = \App\Models\Cuestionario::findOrFail($link->cuestionario_cognitivo_id);
+        $sesion = SesionEvaluacion::latest('id')->firstOrFail();
+        $this->assertSame($v1->id, (int) $sesion->cuestionario_cognitivo_id, 'la sesión guarda con qué se evaluó');
+
+        // Bloqueado: ni se edita una pregunta ni se borra el cuestionario.
+        $this->actingAs($this->admin());
+        $this->put(route('admin.cuestionarios.preguntas.update', [$v1, $preguntas[0]]), ['enunciado' => 'Cambiada'])
+            ->assertSessionHas('error');
+        $this->assertNotSame('Cambiada', $preguntas[0]->fresh()->enunciado);
+        $this->get(route('admin.cuestionarios.show', $v1))->assertOk()->assertSee('Crear versión nueva')->assertDontSee('+ Agregar pregunta');
+
+        // Versión nueva, usada en los procesos.
+        $this->post(route('admin.cuestionarios.version', $v1), ['usar_en_procesos' => 1])->assertRedirect();
+        $v2 = \App\Models\Cuestionario::where('version_de_id', $v1->id)->firstOrFail();
+        $this->assertSame(2, $v2->version);
+        $this->assertStringEndsWith('· v2', $v2->nombre);
+        $this->assertSame($v1->preguntasCognitivo()->count(), $v2->preguntasCognitivo()->count());
+        $this->assertSame($v2->id, (int) $link->fresh()->cuestionario_cognitivo_id, 'los procesos pasan a la v2');
+
+        // La v2 sí se edita; la sesión vieja sigue en la v1.
+        $p2 = $v2->preguntasCognitivo()->orderBy('orden')->first();
+        $this->get(route('admin.cuestionarios.preguntas.edit', [$v2, $p2]))->assertOk();
+        $this->assertSame($v1->id, $sesion->fresh()->cuestionarioId('cognitivo'));
+    }
 }

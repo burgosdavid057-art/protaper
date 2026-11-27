@@ -10,7 +10,10 @@
         <h1 class="page-title" style="margin:0.25rem 0 0;">Cuestionarios</h1>
         <p class="page-subtitle" style="margin:0.35rem 0 0;">Bancos de preguntas que luego eliges al crear un proceso.</p>
     </div>
-    <a href="{{ route('admin.cuestionarios.create') }}" class="btn-primary">+ Nuevo cuestionario</a>
+    <div style="display:flex; gap:0.5rem; flex-wrap:wrap;">
+        <a href="{{ route('admin.cuestionarios.importar') }}" class="btn-secondary">Importar desde Excel / CSV</a>
+        <a href="{{ route('admin.cuestionarios.create') }}" class="btn-primary">+ Nuevo cuestionario</a>
+    </div>
 </div>
 
 @php $porTipo = $cuestionarios->groupBy('tipo'); @endphp
@@ -44,6 +47,7 @@
                     <td>
                         <a href="{{ route('admin.cuestionarios.show', $c) }}" style="font-weight:600; color:var(--texto); text-decoration:none;">{{ $c->nombre }}</a>
                         <span class="badge {{ $tiposMeta[$tipo][1] }}" style="margin-left:0.4rem;">{{ $c->tipoLabel() }}</span>
+                        @if(($c->version ?? 1) > 1)<span class="badge badge-gris" style="margin-left:0.25rem;">v{{ $c->version }}</span>@endif
                     </td>
                     <td style="text-align:center; font-weight:700;">{{ $c->itemsCount() }}</td>
                     <td style="text-align:center;">
@@ -52,6 +56,7 @@
                     <td style="text-align:right;">
                         <div style="display:flex; gap:0.4rem; justify-content:flex-end; align-items:center;">
                             <a href="{{ route('admin.cuestionarios.show', $c) }}" class="badge badge-negro" style="text-decoration:none;">Gestionar</a>
+                            <a href="{{ route('admin.cuestionarios.exportar', $c) }}" class="badge badge-gris" style="text-decoration:none;">Exportar</a>
                             <form method="POST" action="{{ route('admin.cuestionarios.destroy', $c) }}" style="display:inline;"
                                 onsubmit="return confirm('¿Eliminar el cuestionario «{{ addslashes($c->nombre) }}»? Sus preguntas quedarán sin asignar.');">
                                 @csrf @method('DELETE')
