@@ -210,6 +210,34 @@ class AjustesAdministracionTest extends TestCase
         $this->get(route('admin.reportes.show', $reporte))->assertSee(now()->timezone('America/Bogota')->format('d/m/Y'));
     }
 
+    // ── 6. Ruta B: informe de desarrollo para la persona ──────────────────────
+
+    public function test_la_ruta_b_tiene_un_informe_de_desarrollo_sin_lo_que_es_de_seleccion(): void
+    {
+        $admin = $this->admin();
+        $reporte = $this->candidato('Nora Colaboradora');
+        $reporte->sesion->evaluado->update(['ruta' => 'B']);
+        $reporte->update([
+            'fortalezas' => 'Organiza bien la semana del grupo.',
+            'areas_desarrollo' => 'Delegar más en el asistente.',
+            'recomendacion_final' => 'Se recomienda con reservas.',
+            'diagnosticos_situacionales' => [['orden' => 1, 'nivel_de_alerta' => 'Medio', 'diagnostico_conductual' => 'x',
+                'ruta_capacitacion_recomendada' => ['nombre_modulo' => 'Delegar sin perder el control', 'objetivo_aprendizaje' => 'Repartir tareas', 'duracion_estimada' => '20 minutos']]],
+        ]);
+
+        $this->actingAs($admin)->get(route('admin.reportes.show', $reporte))
+            ->assertSee('Colaborador actual (Ruta B)')->assertSee(route('admin.reportes.desarrollo', $reporte));
+
+        $html = $this->get(route('admin.reportes.desarrollo', $reporte))->assertOk()->getContent();
+        $this->assertStringContainsString('Informe de desarrollo', $html);
+        $this->assertStringContainsString('Organiza bien la semana del grupo.', $html);
+        $this->assertStringContainsString('Delegar sin perder el control', $html);
+        $this->assertStringContainsString('no una calificación ni una decisión', $html);
+        foreach (['Compatibilidad con el cargo', 'Se recomienda con reservas', 'Antecedentes', 'Grupos del Club'] as $deSeleccion) {
+            $this->assertStringNotContainsString($deSeleccion, $html);
+        }
+    }
+
     // ── 7. Prueba de conocimiento: guardar al marcar y tiempo por proceso ─────
 
     /** Un candidato con la prueba de conocimiento recién abierta. */

@@ -1290,6 +1290,33 @@ html.pp-dark .auth-card{ box-shadow:0 12px 30px rgba(0,0,0,.45); }
   .aj-suma strong.aj-mal{ color:var(--rojo); }
 }
 
+/* admin/reportes/desarrollo (Ruta B, 25-nov) */
+:where([data-vista="admin.reportes.desarrollo"]){
+  .des-acciones{ display:flex; justify-content:space-between; gap:.75rem; margin-bottom:1rem; }
+  .des-hoja{ background:var(--pp-card); border:1px solid var(--borde); border-radius:var(--pp-r-lg); padding:2rem 2.25rem; max-width:52rem; margin:0 auto; line-height:1.65; }
+  .des-cab h1{ margin:.15rem 0 .2rem; font-size:1.6rem; }
+  .des-cab p{ margin:0; color:var(--texto-2); }
+  .des-kicker{ font-size:.72rem; text-transform:uppercase; letter-spacing:.08em; font-weight:700; color:var(--acento) !important; }
+  .des-nota{ margin:1.25rem 0 1.5rem; padding:.85rem 1rem; border-left:3px solid var(--acento); background:var(--gris-superficie); font-size:.88rem; }
+  .des-hoja section{ margin-bottom:1.35rem; break-inside:avoid; }
+  .des-hoja h2{ font-size:1.02rem; margin:0 0 .4rem; }
+  .des-hoja p{ margin:0 0 .5rem; white-space:pre-line; }
+  .des-disc span{ display:inline-block; margin-left:.6rem; font-size:.8rem; color:var(--texto-2); }
+  .des-plan{ margin:0; padding-left:1.2rem; display:grid; gap:.35rem; }
+  .des-plan span{ color:var(--texto-3); font-size:.82rem; }
+  .des-pie{ margin-top:2rem; padding-top:1rem; border-top:1px solid var(--borde); font-size:.85rem; color:var(--texto-2); }
+  @media print{
+    .des-acciones, .app-header, .pp-by{ display:none !important; }
+    .des-hoja{ border:0; padding:0; max-width:none; }
+  }
+}
+:where([data-vista="admin.reportes.show"]){
+  .des-enlace{ display:flex; gap:.6rem; align-items:center; flex-wrap:wrap; font-size:.82rem; color:var(--texto-2); margin:0 0 .75rem; }
+  .des-enlace a{ font-weight:600; }
+  .des-enlace.es-ruta-b{ padding:.6rem .85rem; border:1px solid var(--borde); border-radius:var(--pp-r); background:var(--gris-superficie); }
+  @media print{ .des-enlace{ display:none; } }
+}
+
 /* ==== 5. Dentro del CRM del Club (html.en-modulo) ====
    SISPRO abre el panel en un iframe dentro de su sección «Evaluación de Talento»:
    la barra lateral, el título y las pestañas son del CRM. Aquí sobra la cabecera

@@ -391,6 +391,16 @@ class AdminController extends Controller
             ->with('success', 'Informe regenerado con el análisis más reciente.');
     }
 
+    /** Ruta B: el resultado redactado como insumo de desarrollo para la persona (se guarda en PDF). */
+    public function informeDesarrollo(ReportePsicometrico $reporte)
+    {
+        abort_unless($reporte->estado === 'completed', 404);
+        $evaluado = $reporte->sesion?->evaluado;
+        abort_unless($evaluado, 404);
+
+        return view('admin.reportes.desarrollo', compact('reporte', 'evaluado'));
+    }
+
     /** Vuelve a proponer grupos con los grupos y necesidades de hoy (sin rehacer el informe). */
     public function recalcularEquipos(ReportePsicometrico $reporte)
     {

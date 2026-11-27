@@ -156,6 +156,13 @@
 </div>
 @endif
 
+@if ($reporte->estado === 'completed')
+<div class="des-enlace {{ $reporte->sesion?->evaluado?->ruta === 'B' ? 'es-ruta-b' : '' }}">
+    <span>{{ $reporte->sesion?->evaluado?->ruta === 'B' ? 'Colaborador actual (Ruta B):' : '¿Es para el desarrollo de la persona?' }}</span>
+    <a href="{{ route('admin.reportes.desarrollo', $reporte) }}">Ver informe de desarrollo para compartir (PDF) →</a>
+</div>
+@endif
+
 {{-- Mensaje fijo (Administración, 25-nov): va en pantalla y en el PDF, en todos los informes. --}}
 <div class="alert alert-info mb-2" role="note" id="aviso-insumo">
     <strong>El resultado es un insumo, no una decisión.</strong>

@@ -147,6 +147,7 @@ Route::middleware(['auth', 'admin', 'crm'])->prefix('admin')->name('admin.')->gr
         // Reportes
         Route::get('/reportes',                          [AdminController::class, 'reportes'])->name('reportes');
         Route::get('/reportes/{reporte}',                [AdminController::class, 'reporte'])->name('reportes.show');
+        Route::get('/reportes/{reporte}/desarrollo',     [AdminController::class, 'informeDesarrollo'])->name('reportes.desarrollo');
         Route::post('/reportes/{reporte}/regenerar',     [AdminController::class, 'regenerarReporte'])->name('reportes.regenerar');
         Route::post('/reportes/{reporte}/equipos',       [AdminController::class, 'recalcularEquipos'])->name('reportes.equipos');
 
