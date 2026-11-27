@@ -132,6 +132,19 @@
         </div>
         @endif
 
+        @if ($invite->pide_portafolio)
+        {{-- ── Portafolio (Administración, 25-nov: obligatorio para diseño) ── --}}
+        <div class="card">
+            <p class="section-title">Portafolio</p>
+            <div class="form-group">
+                <label class="form-label" for="portafolio_url">Enlace a tu portafolio *</label>
+                <input type="url" name="portafolio_url" id="portafolio_url" value="{{ old('portafolio_url') }}" class="form-input"
+                       placeholder="https://www.behance.net/… o un enlace de Drive" maxlength="500" required>
+                <small style="font-size:.78rem; color:var(--texto-2);">Behance, Drive, tu sitio web… Si es un archivo de Drive, compártelo como «Cualquier persona con el enlace».</small>
+            </div>
+        </div>
+        @endif
+
         {{-- ── Documentos ── --}}
         <div class="card">
             <p class="section-title">Documentos requeridos</p>

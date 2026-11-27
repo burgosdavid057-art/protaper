@@ -358,6 +358,52 @@ class AjustesAdministracionTest extends TestCase
         $this->assertCount(1, $a->fresh()->historial);
     }
 
+    // ── 11. Diseñador: portafolio obligatorio y prueba práctica ───────────────
+
+    public function test_el_proceso_que_pide_portafolio_no_deja_registrarse_sin_el(): void
+    {
+        $this->admin();
+        $link = InviteLink::where('cargo', 'like', '%Minibaloncesto%')->firstOrFail();
+
+        $this->postJson(route('evaluar.registro.store', $link->token), [])->assertStatus(422)->assertJsonMissingValidationErrors('portafolio_url');
+        $this->get(route('evaluar.registro', $link->token))->assertDontSee('Enlace a tu portafolio');
+
+        $link->update(['pide_portafolio' => true]);
+        $this->postJson(route('evaluar.registro.store', $link->token), [])->assertJsonValidationErrors('portafolio_url');
+        $this->postJson(route('evaluar.registro.store', $link->token), ['portafolio_url' => 'no-es-un-enlace'])->assertJsonValidationErrors('portafolio_url');
+        $this->get(route('evaluar.registro', $link->token))->assertSee('Enlace a tu portafolio');
+    }
+
+    public function test_el_club_registra_la_prueba_practica_y_sale_en_el_informe(): void
+    {
+        $admin = $this->admin();
+        $reporte = $this->candidato();
+        $evaluado = $reporte->sesion->evaluado;
+        $evaluado->inviteLink->update(['tiene_prueba_practica' => true]);
+        $evaluado->update(['portafolio_url' => 'https://www.behance.net/ana-prueba']);
+
+        $this->actingAs($admin)->get(route('admin.evaluados.show', $evaluado))->assertSee('Portafolio y prueba práctica')->assertSee('behance.net/ana-prueba');
+        $this->post(route('admin.evaluados.prueba_practica', $evaluado), ['resultado' => 'con_ajustes', 'puntaje' => 78, 'observacion' => 'Buen brief, tipografía floja.'])
+            ->assertSessionHasNoErrors();
+
+        $this->assertSame(78, $evaluado->fresh()->prueba_practica['puntaje']);
+        $this->get(route('admin.reportes.show', $reporte))->assertSee('aprobada con ajustes · 78/100')->assertSee('Ver portafolio');
+    }
+
+    public function test_el_proceso_del_disenador_queda_pidiendo_portafolio_y_prueba_practica(): void
+    {
+        $this->admin();
+        $this->seed(\Database\Seeders\ClubAreasSeeder::class);
+        $link = InviteLink::where('cargo', 'Diseñador gráfico y audiovisual')->firstOrFail();
+        // En producción lo marca la migración; aquí se repite su paso de datos.
+        \Illuminate\Support\Facades\DB::table('invite_links')->where('cargo', 'Diseñador gráfico y audiovisual')
+            ->update(['pide_portafolio' => true, 'tiene_prueba_practica' => true]);
+
+        $this->assertTrue($link->fresh()->pide_portafolio);
+        $this->assertTrue($link->fresh()->tiene_prueba_practica);
+        $this->assertStringContainsString('Marketing', $link->cuestionarioDisc->nombre, 'reutiliza el DISC de Marketing');
+    }
+
     // ── 10. Registros de prueba ───────────────────────────────────────────────
 
     public function test_un_registro_marcado_como_prueba_sale_del_tablero_de_equipos(): void

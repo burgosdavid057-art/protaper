@@ -14,7 +14,7 @@ class Evaluado extends Model
         'ciudad', 'telefono', 'direccion', 'cargo', 'area', 'ruta', 'es_prueba',
         'ip_registro', 'acepta_terminos', 'terminos_aceptados_at',
         'cv_path', 'cedula_path', 'foto_path', 'otros_docs', 'desempeno_kpi',
-        'disponibilidad',
+        'disponibilidad', 'portafolio_url', 'prueba_practica',
         'autoriza_antecedentes', 'antecedentes_autorizados_at', 'antecedentes_autorizacion_origen',
     ];
 
@@ -35,6 +35,7 @@ class Evaluado extends Model
         'fecha_expedicion'      => 'date',
         'autoriza_antecedentes' => 'boolean',
         'es_prueba'             => 'boolean',
+        'prueba_practica'       => 'array',
         'antecedentes_autorizados_at' => 'datetime',
     ];
 

@@ -101,6 +101,8 @@ class AdminController extends Controller
 
         $this->aplicarFases($data);
         $data['es_interno'] = $request->boolean('es_interno');
+        $data['pide_portafolio'] = $request->boolean('pide_portafolio');
+        $data['tiene_prueba_practica'] = $request->boolean('tiene_prueba_practica');
 
         if (! $data['tiene_cognitivo'] && ! $data['tiene_disc'] && ! $data['tiene_situacional']) {
             return back()->withInput()->withErrors(['fases' => 'Debe seleccionar un cuestionario para al menos una fase.']);
@@ -136,6 +138,8 @@ class AdminController extends Controller
         $data['activo'] = $request->boolean('activo');
         $this->aplicarFases($data);
         $data['es_interno'] = $request->boolean('es_interno');
+        $data['pide_portafolio'] = $request->boolean('pide_portafolio');
+        $data['tiene_prueba_practica'] = $request->boolean('tiene_prueba_practica');
 
         if (! $data['tiene_cognitivo'] && ! $data['tiene_disc'] && ! $data['tiene_situacional']) {
             return back()->withInput()->withErrors(['fases' => 'Debe seleccionar un cuestionario para al menos una fase.']);
@@ -223,6 +227,23 @@ class AdminController extends Controller
         $sesion  = $evaluado->sesiones->first();
         $reporte = $sesion?->reporte;
         return view('admin.evaluados.show', compact('evaluado', 'sesion', 'reporte'));
+    }
+
+    /** Resultado de la prueba práctica (lo registra el Club; p. ej. diseñador gráfico). */
+    public function guardarPruebaPractica(Request $request, Evaluado $evaluado)
+    {
+        $datos = $request->validate([
+            'puntaje'     => 'nullable|integer|min:0|max:100',
+            'resultado'   => 'required|in:aprobada,con_ajustes,no_aprobada',
+            'observacion' => 'nullable|string|max:1500',
+        ], [], ['resultado' => 'resultado', 'puntaje' => 'puntaje']);
+
+        $evaluado->update(['prueba_practica' => $datos + [
+            'registrado_por' => $request->user()->name,
+            'registrado_at'  => now()->toIso8601String(),
+        ]]);
+
+        return back()->with('success', 'Resultado de la prueba práctica guardado.')->withFragment('prueba-practica');
     }
 
     /** Marca o desmarca un registro como «prueba»: no sale en el tablero de equipos. */

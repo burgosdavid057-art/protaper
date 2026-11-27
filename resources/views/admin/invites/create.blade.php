@@ -83,6 +83,8 @@
                 </div>
             </label>
 
+            @include('admin.invites._requisitos', ['invite' => $invite ?? null])
+
         </div>
 
         <div style="margin-top:1.5rem; padding-top:1.25rem; border-top:1px solid var(--gris-borde);">

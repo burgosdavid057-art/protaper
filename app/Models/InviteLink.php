@@ -13,7 +13,7 @@ class InviteLink extends Model
         'nombre_evaluacion', 'max_uses', 'uses', 'expires_at', 'activo',
         'tiene_cognitivo', 'tiene_disc', 'tiene_situacional', 'es_interno',
         'cuestionario_cognitivo_id', 'cuestionario_disc_id', 'cuestionario_situacional_id',
-        'minutos_cognitivo',
+        'minutos_cognitivo', 'pide_portafolio', 'tiene_prueba_practica',
     ];
 
     /** Minutos de la prueba de conocimiento cuando el proceso no dice otra cosa. */
@@ -26,6 +26,8 @@ class InviteLink extends Model
         'tiene_disc'        => 'boolean',
         'tiene_situacional' => 'boolean',
         'es_interno'        => 'boolean',
+        'pide_portafolio'       => 'boolean',
+        'tiene_prueba_practica' => 'boolean',
     ];
 
     public function creator(): BelongsTo

@@ -71,6 +71,8 @@ class EvaluarController extends Controller
             'foto'             => ['required', 'file', 'image', 'mimes:jpg,jpeg,png', 'mimetypes:image/jpeg,image/png', 'dimensions:min_width=100,min_height=100,max_width=8000,max_height=8000', 'max:3072'],
             'otros'            => 'nullable|array|max:6',
             'otros.*'          => ['file', 'mimes:pdf,jpg,jpeg,png,docx', 'max:10240'],
+            // Diseñador gráfico y audiovisual (Administración, 25-nov): portafolio obligatorio.
+            'portafolio_url'   => $invite->pide_portafolio ? ['required', 'url:http,https', 'max:500'] : ['nullable', 'url:http,https', 'max:500'],
             'acepta_terminos'  => 'required|accepted',
             'autoriza_antecedentes' => 'required|accepted',
             // Disponibilidad (solo la piden los procesos deportivos). Opcional:
@@ -223,6 +225,7 @@ class EvaluarController extends Controller
                     'foto_path'             => $fotoPath,
                     'otros_docs'            => $otrosDocs,
                     'disponibilidad'        => self::disponibilidad($data['disponibilidad'] ?? null),
+                    'portafolio_url'        => $data['portafolio_url'] ?? null,
                 ]);
 
                 $invite->increment('uses');

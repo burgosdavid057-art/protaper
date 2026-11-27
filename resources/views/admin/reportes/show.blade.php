@@ -163,6 +163,23 @@
     de contratar, ubicar o desarrollar la toma el Club con toda la información, no la plataforma.
 </div>
 
+{{-- Prueba práctica y portafolio (cargos que los piden, p. ej. diseño). --}}
+@php $evPP = $reporte->sesion?->evaluado; @endphp
+@if ($evPP && ($evPP->prueba_practica || $evPP->portafolio_url))
+<div class="alert alert-info mb-2">
+    @if ($evPP->prueba_practica)
+        <strong>Prueba práctica:</strong>
+        {{ ['aprobada' => 'aprobada', 'con_ajustes' => 'aprobada con ajustes', 'no_aprobada' => 'no aprobada'][$evPP->prueba_practica['resultado']] ?? '' }}{{ isset($evPP->prueba_practica['puntaje']) ? ' · ' . $evPP->prueba_practica['puntaje'] . '/100' : '' }}.
+    @elseif ($evPP->inviteLink?->tiene_prueba_practica)
+        <strong>Prueba práctica:</strong> sin resultado todavía.
+    @endif
+    @if ($evPP->portafolio_url)
+        <a href="{{ $evPP->portafolio_url }}" target="_blank" rel="noopener noreferrer" style="text-decoration:underline;">Ver portafolio ↗</a>
+    @endif
+    <a href="{{ route('admin.evaluados.show', $evPP) }}#prueba-practica" style="text-decoration:underline;">Registrar o ver detalle</a>
+</div>
+@endif
+
 {{-- Antecedentes (Policía, Procuraduría, Contraloría, REDAM, Ley 1918) --}}
 @include('admin.reportes._antecedentes')
 

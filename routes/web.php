@@ -131,6 +131,7 @@ Route::middleware(['auth', 'admin', 'crm'])->prefix('admin')->name('admin.')->gr
         Route::get('/antecedentes/por-renovar',          [\App\Http\Controllers\Admin\AntecedentesController::class, 'vigencia'])->name('antecedentes.vigencia');
         Route::get('/evaluados/{evaluado}',              [AdminController::class, 'showEvaluado'])->name('evaluados.show');
         Route::post('/evaluados/{evaluado}/prueba',      [AdminController::class, 'marcarPrueba'])->name('evaluados.prueba');
+        Route::post('/evaluados/{evaluado}/prueba-practica', [AdminController::class, 'guardarPruebaPractica'])->name('evaluados.prueba_practica');
         Route::delete('/evaluados/{evaluado}',           [AdminController::class, 'eliminarEvaluado'])->name('evaluados.destroy');
         Route::get('/evaluados/{evaluado}/doc/{tipo}',   [AdminController::class, 'descargarDoc'])->name('evaluados.doc');
         Route::get('/evaluados/{evaluado}/otros/{index}',[AdminController::class, 'descargarOtroDoc'])->name('evaluados.otros');

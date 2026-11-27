@@ -118,6 +118,8 @@
 </div>
 
 {{-- Antecedentes: Policía, Procuraduría, Contraloría, REDAM y Ley 1918 --}}
+@include('admin.evaluados._prueba_practica')
+
 @include('admin.evaluados._antecedentes')
 
 {{-- Estado de evaluación --}}
